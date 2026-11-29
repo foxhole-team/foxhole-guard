@@ -15,6 +15,10 @@
     >
 </p>
 
+<p align="center">
+  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
+</p>
+
 <div align="center">
 
 [🇬🇧 **English**](README.md) · [🇷🇺 Русский](docs/README.ru.md) · [🇩🇪 Deutsch](docs/README.de.md) · [🇫🇷 Français](docs/README.fr.md) · [🇪🇸 Español](docs/README.es.md) · [🇯🇵 日本語](docs/README.ja.md) · [🇨🇳 简体中文](docs/README.zh.md) · [🇸🇦 العربية](docs/README.ar.md)

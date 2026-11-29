@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="272" height="48" viewBox="0 0 272 48" role="img" aria-labelledby="title">
+  <title id="title">Open FoxHole Guide</title>
+  <rect x=".5" y=".5" width="271" height="47" rx="10" fill="#f68b3d" stroke="#ffc58d"/>
+  <g transform="translate(22 14)" fill="none" stroke="#21150a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18"/>
+  </g>
+  <text x="145" y="29" text-anchor="middle" fill="#21150a" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" letter-spacing=".7">OPEN FOXHOLE GUIDE</text>
+  <path d="M241 19h8v8m-8 0 8-8" fill="none" stroke="#21150a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
