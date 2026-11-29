@@ -44,7 +44,7 @@ class CliHelpAndroidTest {
 
     @Test fun contextHelpHasAnExplicit48dpControlAndUsesTheSmartTopic() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.setContent { CliTheme(pixelArtEnabled = false) { CliContextHelpButton(R.string.cli_help_smart_body) } }
+        compose.setContent { CliTheme(pixelArtEnabled = false, hideHints = false) { CliContextHelpButton(R.string.cli_help_smart_body) } }
         compose.onNodeWithContentDescription(context.getString(R.string.cli_context_help_title))
             .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
         compose.onNodeWithText(context.getString(R.string.help_smart_metrics)).assertIsDisplayed()

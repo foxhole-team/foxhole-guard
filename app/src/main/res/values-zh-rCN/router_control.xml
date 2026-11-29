@@ -12,9 +12,9 @@
     <string name="guard_router_router_control_create_help">Hysteria2 客户端。需要路由器的公网地址和已配置的入站 VPN。</string>
     <string name="guard_router_router_control_enable">路由器管理</string>
     <string name="guard_router_router_control_enable_help">启用或关闭路由器管理。</string>
-    <string name="guard_router_router_control_home_help">智能连接仅在验证此配对路由器的家庭 Wi-Fi 网络及 VPN 路由后，断开从该路由器导入且正在使用的家庭 VPN 配置。切换到移动网络后，会重新连接同一个未更改的配置。必须开启家庭 VPN 服务器和移动网络管理。不会覆盖其他配置、其他 Wi-Fi 网络或手动操作。智能连接默认关闭，并需要监控通知。 重连仅在家庭 Wi-Fi 网络丢失后的90秒内尝试，而不是从暂停 VPN 时计时。手动操作或配置更改会取消切换。 Guard 仅切换单独的 VPN 会话；Tor、I2P、防火墙和 DNS 过滤混合模式会继续运行。</string>
+    <string name="guard_router_router_control_home_help">Smart 会先验证家庭 Wi-Fi 和路由器 VPN 路由，然后仅暂停来自该配对路由器的当前 VPN 配置。切换到移动网络或其他 Wi-Fi 后，Smart 会在 90 秒内重新连接同一配置，或在监控通知中提供连接按钮。手动停止或更换配置会取消此次切换。请启用家庭 VPN 服务器、移动网络管理和监控通知。 本地防火墙将保持开启。</string>
     <string name="guard_router_router_control_import_phone">导入手机</string>
-    <string name="guard_router_router_control_imported">已导入配置</string>
+    <string name="guard_router_router_control_imported">VPN 配置已成功导入</string>
     <string name="guard_router_router_control_lan_clients">家庭设备</string>
     <string name="guard_router_router_control_lan_help">为每个设备选择 VPN 或“不经 VPN”。默认使用 VPN。VPN 配置的启动单独控制。</string>
     <string name="guard_router_router_control_pairing_required">配对不可用。请重新连接路由器。</string>
@@ -62,7 +62,7 @@
     <string name="guard_router_router_engines_verification_failed">路由器拒绝了安装文件。</string>
     <string name="guard_router_router_engines_verifying">正在验证文件</string>
     <string name="guard_router_router_help_country_source">启用后，本地流量绕过 VPN。例如路由器位于 RU 时，RU 的网站和服务会使用路由器的 IP 地址访问。访问境外服务的流量则通过当前启用的 VPN 连接。</string>
-    <string name="guard_router_router_help_home">智能连接仅在验证此配对路由器的家庭 Wi-Fi 网络及 VPN 路由后，断开从该路由器导入且正在使用的家庭 VPN 配置。切换到移动网络后，会重新连接同一个未更改的配置。必须开启家庭 VPN 服务器和移动网络管理。不会覆盖其他配置、其他 Wi-Fi 网络或手动操作。智能连接默认关闭，并需要监控通知。 重连仅在家庭 Wi-Fi 网络丢失后的90秒内尝试，而不是从暂停 VPN 时计时。手动操作或配置更改会取消切换。 Guard 仅切换单独的 VPN 会话；Tor、I2P、防火墙和 DNS 过滤混合模式会继续运行。</string>
+    <string name="guard_router_router_help_home">智能连接仅在验证此配对路由器的家庭 Wi-Fi 网络及 VPN 路由后，断开从该路由器导入且正在使用的家庭 VPN 配置。切换到移动网络后，会重新连接同一个未更改的配置。必须开启家庭 VPN 服务器和移动网络管理。不会覆盖其他配置、其他 Wi-Fi 网络或手动操作。智能连接默认关闭，并需要监控通知。 重连仅在家庭 Wi-Fi 网络丢失后的90秒内尝试，而不是从暂停 VPN 时计时。手动操作或配置更改会取消切换。 Guard 仅切换单独的 VPN 会话；TOR、I2P、防火墙和 DNS 过滤混合模式会继续运行。</string>
     <string name="guard_router_router_help_install_server">如果您的设备将通过路由器的公网 IP 地址连接 VPN，请启用此选项。向导会下载并安装独立的 Hysteria2 服务器组件。远程访问需要静态公网 IPv4 地址和开放的 UDP 端口。安装后可完成访问配置。</string>
     <string name="guard_router_router_help_open">帮助：%1$s</string>
     <string name="guard_router_router_help_password">输入 OpenWrt 管理员密码。登录名通常为 root。</string>
@@ -144,12 +144,12 @@
     <string name="guard_router_router_review_unpair">是否取消路由器配对？</string>
     <string name="guard_router_router_review_unpair_description">手机将无法再管理路由器。只要未删除 FoxHole OpenWrt，VPN 就会继续运行。</string>
     <string name="guard_router_router_review_vpn_clients">VPN 客户端</string>
-    <string name="guard_router_router_updates_apply">更新</string>
+    <string name="guard_router_router_updates_apply">下载并应用</string>
     <string name="guard_router_router_updates_auth_failed">路由器授权被拒绝。请重新配对以继续。</string>
     <string name="guard_router_router_updates_auto">自动更新</string>
     <string name="guard_router_router_updates_auto_help">启用后，路由器每 24 小时检查并安装经过验证的 FoxHole 软件包更新。可以在安装时或稍后在路由器设置中关闭。解除配对后，此策略仍保留在路由器上。</string>
     <string name="guard_router_router_updates_automatic_job">路由器自动更新</string>
-    <string name="guard_router_router_updates_available">有可用更新</string>
+    <string name="guard_router_router_updates_available">发现新的软件版本</string>
     <string name="guard_router_router_updates_available_version">可用版本：%1$s</string>
     <string name="guard_router_router_updates_changes">待安装的更改</string>
     <string name="guard_router_router_updates_check">检查</string>
@@ -269,4 +269,11 @@
     <string name="guard_router_router_control_home_vpn_help">允许通过可信的已导入家庭 VPN 配置，在移动网络或其他 Wi-Fi 上管理此配对路由器。必须启用家庭 VPN 服务器和“通过移动网络管理”，并确认公网 IP。</string>
     <string name="guard_router_router_updates_checking">正在检查更新</string>
     <string name="guard_router_router_updates_core_current">FoxHole Core 模块已是最新</string>
+    <string name="router_package_update_screen">更新 FoxHole OpenWRT</string>
+    <string name="router_package_installed_version">当前版本</string>
+    <string name="router_package_target_version">待下载版本</string>
+    <string name="router_package_release_notes">更新说明</string>
+    <string name="router_package_notes_loading">正在加载更新说明…</string>
+    <string name="router_package_notes_unavailable">更新说明暂不可用</string>
+    <string name="router_openwrt_management_action">管理 FoxHole OpenWrt</string>
 </resources>

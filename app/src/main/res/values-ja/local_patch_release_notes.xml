@@ -10,4 +10,13 @@
     <string name="cli_release_notes_general_interface_107">インターフェース全般を改善</string>
     <string name="cli_release_notes_sentinel_apps_data_107">Sentinel のアプリ選択とデータ取得を改善</string>
     <string name="cli_release_notes_user_modules_107">ユーザーモードで Tor、I2P、ファイアウォール、Sentinel の設定を利用可能</string>
+    <string name="cli_release_notes_performance_108">パフォーマンスの向上</string>
+    <string name="cli_release_notes_home_screen_108">アプリのホーム画面を更新しました</string>
+    <string name="cli_release_notes_night_widgets_108">ウィジェットがナイトテーマに合わせて表示されます</string>
+    <string name="cli_release_notes_hide_hints_108">「ヘルプ」でヒントを非表示にできます</string>
+    <string name="cli_release_notes_router_management_108">ルーターの管理機能を更新しました</string>
+    <string name="cli_release_notes_interface_108">アプリのインターフェースを更新し、使いやすさを改善しました</string>
+    <string name="cli_release_notes_widget_design_108">ホーム画面のウィジェットのデザインを更新しました</string>
+    <string name="cli_release_notes_compact_widget_108">コンパクトなボタン型ウィジェットを追加しました</string>
+    <string name="cli_release_notes_router_wifi_management">自宅の Wi-Fi では、どの VPN モードでもペア設定済みのルーターを管理できます。</string>
 </resources>

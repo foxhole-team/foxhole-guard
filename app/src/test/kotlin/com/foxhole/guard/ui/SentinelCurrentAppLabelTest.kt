@@ -9,14 +9,24 @@ class SentinelCurrentAppLabelTest {
     @Test fun noPackageDuringScanPreparationIsNotAnUnknownApplication() {
         assertEquals("Preparing", sentinelCurrentAppLabel(null, null, null, "Preparing"))
     }
+
     @Test fun aTemporarilyMissingListEntryUsesTheResolvedApplicationName() {
         assertEquals("Example", sentinelCurrentAppLabel(null, "org.example", "Example", "Preparing"))
     }
+
     @Test fun aKnownPackageIsStillIdentifiableWhenNoReadableLabelIsAvailable() {
         assertEquals("org.example", sentinelCurrentAppLabel(null, "org.example", null, "Preparing"))
     }
+
     @Test fun theCapturedApplicationLabelHasPriority() {
-        assertEquals("Saved", sentinelCurrentAppLabel(InstalledAppOption("org.example", "Saved", false),
-            "org.example", "Other", "Preparing"))
+        assertEquals(
+            "Saved",
+            sentinelCurrentAppLabel(
+                InstalledAppOption("org.example", "Saved", false),
+                "org.example",
+                "Other",
+                "Preparing"
+            )
+        )
     }
 }

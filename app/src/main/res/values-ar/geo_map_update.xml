@@ -1,0 +1,9 @@
+<resources>
+    <string name="geo_map_checking">جارٍ التحقق من بيان GeoIP الموقّع</string>
+    <string name="geo_map_installing">جارٍ التحقق من النطاقات وتثبيت GeoIP</string>
+    <string name="geo_map_network_failed">تعذّر تنزيل GeoIP. تحقق من الاتصال وحاول مجددًا.</string>
+    <string name="geo_map_signature_failed">تعذّر التحقق من توقيع بيان GeoIP. لم تُثبَّت قاعدة البيانات.</string>
+    <string name="geo_map_manifest_failed">بيان GeoIP الموقّع غير صالح أو غير متوافق أو قديم.</string>
+    <string name="geo_map_integrity_failed">بيانات GeoIP المنزَّلة لا تطابق البيان الموقّع.</string>
+    <string name="geo_map_install_failed">تعذّر التحقق من قاعدة GeoIP أو حفظها. تحقق من مساحة التخزين.</string>
+</resources>

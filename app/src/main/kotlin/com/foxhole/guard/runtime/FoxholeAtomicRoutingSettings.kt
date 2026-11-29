@@ -59,7 +59,9 @@ private fun FoxholeConnectionController.activeAtomicOwner(): FoxholeRuntime? =
 private fun requireAtomicCaptureMode(before: Settings, next: Settings) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || before.traffic.mode != TrafficMode.TUNNEL ||
         next.traffic.mode != TrafficMode.TUNNEL
-    ) throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.UNSUPPORTED)
+    ) {
+        throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.UNSUPPORTED)
+    }
 }
 
 private fun FoxholeConnectionController.requireAtomicOwner(owner: FoxholeRuntime, epoch: Long) {
@@ -75,14 +77,19 @@ private suspend fun FoxholeConnectionController.atomicCandidateBuilder(
     val profileId = snapshot.profileId
         ?: throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.UNSUPPORTED)
     val dns = PrivateDnsSettings.currentState(context)
-    val prepared = if (profileId == TOR_ONLY_PROFILE_ID) null else {
+    val prepared = if (profileId == TOR_ONLY_PROFILE_ID) {
+        null
+    } else {
         if (profileId <= 0L) throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.UNSUPPORTED)
         profileRepository.prepareSessionSnapshot(profileId, snapshot.protocolOptionId, settings)
     }
     return { preset ->
         if (profileId == TOR_ONLY_PROFILE_ID) {
             profileRepository.sessionFactory.getTorOnlySession(
-                privateDnsState = dns, settingsOverride = settings, presetOverride = RuntimePresetSnapshot(preset),
+                privateDnsState = dns,
+                settingsOverride = settings,
+                presetOverride = RuntimePresetSnapshot(preset),
+                atomicPreview = true,
             )
         } else {
             profileRepository.sessionFactory.getSession(
@@ -91,6 +98,7 @@ private suspend fun FoxholeConnectionController.atomicCandidateBuilder(
                 privateDnsState = dns,
                 preparedSnapshot = prepared,
                 presetOverride = RuntimePresetSnapshot(preset),
+                atomicPreview = true,
             )
         }
     }

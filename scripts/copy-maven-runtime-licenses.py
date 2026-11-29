@@ -8,8 +8,8 @@ _contract_spec = importlib.util.spec_from_file_location('foxhole_maven_contract'
 contract = importlib.util.module_from_spec(_contract_spec)
 _contract_spec.loader.exec_module(contract)
 
-EXPECTED_PUBLIC_MANIFEST_SHA256 = '75b66bb34265363b425b244c25ef9fcf46bd412dfce2dafc991dfb8282c87be2'
-EXPECTED_PRODUCER_SHA256 = 'd15be1746409265404e7d86bb64bd60a7bf97947ca8de2667abf12b24a12fb63'
+EXPECTED_PUBLIC_MANIFEST_SHA256 = '622fd246e000e2aebb42363cce5a0e8549662a878be632c07b80e7e6d49ada34'
+EXPECTED_PRODUCER_SHA256 = 'b0c9e128ddd105f4abb1796b6146a0b5dfea6b7f8f94fc03db5882781f31f607'
 
 def load(repo, bundle, expected_manifest_sha256=EXPECTED_PUBLIC_MANIFEST_SHA256, *, allow_fdroid_unsigned_projection=False):
     return contract.load_bundle(repo, bundle, expected_manifest_sha256, expected_producer=EXPECTED_PRODUCER_SHA256,

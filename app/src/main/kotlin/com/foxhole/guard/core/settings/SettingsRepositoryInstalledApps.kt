@@ -1,12 +1,12 @@
 package com.foxhole.guard.core.settings
 
 import com.foxhole.core.model.ExpertSettings
+import com.foxhole.core.model.InstalledAppAssessment
 import com.foxhole.core.model.InstalledAppChangeType
 import com.foxhole.core.model.InstalledAppInventoryAudit
 import com.foxhole.core.model.InstalledAppInventoryChange
 import com.foxhole.core.model.InstalledAppInventoryEntry
 import com.foxhole.core.model.InstalledAppOption
-import com.foxhole.core.model.InstalledAppAssessment
 import com.foxhole.core.model.InstalledAppRiskLevel
 import com.foxhole.core.model.InstalledAppRiskSignal
 import com.foxhole.core.model.KnownApplicationIdentity
@@ -656,3 +656,7 @@ private suspend fun SettingsRepository.reconcileUnexpectedInstalledPackage(
         quarantineIdentity = identity,
     )
 }
+
+internal suspend fun SettingsRepository.currentQuarantineIdentity(packageName: String): KnownApplicationIdentity? =
+    captureKnownApplicationsForQuarantine()
+        .firstOrNull { application -> application.packageName == packageName }

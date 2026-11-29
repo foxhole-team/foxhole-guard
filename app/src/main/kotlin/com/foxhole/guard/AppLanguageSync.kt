@@ -9,13 +9,13 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.foxhole.core.model.AppLocale
 import com.foxhole.guard.core.settings.SettingsRepository
-import java.util.IdentityHashMap
-import java.lang.ref.WeakReference
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.lang.ref.WeakReference
+import java.util.IdentityHashMap
 
 private val appLanguageLock = Mutex()
 private val languagePorts = IdentityHashMap<SettingsRepository, AndroidLanguagePort>()
@@ -34,9 +34,13 @@ private fun SharedPreferences.languageJournal(): AppLanguageJournal<AppLocale> {
     val prior = decodeLanguage(getString(PENDING_PRIOR, null))
     val target = decodeLanguage(getString(PENDING_TARGET, null))
     val resumePrior = decodeLanguage(getString(RESUME_PRIOR, null))
-    check((prior == null) == (target == null) && (resumePrior == null || resumePrior == prior)) { "Incomplete language journal" }
-    return AppLanguageJournal(decodeLanguage(getString(COMPLETED_KEY, null)),
-        if (prior != null && target != null) PendingAppLanguage(prior, target, resumePrior) else null)
+    check((prior == null) == (target == null) && (resumePrior == null || resumePrior == prior)) {
+        "Incomplete language journal"
+    }
+    return AppLanguageJournal(
+        decodeLanguage(getString(COMPLETED_KEY, null)),
+        if (prior != null && target != null) PendingAppLanguage(prior, target, resumePrior) else null
+    )
 }
 
 private fun platformLanguage(context: Context): AppLocale? {
@@ -51,7 +55,9 @@ private fun platformLanguage(context: Context): AppLocale? {
     return languageFromPlatformTag(tags)
 }
 
-private suspend fun applyPlatformLanguage(context: Context, language: AppLocale) = withContext(Dispatchers.Main.immediate) {
+private suspend fun applyPlatformLanguage(context: Context, language: AppLocale) = withContext(
+    Dispatchers.Main.immediate
+) {
     val tags = language.appLanguageTags()
     if (Build.VERSION.SDK_INT >= 33) {
         val manager = checkNotNull(context.getSystemService(LocaleManager::class.java))
@@ -85,8 +91,13 @@ private class AndroidLanguagePort(context: Context, private val controller: Sett
 
     override suspend fun savePending(pending: PendingAppLanguage<AppLocale>) = withContext(Dispatchers.IO) {
         val preferences = context.getSharedPreferences(SYNC_PREFERENCES, Context.MODE_PRIVATE)
-        check(preferences.edit().putString(PENDING_PRIOR, pending.prior.name)
-            .putString(PENDING_TARGET, pending.target.name).putString(RESUME_PRIOR, pending.resumePrior?.name).commit()) { "Language intent could not be saved" }
+        check(
+            preferences.edit().putString(PENDING_PRIOR, pending.prior.name)
+                .putString(
+                    PENDING_TARGET,
+                    pending.target.name
+                ).putString(RESUME_PRIOR, pending.resumePrior?.name).commit()
+        ) { "Language intent could not be saved" }
     }
 
     override suspend fun writeStored(expected: AppLocale, desired: AppLocale): Boolean {
@@ -100,18 +111,24 @@ private class AndroidLanguagePort(context: Context, private val controller: Sett
 
     override suspend fun applyPlatform(desired: AppLocale) { applyPlatformLanguage(context, desired) }
 
-    override suspend fun complete(desired: AppLocale, pending: PendingAppLanguage<AppLocale>?): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun complete(desired: AppLocale, pending: PendingAppLanguage<AppLocale>?): Boolean = withContext(
+        Dispatchers.IO
+    ) {
         val preferences = context.getSharedPreferences(SYNC_PREFERENCES, Context.MODE_PRIVATE)
         if (preferences.languageJournal().pending != pending || readStored() != desired || readPlatform() != desired) return@withContext false
-        check(preferences.edit().putString(COMPLETED_KEY, desired.name)
-            .remove(PENDING_PRIOR).remove(PENDING_TARGET).remove(RESUME_PRIOR).commit()) { "Language checkpoint could not be saved" }
+        check(
+            preferences.edit().putString(COMPLETED_KEY, desired.name)
+                .remove(PENDING_PRIOR).remove(PENDING_TARGET).remove(RESUME_PRIOR).commit()
+        ) { "Language checkpoint could not be saved" }
         true
     }
 
     override suspend fun clearPending(pending: PendingAppLanguage<AppLocale>): Boolean = withContext(Dispatchers.IO) {
         val preferences = context.getSharedPreferences(SYNC_PREFERENCES, Context.MODE_PRIVATE)
         if (preferences.languageJournal().pending != pending) return@withContext false
-        check(preferences.edit().remove(PENDING_PRIOR).remove(PENDING_TARGET).remove(RESUME_PRIOR).commit()) { "Stale language intent could not be cleared" }
+        check(preferences.edit().remove(PENDING_PRIOR).remove(PENDING_TARGET).remove(RESUME_PRIOR).commit()) {
+            "Stale language intent could not be cleared"
+        }
         true
     }
 }
@@ -124,8 +141,7 @@ internal suspend fun synchronizeGuardAppLanguage(context: Context, controller: S
         try {
             if (!controller.hydrated.value) return@withLock false
             languagePort(context, controller).coordinator.synchronize()
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) {
+        } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
             android.util.Log.w("FoxHoleLocale", "Language synchronization deferred: ${error.javaClass.simpleName}")
             false
         }

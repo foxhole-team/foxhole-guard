@@ -12,9 +12,9 @@
     <string name="guard_router_router_control_create_help">Hysteria2 クライアントです。ルーターの公開アドレスと設定済みの着信 VPN が必要です。</string>
     <string name="guard_router_router_control_enable">ルーターの管理</string>
     <string name="guard_router_router_control_enable_help">ルーターの管理を有効または無効にします。</string>
-    <string name="guard_router_router_control_home_help">スマートは、このペアリング済みルーターから取り込んだ使用中のホーム VPN プロファイルだけを、認証済み自宅 Wi-Fi ネットワークと VPN ルーティングの確認後に切断します。携帯回線へ移行すると、変更されていない同じプロファイルを再接続します。ホーム VPN サーバーとモバイルネットワーク管理の有効化が必要です。他のプロファイル、他の Wi-Fi ネットワーク、手動操作は優先されます。既定では無効で、監視通知が必要です。 再接続は VPN の一時停止後ではなく、自宅 Wi-Fi ネットワークが失われてから90秒以内に試行します。手動操作やプロファイル変更で切り替えは中止されます。 Guard は VPN 単独の接続だけを切り替えます。Tor、I2P、ファイアウォール、DNS フィルターとの混在モードは動作を続けます。</string>
+    <string name="guard_router_router_control_home_help">Smart は自宅の Wi-Fi とルーターの VPN 経路を確認してから、このペアリング済みルーターで使用中の VPN プロファイルだけを一時停止します。モバイル回線または別の Wi-Fi に切り替わると、90 秒以内に同じプロファイルに再接続するか、通知に接続ボタンを表示します。手動停止またはプロファイル変更で切り替えは解除されます。自宅の VPN サーバー、モバイル回線からの管理、監視通知を有効にしてください。 ローカルファイアウォールは有効なままです。</string>
     <string name="guard_router_router_control_import_phone">スマートフォンにインポート</string>
-    <string name="guard_router_router_control_imported">プロファイルをインポートしました</string>
+    <string name="guard_router_router_control_imported">VPNプロファイルをインポートしました</string>
     <string name="guard_router_router_control_lan_clients">ホームデバイス</string>
     <string name="guard_router_router_control_lan_help">各端末に VPN または「VPN を使わない」を選んでください。既定では VPN を使います。VPN プロファイルの開始は別の操作です。</string>
     <string name="guard_router_router_control_pairing_required">ペアリングを利用できません。ルーターに再接続してください。</string>
@@ -62,7 +62,7 @@
     <string name="guard_router_router_engines_verification_failed">ルーターがインストールファイルを拒否しました。</string>
     <string name="guard_router_router_engines_verifying">ファイルを検証中</string>
     <string name="guard_router_router_help_country_source">有効な場合、国内向けの通信は VPN を経由しません。たとえばルーターが RU にある場合、RU のサイトやサービスはルーターの IP アドレスで開きます。国外のサービスへの通信は、有効な VPN 接続を経由します。</string>
-    <string name="guard_router_router_help_home">スマートは、このペアリング済みルーターから取り込んだ使用中のホーム VPN プロファイルだけを、認証済み自宅 Wi-Fi ネットワークと VPN ルーティングの確認後に切断します。携帯回線へ移行すると、変更されていない同じプロファイルを再接続します。ホーム VPN サーバーとモバイルネットワーク管理の有効化が必要です。他のプロファイル、他の Wi-Fi ネットワーク、手動操作は優先されます。既定では無効で、監視通知が必要です。 再接続は VPN の一時停止後ではなく、自宅 Wi-Fi ネットワークが失われてから90秒以内に試行します。手動操作やプロファイル変更で切り替えは中止されます。 Guard は VPN 単独の接続だけを切り替えます。Tor、I2P、ファイアウォール、DNS フィルターとの混在モードは動作を続けます。</string>
+    <string name="guard_router_router_help_home">スマートは、このペアリング済みルーターから取り込んだ使用中のホーム VPN プロファイルだけを、認証済み自宅 Wi-Fi ネットワークと VPN ルーティングの確認後に切断します。携帯回線へ移行すると、変更されていない同じプロファイルを再接続します。ホーム VPN サーバーとモバイルネットワーク管理の有効化が必要です。他のプロファイル、他の Wi-Fi ネットワーク、手動操作は優先されます。既定では無効で、監視通知が必要です。 再接続は VPN の一時停止後ではなく、自宅 Wi-Fi ネットワークが失われてから90秒以内に試行します。手動操作やプロファイル変更で切り替えは中止されます。 Guard は VPN 単独の接続だけを切り替えます。TOR、I2P、ファイアウォール、DNS フィルターとの混在モードは動作を続けます。</string>
     <string name="guard_router_router_help_install_server">端末をルーターのパブリック IP アドレス経由で VPN に接続する場合に有効にしてください。ウィザードが Hysteria2 サーバーコンポーネントをダウンロードしてインストールします。リモートアクセスには固定のパブリック IPv4 アドレスと開放された UDP ポートが必要です。アクセス設定はインストール後に完了できます。</string>
     <string name="guard_router_router_help_open">ヘルプ：%1$s</string>
     <string name="guard_router_router_help_password">OpenWrt の管理者パスワードを入力してください。通常、ログイン名は root です。</string>
@@ -144,12 +144,12 @@
     <string name="guard_router_router_review_unpair">ルーターのペアリングを解除しますか？</string>
     <string name="guard_router_router_review_unpair_description">電話からルーターを管理できなくなります。FoxHole OpenWrt を削除しない限り、VPN は動作し続けます。</string>
     <string name="guard_router_router_review_vpn_clients">VPN クライアント</string>
-    <string name="guard_router_router_updates_apply">更新</string>
+    <string name="guard_router_router_updates_apply">ダウンロードして適用</string>
     <string name="guard_router_router_updates_auth_failed">ルーターの認証が拒否されました。続行するには再度ペアリングしてください。</string>
     <string name="guard_router_router_updates_auto">自動更新</string>
     <string name="guard_router_router_updates_auto_help">オンの場合、ルーターは 24 時間ごとに FoxHole パッケージの検証済み更新を確認し、インストールします。インストール時または後からルーター設定で無効にできます。ペアリングを解除しても、このポリシーはルーターに残ります。</string>
     <string name="guard_router_router_updates_automatic_job">ルーターでの自動更新</string>
-    <string name="guard_router_router_updates_available">更新があります</string>
+    <string name="guard_router_router_updates_available">新しいバージョンが見つかりました</string>
     <string name="guard_router_router_updates_available_version">利用可能なバージョン：%1$s</string>
     <string name="guard_router_router_updates_changes">インストールする変更</string>
     <string name="guard_router_router_updates_check">確認</string>
@@ -269,4 +269,11 @@
     <string name="guard_router_router_control_home_vpn_help">信頼済みのホーム VPN プロファイルを使い、モバイルネットワークまたは別の Wi-Fi からペアリング済みルーターを管理できます。ホーム VPN サーバーと「モバイルネットワークで管理」を有効にし、公開 IP を確認してください。</string>
     <string name="guard_router_router_updates_checking">更新を確認中</string>
     <string name="guard_router_router_updates_core_current">FoxHole Core モジュールは最新です</string>
+    <string name="router_package_update_screen">FoxHole OpenWRT の更新</string>
+    <string name="router_package_installed_version">現在のバージョン</string>
+    <string name="router_package_target_version">ダウンロードするバージョン</string>
+    <string name="router_package_release_notes">更新内容</string>
+    <string name="router_package_notes_loading">更新内容を読み込み中…</string>
+    <string name="router_package_notes_unavailable">更新内容を取得できません</string>
+    <string name="router_openwrt_management_action">FoxHole OpenWrt を管理</string>
 </resources>

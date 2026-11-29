@@ -61,8 +61,11 @@ internal fun CliSentinelScanProgress(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm),
         ) {
-            com.foxhole.guard.ui.cli.sentinel.SentinelAppIdentity(currentApp, currentPackage,
-                Modifier.weight(1f).testTag(CLI_SENTINEL_SCAN_CURRENT_APP_TAG))
+            com.foxhole.guard.ui.cli.sentinel.SentinelAppIdentity(
+                currentApp,
+                currentPackage,
+                Modifier.weight(1f).testTag(CLI_SENTINEL_SCAN_CURRENT_APP_TAG)
+            )
             if (percent != null) {
                 Text(
                     text = stringResource(R.string.sentinel_static_progress_percent, percent),

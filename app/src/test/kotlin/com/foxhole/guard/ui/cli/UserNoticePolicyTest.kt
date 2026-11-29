@@ -11,6 +11,22 @@ import org.junit.Test
 
 class UserNoticePolicyTest {
     @Test
+    fun `the same visible banners do not repeat their haptic and an absent banner has none`() {
+        val event = FoxholeBannerEvent("Done", FoxholeBannerTone.SUCCESS)
+        assertNull(newNoticeHapticTone(event, event, event, 7L, 7L))
+        assertNull(newNoticeHapticTone(null, event, null, 7L, 6L))
+        assertEquals(FoxholeBannerTone.SUCCESS, newNoticeHapticTone(null, null, event, 8L, 7L))
+    }
+
+    @Test
+    fun `a new error takes precedence when two banners appear together`() {
+        val action = FoxholeBannerEvent("Choose a profile", FoxholeBannerTone.INFO)
+        val error = FoxholeBannerEvent("Connection failed", FoxholeBannerTone.ERROR)
+        assertEquals(FoxholeBannerTone.ERROR, newNoticeHapticTone(action, null, error, 1L, 0L))
+        assertEquals(FoxholeBannerTone.INFO, newNoticeHapticTone(action, null, error, 1L, 1L))
+    }
+
+    @Test
     fun `in app notifications use the top notice host`() {
         assertTrue(CLI_EXPERIMENTAL_TOP_NOTICES_ENABLED)
     }
@@ -80,7 +96,8 @@ class UserNoticePolicyTest {
     fun `warning and action notices never get an ordinary notice timer`() {
         assertNull(userNoticeDurationMillis(FoxholeBannerEvent("Warning", FoxholeBannerTone.WARNING)))
         val action = FoxholeBannerEvent(
-            "Accept recommendation", FoxholeBannerTone.INFO,
+            "Accept recommendation",
+            FoxholeBannerTone.INFO,
             action = FoxholeBannerAction.ACCEPT_PROTOCOL_RECOMMENDATION,
             expiresAtElapsedMs = 90_000L,
         )

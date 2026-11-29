@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cli_wizard_license_save_failed">Ihre Zustimmung zur Lizenz konnte nicht gespeichert werden. Versuchen Sie es erneut.</string>
-    <string name="guard_router_dock_shortcut_label">Schnellzugriff im Dock</string>
+    <string name="guard_router_dock_shortcut_label">Verknüpfung im Dock anzeigen</string>
     <string name="guard_router_dock_title">OpenWrt</string>
-    <string name="guard_router_home_shortcut_label">Schnellzugriff auf der Startseite</string>
+    <string name="guard_router_home_shortcut_label">Verknüpfung auf dem Startbildschirm</string>
     <string name="guard_router_router_discovery_api_absent">Die FoxHole-HTTPS-API hat unter dieser Adresse nicht geantwortet. Prüfen Sie die Routeradresse oder versuchen Sie es erneut.</string>
     <string name="guard_router_router_discovery_network">Der Router ist über dieses WLAN nicht erreichbar. Versuchen Sie es erneut oder geben Sie seine Adresse ein.</string>
     <string name="guard_router_router_discovery_package_check">Der HTTPS-Dienst hat geantwortet, aber FoxHole konnte nicht verifiziert werden. Prüfen Sie die Webeinrichtung des Routers oder versuchen Sie es erneut.</string>

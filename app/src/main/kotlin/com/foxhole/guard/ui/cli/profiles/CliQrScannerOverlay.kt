@@ -7,8 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -98,65 +98,67 @@ internal fun CliQrScannerOverlay(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         ) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(text = "> ${CliCommands.SCAN_QR}", style = CliType.title, color = colors.fg)
-            Text(text = title, style = CliType.small, color = colors.dim)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(320.dp)
-                    .background(cliModalSurfaceColor(LocalCliPanelAppearance.current, colors.panel))
-                    .then(
-                        if (payload == null) {
-                            Modifier.cliMarchingBorder(colors.accent)
-                        } else {
-                            Modifier.border(2.dp, colors.ok)
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (cameraGranted) {
-                    AndroidView(
-                        factory = { viewContext ->
-                            BarcodeView(viewContext).apply {
-                                layoutParams = ViewGroup.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                )
-                                decoderFactory = DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE))
-                                decodeContinuous(object : BarcodeCallback {
-                                    override fun barcodeResult(result: BarcodeResult?) {
-                                        val raw = result?.text?.trim().orEmpty()
-                                        if (raw.isNotEmpty() && payload == null) payload = raw
-                                    }
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(text = "> ${CliCommands.SCAN_QR}", style = CliType.title, color = colors.fg)
+                    Text(text = title, style = CliType.small, color = colors.dim)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(320.dp)
+                            .background(cliModalSurfaceColor(LocalCliPanelAppearance.current, colors.panel))
+                            .then(
+                                if (payload == null) {
+                                    Modifier.cliMarchingBorder(colors.accent)
+                                } else {
+                                    Modifier.border(2.dp, colors.ok)
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (cameraGranted) {
+                            AndroidView(
+                                factory = { viewContext ->
+                                    BarcodeView(viewContext).apply {
+                                        layoutParams = ViewGroup.LayoutParams(
+                                            ViewGroup.LayoutParams.MATCH_PARENT,
+                                            ViewGroup.LayoutParams.MATCH_PARENT,
+                                        )
+                                        decoderFactory = DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE))
+                                        decodeContinuous(object : BarcodeCallback {
+                                            override fun barcodeResult(result: BarcodeResult?) {
+                                                val raw = result?.text?.trim().orEmpty()
+                                                if (raw.isNotEmpty() && payload == null) payload = raw
+                                            }
 
-                                    override fun possibleResultPoints(resultPoints: MutableList<ResultPoint>?) = Unit
-                                })
-                                scanner = this
-                            }
-                        },
-                        update = { view -> if (payload == null) view.resume() else view.pause() },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    CliQrReticle(color = colors.accent)
-                } else {
-                    Text(
-                        text = stringResource(R.string.camera_permission_required),
-                        style = CliType.body,
-                        color = colors.warn,
-                        modifier = Modifier.padding(CliSpacing.lg),
-                    )
-                }
-            }
-            payload?.let { detected ->
-                CliQrConfirmation(
-                    payload = detected,
-                    fallbackTitle = title,
-                    onConfirm = { onQrDetected(detected) },
-                    onReject = { payload = null },
-                )
-            }
+                                            override fun possibleResultPoints(resultPoints: MutableList<ResultPoint>?) = Unit
+                                        })
+                                        scanner = this
+                                    }
+                                },
+                                update = { view -> if (payload == null) view.resume() else view.pause() },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            CliQrReticle(color = colors.accent)
+                        } else {
+                            Text(
+                                text = stringResource(R.string.camera_permission_required),
+                                style = CliType.body,
+                                color = colors.warn,
+                                modifier = Modifier.padding(CliSpacing.lg),
+                            )
+                        }
+                    }
+                    payload?.let { detected ->
+                        CliQrConfirmation(
+                            payload = detected,
+                            fallbackTitle = title,
+                            onConfirm = { onQrDetected(detected) },
+                            onReject = { payload = null },
+                        )
+                    }
                 }
             }
             CliModalCloseButton(

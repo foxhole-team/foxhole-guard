@@ -51,7 +51,7 @@ internal const val TOR_PROBE_INBOUND_NAME = "tor-identity-probe"
 internal class TorProbeProxyController(
     native: FoxCoreNativeApi,
     clock: () -> Long = System::currentTimeMillis,
-    private val credentialFactory: () -> Pair<String, String> = ::newTorProbeCredentials,
+    private val credentialFactory: () -> Pair<String, String> = ::newRuntimeProxyCredentials,
 ) {
     private val localProxy = LocalProxyController(
         native = native,
@@ -171,14 +171,14 @@ internal class TorProbeProxyController(
     }
 }
 
-private fun String.toStrictLoopbackAddress(): Pair<String, Int>? {
+internal fun String.toStrictLoopbackAddress(): Pair<String, Int>? {
     val host = substringBeforeLast(':').trim()
     val port = substringAfterLast(':', missingDelimiterValue = "").toIntOrNull()
     if (host != "127.0.0.1" || port == null || port !in 1..65535) return null
     return host to port
 }
 
-private fun newTorProbeCredentials(): Pair<String, String> =
+internal fun newRuntimeProxyCredentials(): Pair<String, String> =
     secureToken(TOR_PROBE_USERNAME_BYTES) to secureToken(TOR_PROBE_PASSWORD_BYTES)
 
 private fun secureToken(size: Int): String {

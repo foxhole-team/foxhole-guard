@@ -1,0 +1,126 @@
+{
+  "checkerSha256": "787fc4e276197bf765c6941324b4578d7ada826bde73835344e87ae0f61179f6",
+  "consumerExtension": {
+    "baseCanonicalManifestSha256": "7a5851596b3c882b4bf8da1fca83f6a5880c7ba30350de7c631e89f634303b50",
+    "kind": "router-source-refactor",
+    "previousConsumerManifestSha256": "9f89a8a1d79a72e67cadd5e5557f550995320c0f7a2646373cde7291e4cd6fa4",
+    "scope": "Synchronizes the shared Kotlin install catalog, TLS identity, update-plan validation, setup license, and contract test after refactoring."
+  },
+  "contract": "android-router",
+  "fixtureTest": {
+    "canonicalPath": "RouterContractFixtureTest.kt.template",
+    "normalizedSha256": "7427b76448f54cfbc3470d05d3029d578d52474802c04d1366410ff3cb2ec1be",
+    "paths": {
+      "guard": "app/src/test/kotlin/com/foxhole/guard/router/RouterContractFixtureTest.kt",
+      "vpn": "app/src/test/kotlin/com/foxhole/vpn/router/RouterContractFixtureTest.kt"
+    },
+    "templateSha256": "b7317bba99cbbdd80a621dcb1794bde365dc2aa8597165306c7b60b27c618ff3"
+  },
+  "fixtures": [
+    {
+      "consumerPath": "app/src/test/resources/android-router-contract-v1/catalog-valid.json",
+      "path": "test-resources/android-router-contract-v1/catalog-valid.json",
+      "sha256": "628820277288776e56a1703179d5e4fb3eb7a791467d40c93fdb9f5e11dcf69c"
+    },
+    {
+      "consumerPath": "app/src/test/resources/android-router-contract-v1/catalog-invalid.json",
+      "path": "test-resources/android-router-contract-v1/catalog-invalid.json",
+      "sha256": "52ad3f21523142db0feb4ccddbc8c71b0dea4a8b156f6bd448961801a37a1309"
+    },
+    {
+      "consumerPath": "app/src/test/resources/android-router-contract-v1/tls.json",
+      "path": "test-resources/android-router-contract-v1/tls.json",
+      "sha256": "aebb41607c33b3dc8430ffec440a52acbbf34def9a63ae0a244efee12087e3c3"
+    }
+  ],
+  "javaFacade": {
+    "paths": {
+      "guard": "core/runtime/src/main/java/com/foxhole/core/runtime/FoxholeNativeEngine.java",
+      "vpn": "vpn-engine/src/main/java/com/foxhole/core/runtime/FoxholeNativeEngine.java"
+    },
+    "sha256": "0f591d1976f88858f51ec3d0b77c9ae509ea3c180127afcc64687b1c8ada055d"
+  },
+  "jni": {
+    "allowedLegacyExtraExports": [
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStart"
+    ],
+    "otherExtraExports": "reported-without-rejection",
+    "policy": "required-java-exports-subset",
+    "requiredExports": [
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeAbiVersion",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeCapabilities",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeClearTlsFingerprintTables",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeConfirmContinuity",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeConfirmLanNetwork",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeConnections",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeDrainEvents",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeDrainTrafficEvents",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeForceKill",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeImportLink",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeImportSubscription",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeInstallDnsRuleSet",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeInstallTlsFingerprintTables",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeLanProxyStatus",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeLastPolicyError",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeLastStopDiagnostics",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeLoopbackInbounds",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeNetworkChanged",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeNetworkChangedWithHandle",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeReleaseDnsContinuation",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeReloadPolicy",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeRetainDnsContinuation",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeRevokeFlows",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStartLanProxy",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStartLoopbackInbound",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStartOnNetworkWithDnsContinuity",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStartWithNetwork",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStartWithNetworkAndDnsRuleSet",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStartWithNetworkAndTrustedDnsRuleSet",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStats",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStop",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStopLanProxy",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeStopLoopbackInbound",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeTrafficMap",
+      "Java_com_foxhole_core_runtime_FoxholeNativeEngine_nativeVersion"
+    ],
+    "selectedNativeEvidence": null
+  },
+  "kotlinMirrors": [
+    {
+      "name": "RouterInstallCatalog.kt",
+      "normalizedSha256": "474c9104258e69340def4af5fd6dc13ca5559a6a9482b2e9079928917f78e43f",
+      "paths": {
+        "guard": "app/src/main/kotlin/com/foxhole/guard/router/RouterInstallCatalog.kt",
+        "vpn": "app/src/main/kotlin/com/foxhole/vpn/router/RouterInstallCatalog.kt"
+      }
+    },
+    {
+      "name": "RouterTlsIdentity.kt",
+      "normalizedSha256": "80e7466dbf1222eb1628c55cb72c847bb6d9e7b87873ce2bf9a94b58b54e9f7c",
+      "paths": {
+        "guard": "app/src/main/kotlin/com/foxhole/guard/router/RouterTlsIdentity.kt",
+        "vpn": "app/src/main/kotlin/com/foxhole/vpn/router/RouterTlsIdentity.kt"
+      }
+    },
+    {
+      "name": "RouterPackageUpdate.kt",
+      "normalizedSha256": "85162c64202bccd51d21bba9f3b24064a60cc4d3d8226f271155d1a93b6a0417",
+      "paths": {
+        "guard": "app/src/main/kotlin/com/foxhole/guard/router/RouterPackageUpdate.kt",
+        "vpn": "app/src/main/kotlin/com/foxhole/vpn/router/RouterPackageUpdate.kt"
+      }
+    },
+    {
+      "name": "RouterSetupLicense.kt",
+      "normalizedSha256": "83b2f09d1b59a6f3e328fe263cf6ec57180b2ff1095cb3cfc52ed856f48ccb40",
+      "paths": {
+        "guard": "app/src/main/kotlin/com/foxhole/guard/router/RouterSetupLicense.kt",
+        "vpn": "app/src/main/kotlin/com/foxhole/vpn/router/RouterSetupLicense.kt"
+      }
+    }
+  ],
+  "normalization": "replace-exact-router-package-prefix-only-v1",
+  "revision": 1,
+  "schema": 1,
+  "scope": "Source/fixture metadata only; not a native producer or release pin"
+}

@@ -65,6 +65,7 @@ import com.foxhole.guard.ui.NetworkJournalPresentation
 import com.foxhole.guard.ui.cancelSentinelScan
 import com.foxhole.guard.ui.clearDiagnosticsLocalData
 import com.foxhole.guard.ui.clearNetworkActivityLocalData
+import com.foxhole.guard.ui.clearSentinelReports
 import com.foxhole.guard.ui.cli.CLI_FIRST_LINE_GLYPH_DROP
 import com.foxhole.guard.ui.cli.CliFormat
 import com.foxhole.guard.ui.cli.CliSpacing
@@ -103,13 +104,12 @@ import com.foxhole.guard.ui.onNetworkActivityLoggingChanged
 import com.foxhole.guard.ui.onQuarantinedAppResolved
 import com.foxhole.guard.ui.prepareJournalExportEntries
 import com.foxhole.guard.ui.redactedJournalExportEvent
+import com.foxhole.guard.ui.refreshSentinelScanPolicy
+import com.foxhole.guard.ui.requestSentinelBaseline
+import com.foxhole.guard.ui.requestSentinelPackage
+import com.foxhole.guard.ui.sentinelReportHistory
 import com.foxhole.guard.ui.sentinelScanAvailable
 import com.foxhole.guard.ui.sentinelScanState
-import com.foxhole.guard.ui.sentinelReportHistory
-import com.foxhole.guard.ui.clearSentinelReports
-import com.foxhole.guard.ui.refreshSentinelScanPolicy
-import com.foxhole.guard.ui.requestSentinelPackage
-import com.foxhole.guard.ui.requestSentinelBaseline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -1137,8 +1137,11 @@ private fun CliJournalTimestamp(timestamp: Long) {
     val colors = LocalCliColors.current
     Text(
         text = "[${CliFormat.clock(timestamp)}]",
-        style = CliType.title.copy(fontSize = cliScaledSp(7f), lineHeight = CliType.small.lineHeight,
-            textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
+        style = CliType.title.copy(
+            fontSize = cliScaledSp(7f),
+            lineHeight = CliType.small.lineHeight,
+            textDirection = androidx.compose.ui.text.style.TextDirection.Ltr
+        ),
         color = colors.faint,
         maxLines = 1,
         textAlign = TextAlign.Start,

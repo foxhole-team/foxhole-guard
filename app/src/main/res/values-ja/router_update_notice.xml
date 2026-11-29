@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="router_update_notice_title">FoxHole OpenWRT のアップデートがあります</string>
+    <string name="router_update_notice_action_needed">操作が必要です</string>
+    <string name="router_update_manual">手動で更新</string>
+    <string name="router_update_applied">FoxHole OpenWRT を更新しました</string>
+    <string name="router_update_notification_access">更新の通知</string>
+</resources>

@@ -1,12 +1,12 @@
 package com.foxhole.guard.router
 
-import java.net.Socket
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.Socket
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class RouterVpnDiscoveryAccessTest {
     private class ClosingSocket : Socket() {
@@ -22,8 +22,15 @@ class RouterVpnDiscoveryAccessTest {
         var protected = 0
         var bound = 0
         val failure = runCatching {
-            createRouterWifiSocket({ true }, RouterSocketProtection { protected++; true }, { bound++ },
-                { socket.also { operation.register(it) } })
+            createRouterWifiSocket(
+                { true },
+                RouterSocketProtection {
+                    protected++
+                    true
+                },
+                { bound++ },
+                { socket.also { operation.register(it) } }
+            )
         }.exceptionOrNull()
         assertTrue(failure is java.io.IOException)
         assertTrue(socket.awaitClosed())
@@ -34,8 +41,12 @@ class RouterVpnDiscoveryAccessTest {
     @Test fun stopDuringPhysicalBindClosesTheRegisteredProbe() {
         val operation = RouterIoOperation()
         val socket = ClosingSocket()
-        createRouterWifiSocket({ true }, RouterSocketProtection { true }, { operation.close() },
-            { socket.also { operation.register(it) } }).use {
+        createRouterWifiSocket(
+            { true },
+            RouterSocketProtection { true },
+            { operation.close() },
+            { socket.also { operation.register(it) } }
+        ).use {
             assertTrue(socket.awaitClosed())
         }
     }
@@ -49,7 +60,14 @@ class RouterVpnDiscoveryAccessTest {
     @Test fun ownedVpnAllowsAProtectedPhysicalSocket() {
         var protected = 0
         var bound = 0
-        createRouterWifiSocket({ true }, RouterSocketProtection { protected++; true }, { bound++ }).use {
+        createRouterWifiSocket(
+            { true },
+            RouterSocketProtection {
+                protected++
+                true
+            },
+            { bound++ }
+        ).use {
             assertFalse(it.isClosed)
         }
         assertEquals(1, protected)
@@ -59,8 +77,14 @@ class RouterVpnDiscoveryAccessTest {
     @Test fun foreignVpnIsRejectedBeforePhysicalBind() {
         val socket = Socket()
         var bound = false
-        val failure = runCatching { createRouterWifiSocket({ true }, RouterSocketProtection { false },
-            { bound = true }, { socket }) }.exceptionOrNull()
+        val failure = runCatching {
+            createRouterWifiSocket(
+                { true },
+                RouterSocketProtection { false },
+                { bound = true },
+                { socket }
+            )
+        }.exceptionOrNull()
         assertTrue(failure is RouterVpnSocketUnavailable)
         assertTrue(socket.isClosed)
         assertFalse(bound)
@@ -70,11 +94,18 @@ class RouterVpnDiscoveryAccessTest {
         val socket = Socket()
         var epoch = 4
         var bound = false
-        val failure = runCatching { createRouterWifiSocket({ true }, RouterSocketProtection {
-            val protectedEpoch = epoch
-            epoch++
-            protectedEpoch == epoch
-        }, { bound = true }, { socket }) }.exceptionOrNull()
+        val failure = runCatching {
+            createRouterWifiSocket(
+                { true },
+                RouterSocketProtection {
+                    val protectedEpoch = epoch
+                    epoch++
+                    protectedEpoch == epoch
+                },
+                { bound = true },
+                { socket }
+            )
+        }.exceptionOrNull()
         assertTrue(failure is RouterVpnSocketUnavailable)
         assertTrue(socket.isClosed)
         assertFalse(bound)
@@ -83,7 +114,14 @@ class RouterVpnDiscoveryAccessTest {
     @Test fun vpnAppearingDuringBindRejectsTheUnprotectedSocket() {
         val socket = Socket()
         var vpn = false
-        val failure = runCatching { createRouterWifiSocket({ vpn }, null, { vpn = true }, { socket }) }.exceptionOrNull()
+        val failure = runCatching {
+            createRouterWifiSocket(
+                { vpn },
+                null,
+                { vpn = true },
+                { socket }
+            )
+        }.exceptionOrNull()
         assertTrue(failure is RouterVpnSocketUnavailable)
         assertTrue(socket.isClosed)
     }

@@ -13,8 +13,6 @@ import com.foxhole.core.model.Settings
 import com.foxhole.core.model.packages
 import com.foxhole.core.model.tunnelSelectedPackages
 import com.foxhole.guard.R
-import com.foxhole.guard.ui.cli.help.GuardHelpBlocks
-import com.foxhole.guard.ui.cli.help.guardHelpTopic
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.VpnRoutingScenario
 import com.foxhole.guard.ui.cli.LocalCliColors
@@ -26,6 +24,8 @@ import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.CliSecretRow
 import com.foxhole.guard.ui.cli.components.CliToggleRow
+import com.foxhole.guard.ui.cli.help.GuardHelpBlocks
+import com.foxhole.guard.ui.cli.help.guardHelpTopic
 import com.foxhole.guard.ui.onHttpSurfaceChanged
 import com.foxhole.guard.ui.onLocalProxyAuthChanged
 import com.foxhole.guard.ui.onLocalProxyAuthEnabledChanged
@@ -45,6 +45,7 @@ internal fun CliVpnModeSection(
     settings: Settings,
     onMissingAppsRejected: (CliMissingAppsTarget) -> Unit,
 ) {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val colors = LocalCliColors.current
     val conn = when {
         settings.expert.localSurfaces.http.enabled -> CliVpnConn.PROXY_SERVER
@@ -67,11 +68,11 @@ internal fun CliVpnModeSection(
         CliDropdownRow(
             label = stringResource(R.string.cli_route_vpn_conn),
             icon = R.drawable.lin_shield,
-            value = stringResource(vpnConnLabel(conn)),
+            value = stringResource(vpnConnLabel(conn)).uppercase(locale),
             options = CliVpnConn.entries.map { candidate ->
                 CliDropdownOption(
                     id = candidate.name,
-                    label = stringResource(vpnConnLabel(candidate)),
+                    label = stringResource(vpnConnLabel(candidate)).uppercase(locale),
                     icon = vpnConnIcon(candidate),
                     iconTint = colors.vpn,
                 )
@@ -99,11 +100,11 @@ internal fun CliVpnModeSection(
         CliDropdownRow(
             label = stringResource(R.string.cli_route_tor_conn),
             icon = R.drawable.lin_tor,
-            value = stringResource(torScopeLabel(settings.privacyRoute.scope)),
+            value = stringResource(torScopeLabel(settings.privacyRoute.scope)).uppercase(locale),
             options = PrivacyRouteScope.entries.map { candidate ->
                 CliDropdownOption(
                     id = candidate.name,
-                    label = stringResource(torScopeLabel(candidate)),
+                    label = stringResource(torScopeLabel(candidate)).uppercase(locale),
                     icon = if (candidate == PrivacyRouteScope.ALL_APPS) {
                         R.drawable.lin_device
                     } else {
@@ -195,9 +196,9 @@ private fun CliLocalProxyControls(
     CliDropdownRow(
         label = stringResource(R.string.cli_route_proxy_mode),
         icon = R.drawable.lin_link,
-        value = surfaces.proxyMode.name.lowercase(),
+        value = surfaces.proxyMode.name,
         options = ProxySurfaceMode.entries.map { surface ->
-            CliDropdownOption(id = surface.name, label = surface.name.lowercase())
+            CliDropdownOption(id = surface.name, label = surface.name)
         },
         selectedId = surfaces.proxyMode.name,
         onSelect = { id -> viewModel.onProxySurfaceModeSelected(ProxySurfaceMode.valueOf(id)) },
@@ -253,22 +254,23 @@ private fun CliSplitControls(
 ) {
     val colors = LocalCliColors.current
     val exclude = settings.expert.perAppRoutingMode == PerAppRoutingMode.EXCLUDE_SELECTED_APPS
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     CliDropdownRow(
         label = stringResource(R.string.cli_route_split_kind),
         icon = R.drawable.lin_apps,
         value = stringResource(
             if (exclude) R.string.cli_route_split_exclude else R.string.cli_route_split_include,
-        ),
+        ).uppercase(locale),
         options = listOf(
             CliDropdownOption(
                 id = PerAppRoutingMode.INCLUDE_SELECTED_APPS.name,
-                label = stringResource(R.string.cli_route_split_include),
+                label = stringResource(R.string.cli_route_split_include).uppercase(locale),
                 icon = R.drawable.lin_shield,
                 iconTint = colors.vpn,
             ),
             CliDropdownOption(
                 id = PerAppRoutingMode.EXCLUDE_SELECTED_APPS.name,
-                label = stringResource(R.string.cli_route_split_exclude),
+                label = stringResource(R.string.cli_route_split_exclude).uppercase(locale),
                 icon = R.drawable.lin_globe,
                 iconTint = colors.dim,
             ),

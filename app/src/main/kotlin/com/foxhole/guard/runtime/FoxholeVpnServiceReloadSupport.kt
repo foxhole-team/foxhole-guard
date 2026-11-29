@@ -10,13 +10,13 @@ import com.foxhole.core.runtime.PrivateDnsSettings
 import com.foxhole.core.runtime.RevokeOutcome
 import com.foxhole.core.runtime.RevokeTarget
 import com.foxhole.core.runtime.RuntimeIpRefreshReason
+import com.foxhole.core.runtime.RuntimePolicyUpdateException
 import com.foxhole.core.runtime.RuntimeStopPolicy
 import com.foxhole.core.runtime.appliedTorRouteOrNull
 import com.foxhole.core.runtime.describeVpnRuntimeFailure
 import com.foxhole.core.runtime.localGuardModeOrNull
 import com.foxhole.core.runtime.nativeForceStopOutcomeOrNull
 import com.foxhole.core.runtime.reloadFailClosed
-import com.foxhole.core.runtime.RuntimePolicyUpdateException
 import com.foxhole.guard.R
 import com.foxhole.guard.core.data.getSession
 import com.foxhole.guard.core.data.getTorOnlySession

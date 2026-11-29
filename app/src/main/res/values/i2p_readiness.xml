@@ -1,0 +1,3 @@
+<resources>
+    <string name="i2p_readiness_waiting">Waiting for I2P tunnels</string>
+</resources>

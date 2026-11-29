@@ -31,12 +31,11 @@ internal class AppUpdateNotifier(
         update: AppUpdateCheck.Available,
         installedVersionCode: Long = BuildConfig.VERSION_CODE.toLong(),
     ): Boolean {
-        if (!AppUpdatePolicy.selfUpdateAllowed(BuildConfig.UPDATE_CHANNEL)) return false
         val versionCode = update.manifest.versionCode
         val versionName = update.versionName
-        if (!AppUpdatePolicy.updateNotificationRequired(versionCode, installedVersionCode,
-                preferences().getLong(KEY_LAST_NOTIFIED_VERSION_CODE, 0))) return false
-        if (!NotificationManagerCompat.from(appContext).areNotificationsEnabled()) return false
+        if (!announcementDue(versionCode, installedVersionCode) || !NotificationManagerCompat.from(appContext).areNotificationsEnabled()) {
+            return false
+        }
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
@@ -46,8 +45,7 @@ internal class AppUpdateNotifier(
         ) {
             return false
         }
-        ensureChannel()
-        if (notificationChannelValue<Int?>(null) { notificationManager?.getNotificationChannel(CHANNEL_ID)?.importance } == NotificationManager.IMPORTANCE_NONE) return false
+        if (!prepareUpdateChannel()) return false
         val body = appContext.getString(R.string.app_update_available_recommendation)
         val notification =
             NotificationCompat.Builder(appContext, CHANNEL_ID)
@@ -55,7 +53,11 @@ internal class AppUpdateNotifier(
                 .setContentTitle(appContext.getString(R.string.app_name))
                 .setContentText(body).setOnlyAlertOnce(true)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-                .addAction(R.drawable.ic_notification_update, appContext.getString(R.string.app_update_available_action), openUpdatesPendingIntent())
+                .addAction(
+                    R.drawable.ic_notification_update,
+                    appContext.getString(R.string.app_update_available_action),
+                    openUpdatesPendingIntent()
+                )
                 .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -92,10 +94,18 @@ internal class AppUpdateNotifier(
         }
     }
 
-    private fun lastNotifiedVersionName(): String = preferences().getString(
-        KEY_LAST_NOTIFIED_VERSION_NAME,
-        ""
-    ).orEmpty()
+    private fun announcementDue(versionCode: Long, installedVersionCode: Long): Boolean =
+        AppUpdatePolicy.selfUpdateAllowed(BuildConfig.UPDATE_CHANNEL) &&
+            AppUpdatePolicy.updateNotificationRequired(
+                versionCode, installedVersionCode, preferences().getLong(KEY_LAST_NOTIFIED_VERSION_CODE, 0)
+            )
+
+    private fun prepareUpdateChannel(): Boolean {
+        ensureChannel()
+        return notificationChannelValue<Int?>(null) {
+            notificationManager?.getNotificationChannel(CHANNEL_ID)?.importance
+        } != NotificationManager.IMPORTANCE_NONE
+    }
 
     private fun rememberNotifiedVersionCode(versionCode: Long) {
         preferences().edit { putLong(KEY_LAST_NOTIFIED_VERSION_CODE, versionCode) }

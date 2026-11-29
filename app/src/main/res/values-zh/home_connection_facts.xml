@@ -1,0 +1,4 @@
+<resources>
+    <string name="cli_home_key_status">状态</string>
+    <string name="cli_home_metric_no_connection">未连接</string>
+</resources>

@@ -29,7 +29,9 @@ internal class RouterIoOperation : Closeable {
     }
 }
 
-internal suspend fun <T> routerIo(io: CoroutineDispatcher = Dispatchers.IO, block: (RouterIoOperation) -> T): T = withContext(io) {
+internal suspend fun <T> routerIo(io: CoroutineDispatcher = Dispatchers.IO, block: (RouterIoOperation) -> T): T = withContext(
+    io
+) {
     suspendCancellableCoroutine { continuation ->
         val operation = RouterIoOperation()
         continuation.invokeOnCancellation { operation.close() }

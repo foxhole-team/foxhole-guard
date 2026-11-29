@@ -1,13 +1,5 @@
 package com.foxhole.guard.router
 
-import java.math.BigInteger
-import java.security.Principal
-import java.security.PublicKey
-import java.security.cert.CertificateException
-import java.security.cert.CertificateExpiredException
-import java.security.cert.X509Certificate
-import java.util.Date
-import javax.security.auth.x500.X500Principal
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -16,11 +8,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.math.BigInteger
+import java.security.Principal
+import java.security.PublicKey
+import java.security.cert.CertificateException
+import java.security.cert.CertificateExpiredException
+import java.security.cert.X509Certificate
+import java.util.Date
+import javax.security.auth.x500.X500Principal
 
 class RouterContractFixtureTest {
-    private fun fixture(name: String): ByteArray = requireNotNull(javaClass.getResourceAsStream(
-        "/android-router-contract-v1/$name",
-    )).use { input -> input.readNBytes(524289).also { require(it.size in 1..524288) } }
+    private fun fixture(name: String): ByteArray = requireNotNull(
+        javaClass.getResourceAsStream(
+            "/android-router-contract-v1/$name",
+        )
+    ).use { input -> input.readNBytes(524289).also { require(it.size in 1..524288) } }
 
     @Test fun commonCatalogFixturesUseTheProductionParser() {
         val body = fixture("catalog-valid.json")
@@ -39,7 +41,9 @@ class RouterContractFixtureTest {
 
     @Test fun commonTlsFixturesRetainPinAndCertificateValidityChecks() {
         val data = Json.parseToJsonElement(fixture("tls.json").toString(Charsets.UTF_8)).jsonObject
-        val encoded = data.getValue("encodedHex").jsonPrimitive.content.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        val encoded = data.getValue(
+            "encodedHex"
+        ).jsonPrimitive.content.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         val pin = data.getValue("sha256").jsonPrimitive.content
         assertEquals(pin, sha256RouterCertificate(encoded))
         val endpoint = RouterEndpoint(data.getValue("syntheticLanAddress").jsonPrimitive.content)
@@ -61,14 +65,21 @@ class RouterContractFixtureTest {
         assertThrows(CertificateException::class.java) {
             trust.checkServerTrusted(arrayOf(SyntheticCertificate(ByteArray(16385))), "RSA")
         }
-        assertThrows(CertificateException::class.java) { trust.checkClientTrusted(arrayOf(SyntheticCertificate(encoded)), "RSA") }
+        assertThrows(
+            CertificateException::class.java
+        ) { trust.checkClientTrusted(arrayOf(SyntheticCertificate(encoded)), "RSA") }
         data.getValue("invalidPins").jsonArray.forEach { value ->
-            assertThrows(IllegalArgumentException::class.java) { RouterTlsIdentity(endpoint, value.jsonPrimitive.content) }
+            assertThrows(
+                IllegalArgumentException::class.java
+            ) { RouterTlsIdentity(endpoint, value.jsonPrimitive.content) }
         }
     }
 
     // This tests trust-manager admission with synthetic bytes; it is not a DER/parser or TLS handshake test.
-    private class SyntheticCertificate(private val bytes: ByteArray, private val expired: Boolean = false) : X509Certificate() {
+    private class SyntheticCertificate(
+        private val bytes: ByteArray,
+        private val expired: Boolean = false
+    ) : X509Certificate() {
         override fun checkValidity() { if (expired) throw CertificateExpiredException() }
         override fun checkValidity(date: Date?) = checkValidity()
         override fun getEncoded(): ByteArray = bytes.copyOf()

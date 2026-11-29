@@ -1,0 +1,9 @@
+<resources>
+    <string name="geo_map_checking">GeoIP の署名済みマニフェストを確認中</string>
+    <string name="geo_map_installing">IP 範囲を確認して GeoIP をインストール中</string>
+    <string name="geo_map_network_failed">GeoIP を取得できませんでした。接続を確認して再試行してください。</string>
+    <string name="geo_map_signature_failed">GeoIP マニフェストの署名を確認できません。データベースはインストールされていません。</string>
+    <string name="geo_map_manifest_failed">署名済み GeoIP マニフェストが無効、非対応、または期限切れです。</string>
+    <string name="geo_map_integrity_failed">取得した GeoIP データが署名済みマニフェストと一致しません。</string>
+    <string name="geo_map_install_failed">GeoIP データベースを検証または保存できませんでした。空き容量を確認してください。</string>
+</resources>

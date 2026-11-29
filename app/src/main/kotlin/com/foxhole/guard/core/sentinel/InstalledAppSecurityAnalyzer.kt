@@ -6,20 +6,20 @@ import android.app.admin.DeviceAdminReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.pm.ComponentInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.Signature
-import android.content.pm.ComponentInfo
-import com.foxhole.core.model.InstalledAppAssessment
-import com.foxhole.core.model.InstalledAppAssessmentStatus
-import com.foxhole.core.model.InstalledAppCapability
-import com.foxhole.core.model.InstalledAppCapabilityExposure
 import android.net.VpnService
 import android.os.Build
 import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import androidx.compose.runtime.Immutable
 import androidx.core.content.getSystemService
+import com.foxhole.core.model.InstalledAppAssessment
+import com.foxhole.core.model.InstalledAppAssessmentStatus
+import com.foxhole.core.model.InstalledAppCapability
+import com.foxhole.core.model.InstalledAppCapabilityExposure
 import com.foxhole.core.model.InstalledAppRiskLevel
 import com.foxhole.core.model.InstalledAppRiskSignal
 import com.foxhole.core.sentinel.detection.InstalledAppFacts
@@ -95,9 +95,12 @@ class InstalledAppSecurityAnalyzer(
         sentinelAttempt {
             val appInfo = getApplicationInfo(packageName)
             val packageInfo = getPackageInfo(packageName)
-            val packageApplication = checkNotNull(packageInfo.applicationInfo) { "Package application identity unavailable" }
-            check(appInfo.uid == packageApplication.uid && appInfo.sourceDir == packageApplication.sourceDir &&
-                appInfo.splitSourceDirs.orEmpty().contentEquals(packageApplication.splitSourceDirs.orEmpty())
+            val packageApplication = checkNotNull(
+                packageInfo.applicationInfo
+            ) { "Package application identity unavailable" }
+            check(
+                appInfo.uid == packageApplication.uid && appInfo.sourceDir == packageApplication.sourceDir &&
+                    appInfo.splitSourceDirs.orEmpty().contentEquals(packageApplication.splitSourceDirs.orEmpty())
             ) { "Package changed before collection" }
             val label = appInfo.loadLabel(packageManager).toString().takeIf(String::isNotBlank) ?: fallbackLabel
             val isSystemApp = appInfo.isSystemApp()
@@ -120,26 +123,35 @@ class InstalledAppSecurityAnalyzer(
                     packageInfo = packageInfo,
                     ignoresBatteryOptimizations = powerManager?.isIgnoringBatteryOptimizations(packageName) == true,
                     hasAccessibilityService = components.getValue(InstalledAppCapability.ACCESSIBILITY).isNotEmpty(),
-                    hasNotificationListener = components.getValue(InstalledAppCapability.NOTIFICATION_LISTENER).isNotEmpty(),
+                    hasNotificationListener = components.getValue(
+                        InstalledAppCapability.NOTIFICATION_LISTENER
+                    ).isNotEmpty(),
                     hasDeviceAdmin = components.getValue(InstalledAppCapability.DEVICE_ADMIN).isNotEmpty(),
                     hasVpnService = components.getValue(InstalledAppCapability.VPN).isNotEmpty(),
                     hasBootReceiver = components.getValue(InstalledAppCapability.AUTOSTART).isNotEmpty(),
                     signingCertSha256 = signingCertDigests(signingCertificateBytes, "SHA-256"),
                     signingCertSha1 = signingCertDigests(signingCertificateBytes, "SHA-1"),
                 ).copy(
-                    historicalSigningCertSha256 = signingCertDigests(signing.historical.map(Signature::toByteArray), "SHA-256"),
-                    historicalSigningCertSha1 = signingCertDigests(signing.historical.map(Signature::toByteArray), "SHA-1"),
+                    historicalSigningCertSha256 = signingCertDigests(
+                        signing.historical.map(Signature::toByteArray),
+                        "SHA-256"
+                    ),
+                    historicalSigningCertSha1 = signingCertDigests(
+                        signing.historical.map(Signature::toByteArray),
+                        "SHA-1"
+                    ),
                     observedAtMs = System.currentTimeMillis(),
                 )
             val collected = InstalledAppCapabilityCollector(appContext).collect(appInfo, packageInfo, facts, components)
             val after = getPackageInfo(packageName)
-            check(androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(packageInfo) ==
-                androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(after) &&
-                packageInfo.lastUpdateTime == after.lastUpdateTime &&
-                packageInfo.firstInstallTime == after.firstInstallTime &&
-                packageInfo.applicationInfo?.uid == after.applicationInfo?.uid &&
-                packageInfo.applicationInfo?.sourceDir == after.applicationInfo?.sourceDir &&
-                packageInfo.applicationInfo?.splitSourceDirs.orEmpty().contentEquals(after.applicationInfo?.splitSourceDirs.orEmpty())
+            check(
+                androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(packageInfo) ==
+                    androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(after) &&
+                    packageInfo.lastUpdateTime == after.lastUpdateTime &&
+                    packageInfo.firstInstallTime == after.firstInstallTime &&
+                    packageInfo.applicationInfo?.uid == after.applicationInfo?.uid &&
+                    packageInfo.applicationInfo?.sourceDir == after.applicationInfo?.sourceDir &&
+                    packageInfo.applicationInfo?.splitSourceDirs.orEmpty().contentEquals(after.applicationInfo?.splitSourceDirs.orEmpty())
             ) { "Package changed during collection" }
             val assessment = scoreInstalledApp(
                 facts.copy(
@@ -208,8 +220,11 @@ class InstalledAppSecurityAnalyzer(
             info.signingInfo?.let { signingInfo ->
                 val current = signingInfo.apkContentsSigners?.toList().orEmpty()
                 check(current.isNotEmpty()) { "Current signing certificate unavailable" }
-                val history = if (signingInfo.hasMultipleSigners()) emptyList() else
+                val history = if (signingInfo.hasMultipleSigners()) {
+                    emptyList()
+                } else {
                     signingInfo.signingCertificateHistory?.toList().orEmpty().filter { it !in current }
+                }
                 SigningCertificates(current, history)
             } ?: error("Signing certificates unavailable")
         } else {

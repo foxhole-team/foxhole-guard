@@ -1,6 +1,4 @@
 package com.foxhole.guard.runtime
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.currentCoroutineContext
 
 import android.app.NotificationManager
 import android.content.Context
@@ -18,11 +16,8 @@ import com.foxhole.core.model.ConnectionState
 import com.foxhole.core.model.ConnectivityHealthState
 import com.foxhole.core.model.FoxCoreDnsRuleSetBootstrap
 import com.foxhole.core.model.LanProxyUnavailableReason
-import com.foxhole.core.model.RuntimeTeardownPhase
 import com.foxhole.core.model.TrafficMode
-import com.foxhole.core.model.TrafficSnapshot
 import com.foxhole.core.model.VpnSession
-import com.foxhole.core.runtime.RuntimeResumeStateStore
 import com.foxhole.core.runtime.AndroidApplicationIdentityResolver
 import com.foxhole.core.runtime.FoxholeRuntime
 import com.foxhole.core.runtime.FoxholeVpnRuntimeBridge
@@ -31,6 +26,7 @@ import com.foxhole.core.runtime.NativeForceStopOutcome
 import com.foxhole.core.runtime.RuntimeCommandPriority
 import com.foxhole.core.runtime.RuntimeDnsBootstrapReadLease
 import com.foxhole.core.runtime.RuntimeNetworkCallbackKind
+import com.foxhole.core.runtime.RuntimeResumeStateStore
 import com.foxhole.core.runtime.RuntimeServiceHost
 import com.foxhole.core.runtime.RuntimeServiceOwnerLease
 import com.foxhole.core.runtime.RuntimeWakeLock
@@ -40,22 +36,19 @@ import com.foxhole.core.runtime.TorProbeProxyOwner
 import com.foxhole.core.runtime.TrafficStatsSampler
 import com.foxhole.core.runtime.isActiveRuntimeFor
 import com.foxhole.core.runtime.isActiveRuntimeForAnotherMode
-import com.foxhole.core.runtime.localGuardModeAfterCleanProfileDisconnect
 import com.foxhole.core.runtime.requireSystemServiceSafe
-import com.foxhole.core.runtime.resolveSmartStartAnalysisPreservation
 import com.foxhole.core.runtime.stopRuntimeAfterServiceDestroy
-import com.foxhole.core.runtime.stoppedRuntimeSnapshot
 import com.foxhole.core.runtime.updateSocketProtector
 import com.foxhole.core.sentinel.detection.TrafficWindowAggregator
 import com.foxhole.guard.FoxholeApplication
 import com.foxhole.guard.FoxholeRuntimeDependencies
 import com.foxhole.guard.R
-import com.foxhole.guard.router.GuardRouterSocketOwners
-import com.foxhole.guard.router.GuardRouterSocketOwnerSnapshot
 import com.foxhole.guard.core.diagnostics.DiagnosticsLoggerRuntimeDiagnosticsSink
 import com.foxhole.guard.core.sentinel.anomaly.AndroidNetworkTypeProvider
 import com.foxhole.guard.core.settings.AppTrafficStatsRecorder
 import com.foxhole.guard.processLifetimeScope
+import com.foxhole.guard.router.GuardRouterSocketOwnerSnapshot
+import com.foxhole.guard.router.GuardRouterSocketOwners
 import com.foxhole.guard.traffic.FoxCoreRuntimeConnectionObserver
 import com.foxhole.guard.traffic.FoxCoreRuntimeStatsTracker
 import com.foxhole.guard.traffic.RuntimeConnectionSnapshot
@@ -81,6 +74,7 @@ class FoxholeVpnService : VpnService(), RuntimeServiceHost {
     }
 
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val i2pdReadinessProbe = OwnedI2pdReadinessProbe()
 
     override fun isDnsRuntimeOwnerCurrent(): Boolean = isCurrentNetworkCallbackOwner()
 
@@ -163,6 +157,7 @@ class FoxholeVpnService : VpnService(), RuntimeServiceHost {
     private lateinit var runtimeServiceOwner: RuntimeServiceOwnerLease
     internal val runtime: FoxholeRuntime
         get() = runtimeInstanceStore.get()
+    internal var i2pdParallelEgressMonitor: Job? = null
     internal val runtimeSupervisor
         get() = container.runtimeSupervisor
     internal val runtimeCommandOwner by lazy {
@@ -366,7 +361,7 @@ class FoxholeVpnService : VpnService(), RuntimeServiceHost {
                 startLocalGuard = ::startLocalGuard,
                 activeProfileSessionPresent = { (activeSession?.profileId ?: 0L) > 0L },
                 failClosedTeardown = ::failClosedTeardown,
-                disconnectOwned = ::disconnectRouterOwned,
+                disconnectOwned = this::disconnectOwnedRouterSession,
                 connectOwned = ::connectRouterSmartOwned,
             ),
         )
@@ -555,11 +550,13 @@ class FoxholeVpnService : VpnService(), RuntimeServiceHost {
     override fun onRoutingPolicyGateEstablished() {
         if (runtimeInstanceStore.currentForServiceOwner(runtimeServiceOwner)?.atomicPolicyUpdateActive != true) return
         invalidateValidationEpoch("atomic_routing")
-        bridgeWriter.update(FoxholeVpnRuntimeBridge.snapshot.value.copy(
-            state = ConnectionState.RECONNECTING,
-            inPlaceRuntimeReload = true,
-            message = getString(R.string.status_reconnecting),
-        ))
+        bridgeWriter.update(
+            FoxholeVpnRuntimeBridge.snapshot.value.copy(
+                state = ConnectionState.RECONNECTING,
+                inPlaceRuntimeReload = true,
+                message = getString(R.string.status_reconnecting),
+            )
+        )
         updateNotification()
     }
 
@@ -570,7 +567,7 @@ class FoxholeVpnService : VpnService(), RuntimeServiceHost {
         val owner = routerSmartStartOwner ?: return Builder()
         return object : Builder() {
             override fun establish(): android.os.ParcelFileDescriptor? =
-                container.connectionController.establishRouterSmartTun(owner) { super.establish() }
+                container.connectionController.smartRouter.establishRouterSmartTun(owner) { super.establish() }
         }
     }
 
@@ -589,24 +586,42 @@ class FoxholeVpnService : VpnService(), RuntimeServiceHost {
 
     private fun captureRouterSocketOwner(): GuardRouterSocketOwnerSnapshot? {
         if (scope.coroutineContext[Job]?.isActive != true || !hasVpnPermission() ||
-            !runtimeInstanceStore.isCurrentServiceOwner(runtimeServiceOwner)) return null
+            !runtimeInstanceStore.isCurrentServiceOwner(runtimeServiceOwner)
+        ) {
+            return null
+        }
         val current = runtimeInstanceStore.currentForServiceOwner(runtimeServiceOwner) ?: return null
         val ownership = runtimeSupervisor.ownership.value
-        if (ownership.activeMode != TrafficMode.TUNNEL) return null
-        val tunnelOwner = ownership.activeSession ?: ownership.activeLocalGuardMode ?: return null
+        val tunnelOwner = ownership.takeIf { it.activeMode == TrafficMode.TUNNEL }?.let {
+            it.activeSession ?: it.activeLocalGuardMode
+        } ?: return null
         val generation = runtimeSupervisor.currentGeneration()
         val queue = runtimeSupervisor.queueSnapshot()
         if (queue.closed) return null
         val owner = runtimeCommandOwner.id
-        if (scope.coroutineContext[Job]?.isActive != true || !hasVpnPermission() ||
-            runtimeInstanceStore.currentForServiceOwner(runtimeServiceOwner) !== current ||
-            runtimeSupervisor.currentGeneration() != generation) return null
+        if (!routerSocketOwnerStillCurrent(current, tunnelOwner, generation, queue.lastSequence)) return null
+        return GuardRouterSocketOwnerSnapshot(
+            current,
+            tunnelOwner,
+            runtimeServiceOwner.generation,
+            generation,
+            queue.lastSequence,
+            owner
+        )
+    }
+
+    private fun routerSocketOwnerStillCurrent(runtime: Any, tunnelOwner: Any, generation: Long, commandSequence: Long): Boolean {
+        if (scope.coroutineContext[Job]?.isActive != true || !hasVpnPermission()) return false
+        if (runtimeInstanceStore.currentForServiceOwner(runtimeServiceOwner) !== runtime || runtimeSupervisor.currentGeneration() != generation) return false
         val after = runtimeSupervisor.queueSnapshot()
-        if (after.closed || after.lastSequence != queue.lastSequence) return null
+        if (after.closed || after.lastSequence != commandSequence) return false
         val afterOwnership = runtimeSupervisor.ownership.value
         if (afterOwnership.activeMode != TrafficMode.TUNNEL ||
-            (afterOwnership.activeSession ?: afterOwnership.activeLocalGuardMode) !== tunnelOwner) return null
-        return GuardRouterSocketOwnerSnapshot(current, tunnelOwner, runtimeServiceOwner.generation, generation, queue.lastSequence, owner)
+            (afterOwnership.activeSession ?: afterOwnership.activeLocalGuardMode) !== tunnelOwner
+        ) {
+            return false
+        }
+        return true
     }
 
     internal fun isCurrentNetworkCallbackOwner(): Boolean =
@@ -640,7 +655,10 @@ class FoxholeVpnService : VpnService(), RuntimeServiceHost {
                 )
             }
         torProbeOwnerEnabled = false
-        val generation = runtimeSupervisor.beginTransition(reason)
+        val generation = i2pdReadinessProbe.transition(
+            begin = { runtimeSupervisor.beginTransition(reason) },
+            invalidateCarrier = container.i2pdManager::markCarrierUnavailable,
+        )
 
         outgoingProbeOwner?.let { owner ->
             scope.launch(Dispatchers.IO) { runtime.releaseTorProbeProxy(owner) }
@@ -668,180 +686,27 @@ class FoxholeVpnService : VpnService(), RuntimeServiceHost {
 
     private suspend fun connectRouterSmartOwned(owner: RouterOwnedResume, commandStartId: Int) {
         val controller = container.connectionController
-        val prepared = controller.prepareRouterSmartStart(owner)
+        val prepared = controller.smartRouter.prepareRouterSmartStart(owner)
         if (prepared == null || activeSession != null || activeLocalGuardMode != null) {
-            controller.consumeRouterSmartStart(owner)
-            if (activeSession == null && activeLocalGuardMode == null && !runtimeInstanceStore.nativeSnapshot().hasEngineHandle)
+            controller.smartRouter.consumeRouterSmartStart(owner)
+            if (activeSession == null && activeLocalGuardMode == null && !runtimeInstanceStore.nativeSnapshot().hasEngineHandle) {
                 stopSelfResult(commandStartId)
+            }
             return
         }
         routerSmartStartOwner = owner
-        try { connect(owner.profileId, commandStartId, owner.protocolOptionId, smartPrepared = prepared) }
-        finally {
-            controller.consumeRouterSmartStart(owner)
+        try { connect(owner.profileId, commandStartId, owner.protocolOptionId, smartPrepared = prepared) } finally {
+            controller.smartRouter.consumeRouterSmartStart(owner)
             if (routerSmartStartOwner == owner) routerSmartStartOwner = null
         }
     }
-    private suspend fun disconnectRouterOwned(owner: RouterOwnedDisconnect, commandStartId: Int) {
-        // Only the explicitly opted-in Smart receipt may stop this session. Missing or stale
-        // tokens are scoped no-ops; they never fall back to the unconditional stop path.
-        if (owner.smartToken == null || !validRouterSmartToken(owner.smartToken)) return
-        val native = runtimeInstanceStore.nativeSnapshot()
-        val session = activeSession
-        val generation = native.nativeGeneration.takeIf {
-            it > 0 && native.hasEngineHandle && native.hasTunFileDescriptor && !native.cleanupDraining
-        }
-        val controller = (application as? com.foxhole.guard.FoxholeApplication)
-            ?.appGraph?.connectionController ?: return
-        val wifi = try {
-            com.foxhole.guard.router.requireRouterLocalNetworkAccess(this)
-            if (container.settingsRepository.settings.value.expert.bypassLan) return
-            com.foxhole.guard.router.RouterWifiConnection.select(
-                requireNotNull(getSystemService(android.net.ConnectivityManager::class.java)),
-                com.foxhole.guard.router.RouterEndpoint(owner.lanAddress, owner.lanPort)).also { it.requireCurrent() }
-        } catch (_: Exception) { return }
-        if (!runtimeInstanceStore.isCurrentServiceOwner(runtimeServiceOwner) ||
-            !owner.matches(FoxholeVpnRuntimeBridge.snapshot.value, session?.profileId, session?.protocolOptionId,
-                generation, currentVpnNetworkOrNull()?.networkHandle, controller.routerRequestGeneration(),
-                wifi.network.networkHandle, android.os.SystemClock.elapsedRealtime(),
-                com.foxhole.guard.router.EncryptedRouterPairingStore(this).startRevision)) return
-        val settings = container.settingsRepository.settings.value
-        if (!routerSmartVpnOnly(settings, session)) return
-        if (!controller.acknowledgeRouterSmartPause(owner, session, settings)) return
-        currentCoroutineContext().ensureActive()
-        if (!owner.matches(FoxholeVpnRuntimeBridge.snapshot.value, activeSession?.profileId, activeSession?.protocolOptionId,
-                runtimeInstanceStore.nativeSnapshot().nativeGeneration.takeIf { it > 0 }, currentVpnNetworkOrNull()?.networkHandle, controller.routerRequestGeneration(),
-                wifi.network.networkHandle, android.os.SystemClock.elapsedRealtime(),
-                com.foxhole.guard.router.EncryptedRouterPairingStore(this).startRevision)) return
-        if (!runtimeInstanceStore.isCurrentServiceOwner(runtimeServiceOwner)) return
-        if (!controller.acknowledgeRouterSmartPauseNow(owner)) return
-        // No suspension between the final session/material fences and teardown initiation.
-        disconnect(commandStartId = commandStartId, suppressLocalGuard = false)
-    }
-
-    @Suppress("CyclomaticComplexMethod")
     internal suspend fun disconnect(
         message: String? = null,
         commandStartId: Int? = null,
         reasonCode: AutoConnectReasonCode? = null,
         suppressLocalGuard: Boolean = false,
         preserveSmartStartAnalysis: Boolean = false,
-    ) {
-        beginRuntimeTransition(if (message == null) "disconnect" else "disconnect_error")
-        val session = activeSession
-        val localGuardMode = activeLocalGuardMode
-        val previousVpnNetworkHandle = activeVpnNetworkHandle ?: currentVpnNetworkOrNull()?.networkHandle
-        val previousSnapshot = FoxholeVpnRuntimeBridge.snapshot.value
-        if (
-            session == null &&
-            localGuardMode == null &&
-            previousSnapshot.isActiveRuntimeForAnotherMode(TrafficMode.TUNNEL)
-        ) {
-            container.diagnosticsLogger.record(
-                "connection",
-                "disconnect ignored by inactive tunnel service while another mode is active",
-            )
-            removeForegroundNotification()
-            stopService(commandStartId)
-            return
-        }
-        val teardownPhases =
-            runtimeTeardownPhases(
-                session = session,
-                previousSnapshot = previousSnapshot,
-                i2pPhase = FoxholeVpnRuntimeBridge.i2pPhase.value.phase,
-                previousVpnNetworkHandle = previousVpnNetworkHandle,
-            )
-        val disconnectingSnapshot =
-            previousSnapshot.copy(
-                state = ConnectionState.DISCONNECTING,
-                teardownPhase = teardownPhases.firstOrNull(),
-                message = null,
-                reasonCode = null,
-            )
-        val publishTeardownPhase: (RuntimeTeardownPhase) -> Unit = { phase ->
-            if (phase in teardownPhases) {
-                bridgeWriter.update(disconnectingSnapshot.copy(teardownPhase = phase))
-            }
-        }
-        teardownPhases.firstOrNull()?.let(publishTeardownPhase)
-        val analysisStatus = getString(R.string.notification_status_analysis)
-        val smartStartAnalysis =
-            resolveSmartStartAnalysisPreservation(
-                previousSnapshot = previousSnapshot,
-                analysisStatus = analysisStatus,
-                disconnectMessage = message,
-                preserveSmartStartAnalysis = preserveSmartStartAnalysis,
-            )
-        val nextGuardMode =
-            if (session != null && message == null && !suppressLocalGuard) {
-                container.settingsRepository.current().localGuardModeAfterCleanProfileDisconnect()
-            } else {
-                null
-            }
-        val finalTraffic =
-            if (session != null) {
-                trafficSampler.sample()
-            } else {
-                TrafficSnapshot()
-            }
-        if (session != null && nextGuardMode == null) {
-            persistProfileTraffic(session, finalTraffic)
-        }
-        container.diagnosticsLogger.recordStructured(
-            "connection",
-            "session ended",
-            "mode=${container.settingsRepository.current().traffic.mode.name.lowercase()}",
-            message?.let { "result=error" } ?: "result=stopped",
-            message?.takeIf(String::isNotBlank)?.let { "reason=$it" },
-        )
-        if (session != null && message != null) {
-            recordSmartStartProtocolDown(
-                session = session,
-                reasonCode = reasonCode ?: AutoConnectReasonCode.CONNECT_ERROR,
-                headline = "runtime error protocol marked down",
-                detail = message.takeIf(String::isNotBlank)?.let { "message=$it" },
-            )
-        }
-        if (nextGuardMode != null) {
-            startLocalGuardAfterProfileDisconnect(nextGuardMode, commandStartId ?: 0)
-            return
-        }
-        closeRuntimeSession(
-            reason = "disconnect",
-
-            cancelHeal = message == null,
-            onTeardownPhase = publishTeardownPhase,
-        )
-        publishTeardownPhase(RuntimeTeardownPhase.ANDROID_TUNNEL)
-        val androidTunnelReleased = awaitStoppedVpnNetworkTeardown(
-            previousVpnNetworkHandle = previousVpnNetworkHandle,
-            reason = "disconnect",
-        )
-        val finalMessage =
-            message
-                ?: if (androidTunnelReleased) smartStartAnalysis.message else getString(R.string.error_vpn_teardown_pending)
-        bridgeWriter.clearTransientState(clearIpInfo = true)
-        bridgeWriter.update(
-            stoppedRuntimeSnapshot(
-                session = session,
-                state = if (message == null && androidTunnelReleased) ConnectionState.IDLE else ConnectionState.ERROR,
-                trafficMode = container.settingsRepository.current().traffic.mode,
-                message = finalMessage,
-                reasonCode = reasonCode,
-                isSmartStartConnection = smartStartAnalysis.isSmartStartConnection,
-            ),
-        )
-        updateNotification()
-        if (localGuardMode != null && session == null) {
-            container.diagnosticsLogger.record(
-                "connection",
-                "local guard stopped mode=${localGuardMode.name.lowercase()}",
-            )
-        }
-        removeForegroundNotification()
-        stopService(commandStartId)
-    }
+    ) = disconnectSession(message, commandStartId, reasonCode, suppressLocalGuard, preserveSmartStartAnalysis)
 
     companion object {
         internal const val GEO_REFRESH_ATTEMPTS = 6

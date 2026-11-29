@@ -14,5 +14,17 @@ internal fun retainUserNotice(current: FoxholeBannerEvent?, incoming: FoxholeBan
 internal fun userNoticeDurationMillis(notice: FoxholeBannerEvent): Long? =
     if (notice.tone.isCritical() || notice.action != null) null else NOTICE_DURATION_MILLIS
 
+internal fun newNoticeHapticTone(
+    action: FoxholeBannerEvent?,
+    previousAction: FoxholeBannerEvent?,
+    notice: FoxholeBannerEvent?,
+    noticeId: Long,
+    previousNoticeId: Long,
+): FoxholeBannerTone? {
+    val actionTone = action?.takeIf { it != previousAction }?.tone
+    val noticeTone = notice?.takeIf { noticeId != previousNoticeId }?.tone
+    return if (noticeTone == FoxholeBannerTone.ERROR) noticeTone else actionTone ?: noticeTone
+}
+
 private fun FoxholeBannerTone?.isCritical(): Boolean =
     this == FoxholeBannerTone.ERROR || this == FoxholeBannerTone.WARNING

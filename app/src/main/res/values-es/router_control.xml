@@ -12,9 +12,9 @@
     <string name="guard_router_router_control_create_help">Cliente Hysteria2. Requiere una dirección pública del router y una VPN entrante configurada.</string>
     <string name="guard_router_router_control_enable">Administración del router</string>
     <string name="guard_router_router_control_enable_help">Activar o desactivar la administración del router.</string>
-    <string name="guard_router_router_control_home_help">Smart desconecta solo el perfil VPN doméstico activo importado de este router vinculado al verificar su red Wi-Fi doméstica autenticada y el enrutamiento VPN. Al pasar a la red móvil vuelve a conectar el mismo perfil sin cambios. El servidor VPN doméstico y la administración móvil deben estar activados. No sustituye otros perfiles, otras redes Wi-Fi ni acciones manuales. Smart está desactivado por defecto y necesita la notificación de supervisión. La reconexión se intenta durante 90 segundos tras perder la red Wi-Fi doméstica, no tras pausar la VPN. El control manual o un perfil modificado cancela la transición. Guard cambia solo sesiones VPN; los modos mixtos con Tor, I2P, cortafuegos y filtros DNS siguen activos.</string>
+    <string name="guard_router_router_control_home_help">Smart pausa solo el perfil VPN activo de este router vinculado tras verificar la red Wi-Fi doméstica y la VPN del router. Con datos móviles u otra red Wi-Fi, vuelve a conectar el mismo perfil en 90 segundos u ofrece conectarlo desde la notificación. Detener la conexión manualmente o cambiar de perfil cancela la transición. Activa el servidor VPN doméstico, la administración móvil y la notificación de supervisión. El cortafuegos local permanece activo.</string>
     <string name="guard_router_router_control_import_phone">IMPORTAR AL TELÉFONO</string>
-    <string name="guard_router_router_control_imported">Perfil importado</string>
+    <string name="guard_router_router_control_imported">Perfil VPN importado correctamente</string>
     <string name="guard_router_router_control_lan_clients">Dispositivos del hogar</string>
     <string name="guard_router_router_control_lan_help">Elige VPN o Sin VPN para cada dispositivo. VPN es la opción predeterminada. El inicio del perfil VPN se controla por separado.</string>
     <string name="guard_router_router_control_pairing_required">La vinculación no está disponible. Vuelva a conectarse al router.</string>
@@ -62,7 +62,7 @@
     <string name="guard_router_router_engines_verification_failed">El router rechazó los archivos de instalación.</string>
     <string name="guard_router_router_engines_verifying">Verificando archivos</string>
     <string name="guard_router_router_help_country_source">Al activarlo, el tráfico local evita la VPN. Por ejemplo, si el router está en RU, los sitios y servicios de RU usan la dirección IP del router. El tráfico hacia servicios extranjeros usa la conexión VPN activa.</string>
-    <string name="guard_router_router_help_home">Smart desconecta solo el perfil VPN doméstico activo importado de este router vinculado al verificar su red Wi-Fi doméstica autenticada y el enrutamiento VPN. Al pasar a la red móvil vuelve a conectar el mismo perfil sin cambios. El servidor VPN doméstico y la administración móvil deben estar activados. No sustituye otros perfiles, otras redes Wi-Fi ni acciones manuales. Smart está desactivado por defecto y necesita la notificación de supervisión. La reconexión se intenta durante 90 segundos tras perder la red Wi-Fi doméstica, no tras pausar la VPN. El control manual o un perfil modificado cancela la transición. Guard cambia solo sesiones VPN; los modos mixtos con Tor, I2P, cortafuegos y filtros DNS siguen activos.</string>
+    <string name="guard_router_router_help_home">Smart desconecta solo el perfil VPN doméstico activo importado de este router vinculado al verificar su red Wi-Fi doméstica autenticada y el enrutamiento VPN. Al pasar a la red móvil vuelve a conectar el mismo perfil sin cambios. El servidor VPN doméstico y la administración móvil deben estar activados. No sustituye otros perfiles, otras redes Wi-Fi ni acciones manuales. Smart está desactivado por defecto y necesita la notificación de supervisión. La reconexión se intenta durante 90 segundos tras perder la red Wi-Fi doméstica, no tras pausar la VPN. El control manual o un perfil modificado cancela la transición. Guard cambia solo sesiones VPN; los modos mixtos con TOR, I2P, cortafuegos y filtros DNS siguen activos.</string>
     <string name="guard_router_router_help_install_server">Actívalo si tus dispositivos se conectarán al router por VPN mediante su dirección IP pública. El asistente descargará e instalará un componente de servidor Hysteria2 independiente. El acceso remoto requiere una dirección IPv4 pública estática y un puerto UDP abierto. Puedes terminar de configurar el acceso después de la instalación.</string>
     <string name="guard_router_router_help_open">Ayuda: %1$s</string>
     <string name="guard_router_router_help_password">Introduce la contraseña del administrador de OpenWrt. El nombre de usuario suele ser root.</string>
@@ -144,12 +144,12 @@
     <string name="guard_router_router_review_unpair">¿Desvincular el router?</string>
     <string name="guard_router_router_review_unpair_description">El teléfono dejará de administrar el router. La VPN seguirá funcionando mientras no elimines FoxHole OpenWrt.</string>
     <string name="guard_router_router_review_vpn_clients">Clientes VPN</string>
-    <string name="guard_router_router_updates_apply">Actualizar</string>
+    <string name="guard_router_router_updates_apply">Descargar y aplicar</string>
     <string name="guard_router_router_updates_auth_failed">Se rechazó la autorización en el router. Vuelve a emparejarlo para continuar.</string>
     <string name="guard_router_router_updates_auto">Actualización automática</string>
     <string name="guard_router_router_updates_auto_help">Al activarlo, el router comprueba e instala actualizaciones verificadas de los paquetes FoxHole cada 24 horas. Puedes desactivarlo durante la instalación o después en los ajustes del router. La política permanece en el router después de desvincularlo.</string>
     <string name="guard_router_router_updates_automatic_job">Actualización automática en el router</string>
-    <string name="guard_router_router_updates_available">Actualización disponible</string>
+    <string name="guard_router_router_updates_available">Hay una versión más reciente del software</string>
     <string name="guard_router_router_updates_available_version">Versión disponible: %1$s</string>
     <string name="guard_router_router_updates_changes">Cambios para instalar</string>
     <string name="guard_router_router_updates_check">Comprobar</string>
@@ -269,4 +269,11 @@
     <string name="guard_router_router_control_home_vpn_help">Permite administrar este router emparejado mediante su perfil VPN doméstico importado de confianza en redes móviles u otra Wi-Fi. Deben estar activados el servidor VPN doméstico y «Administrar en redes móviles», y confirmada la IP pública.</string>
     <string name="guard_router_router_updates_checking">Buscando actualizaciones</string>
     <string name="guard_router_router_updates_core_current">Los módulos de FoxHole Core están actualizados</string>
+    <string name="router_package_update_screen">Actualización de FoxHole OpenWRT</string>
+    <string name="router_package_installed_version">Versión actual</string>
+    <string name="router_package_target_version">Versión para descargar</string>
+    <string name="router_package_release_notes">Novedades</string>
+    <string name="router_package_notes_loading">Cargando las novedades…</string>
+    <string name="router_package_notes_unavailable">Novedades no disponibles</string>
+    <string name="router_openwrt_management_action">Gestionar FoxHole OpenWrt</string>
 </resources>

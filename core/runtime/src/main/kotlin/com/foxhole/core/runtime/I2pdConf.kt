@@ -11,6 +11,26 @@ fun buildI2pdConfLines(
     transitTunnelsLimit: Int = 250,
     webConsolePort: Int = 0,
     webConsolePassword: String = "",
+): List<String> = buildI2pdConfLines(
+    httpProxyPort,
+    socksPort,
+    relayTransitTraffic,
+    transitBandwidth,
+    transitTunnelsLimit,
+    webConsolePort,
+    webConsolePassword,
+    connectProxy = null,
+)
+
+internal fun buildI2pdConfLines(
+    httpProxyPort: Int,
+    socksPort: Int,
+    relayTransitTraffic: Boolean = false,
+    transitBandwidth: String = "L",
+    transitTunnelsLimit: Int = 250,
+    webConsolePort: Int = 0,
+    webConsolePassword: String = "",
+    connectProxy: I2pdConnectProxy?,
 ): List<String> =
     buildList {
         add("daemon = false")
@@ -65,10 +85,19 @@ fun buildI2pdConfLines(
         add("")
         add("[ntcp2]")
         add("enabled = true")
+        if (connectProxy != null) {
+            add("published = false")
+            add(connectProxy.configLine())
+        }
         add("")
         add("[ssu2]")
-        add("enabled = true")
+        add("enabled = ${connectProxy == null}")
         add("")
+        if (connectProxy != null) {
+            add("[reseed]")
+            add(connectProxy.configLine())
+            add("")
+        }
 
         add("[limits]")
         add("transittunnels = ${transitTunnelsLimit.coerceIn(2, 25_000)}")

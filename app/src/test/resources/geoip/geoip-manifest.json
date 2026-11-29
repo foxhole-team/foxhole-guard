@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "name": "foxhole-geoip",
+  "format": "dbip-country-csv",
+  "generated_at": "2026-11-20T13:18:17Z",
+  "version": "3.0.202611020050",
+  "source": {
+    "repo": "https://github.com/sapics/ip-location-db",
+    "dataset": "dbip-country",
+    "license": "CC BY 4.0 (DB-IP Lite)",
+    "attribution": "IP Geolocation by DB-IP (https://db-ip.com)"
+  },
+  "artifacts": [
+    {
+      "file": "dbip-country-ipv4.csv",
+      "size": 11047834,
+      "sha256": "3b65bf49938b4a8c950bd3341b245e3c6961df9076b7cb132be576baced19a5d"
+    },
+    {
+      "file": "dbip-country-ipv6.csv",
+      "size": 21437479,
+      "sha256": "731b0a0820a58fd91de956113af053d4d4be91a074c1d12ed917e05165649e1b"
+    }
+  ],
+  "compatibility": {
+    "min_app_version": "0.0.1"
+  }
+}

@@ -24,6 +24,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TorTransitionPolicyTest {
+    @Test fun parallelTorOnlyOffersAFullReconnectForAnExplicitlyAcceptedUnsupportedLiveChange() = kotlinx.coroutines.test.runTest {
+        val unavailable = com.foxhole.core.runtime.RuntimePolicyUpdateException(
+            com.foxhole.core.runtime.RuntimePolicyUpdateException.Reason.UNSUPPORTED
+        )
+        assertTrue(applyParallelTorWhileConnected(false) {})
+        assertFalse(applyParallelTorWhileConnected(true) { throw unavailable })
+        assertEquals(
+            unavailable,
+            runCatching { applyParallelTorWhileConnected(false) { throw unavailable } }.exceptionOrNull()
+        )
+        val busy = com.foxhole.core.runtime.RuntimePolicyUpdateException(
+            com.foxhole.core.runtime.RuntimePolicyUpdateException.Reason.BUSY
+        )
+        assertEquals(busy, runCatching { applyParallelTorWhileConnected(true) { throw busy } }.exceptionOrNull())
+    }
+
     @Test
     fun `selecting UDP while TOR is active requires disable prompt`() {
         assertTrue(shouldPromptDisableTorForUdpProtocol(torEnabledOrRuntimeActive = true, switchingToUdp = true))

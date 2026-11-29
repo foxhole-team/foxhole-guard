@@ -1,5 +1,6 @@
 package com.foxhole.guard
 
+import com.foxhole.guard.runtime.currentVpnNetwork
 import android.net.Network
 import android.util.Base64
 import android.util.Log

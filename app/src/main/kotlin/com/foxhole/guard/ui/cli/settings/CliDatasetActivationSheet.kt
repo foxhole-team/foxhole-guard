@@ -121,12 +121,16 @@ private fun DatasetSourceStep(
     Spacer(modifier = Modifier.height(CliSpacing.sm))
     CliSheetActionsRow(
         actions = listOfNotNull(
-            if (state.feature == DatasetActivationFeature.FOXHOLE_SENTINEL) null else CliSheetAction(
-                label = stringResource(R.string.cli_dataset_do_not_use),
-                onClick = { onSkipAndDismiss(onSkip, onDismiss) },
-                tone = CliSheetActionTone.ACCENT,
-                dismissAfterClick = true,
-            ),
+            if (state.feature == DatasetActivationFeature.FOXHOLE_SENTINEL) {
+                null
+            } else {
+                CliSheetAction(
+                    label = stringResource(R.string.cli_dataset_do_not_use),
+                    onClick = { onSkipAndDismiss(onSkip, onDismiss) },
+                    tone = CliSheetActionTone.ACCENT,
+                    dismissAfterClick = true,
+                )
+            },
             CliSheetAction(
                 label = stringResource(R.string.cli_dataset_use),
                 onClick = { onStateChange(state.reduce(DatasetActivationEvent.USE)) },
@@ -150,12 +154,16 @@ private fun DatasetRequiredStep(
     Spacer(modifier = Modifier.height(CliSpacing.md))
     CliSheetActionsRow(
         actions = listOfNotNull(
-            if (state.feature == DatasetActivationFeature.FOXHOLE_SENTINEL) null else CliSheetAction(
-                label = stringResource(R.string.cli_dataset_do_not_use),
-                onClick = { onSkipAndDismiss(onSkip, onDismiss) },
-                tone = CliSheetActionTone.ACCENT,
-                dismissAfterClick = true,
-            ),
+            if (state.feature == DatasetActivationFeature.FOXHOLE_SENTINEL) {
+                null
+            } else {
+                CliSheetAction(
+                    label = stringResource(R.string.cli_dataset_do_not_use),
+                    onClick = { onSkipAndDismiss(onSkip, onDismiss) },
+                    tone = CliSheetActionTone.ACCENT,
+                    dismissAfterClick = true,
+                )
+            },
             CliSheetAction(
                 label = stringResource(R.string.cli_foxdb_sheet_download),
                 onClick = {
@@ -192,12 +200,16 @@ private fun DatasetFailedStep(
     Spacer(modifier = Modifier.height(CliSpacing.md))
     CliSheetActionsRow(
         actions = listOfNotNull(
-            if (state.feature == DatasetActivationFeature.FOXHOLE_SENTINEL) null else CliSheetAction(
-                label = stringResource(R.string.cli_dataset_do_not_use),
-                onClick = { onSkipAndDismiss(onSkip, onDismiss) },
-                tone = CliSheetActionTone.ACCENT,
-                dismissAfterClick = true,
-            ),
+            if (state.feature == DatasetActivationFeature.FOXHOLE_SENTINEL) {
+                null
+            } else {
+                CliSheetAction(
+                    label = stringResource(R.string.cli_dataset_do_not_use),
+                    onClick = { onSkipAndDismiss(onSkip, onDismiss) },
+                    tone = CliSheetActionTone.ACCENT,
+                    dismissAfterClick = true,
+                )
+            },
             CliSheetAction(
                 label = stringResource(R.string.cli_tor_bridges_update_retry),
                 onClick = {

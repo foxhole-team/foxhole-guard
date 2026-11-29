@@ -42,9 +42,7 @@ internal fun decodeScannerStaticReply(data: Bundle, senderUid: Int, owner: Scann
     val observations = boundedScannerCodes(data, "weak_observations", 9).map(DexObservationKind::valueOf).toSet()
     val issues = boundedScannerCodes(data, "issues", 32).toSet()
     require(issues.all { it in ISSUE_CODES })
-    val fingerprint = data.getString(
-        "source_fingerprint"
-    ).also { require(it == null || it.matches(Regex("[0-9a-f]{64}"))) }
+    val fingerprint = readSourceFingerprint(data)
     require(
         !complete || status == InspectionStatus.COMPLETE && coverage == StaticCoverage.entries.toSet() && issues.isEmpty() && fingerprint != null
     )
@@ -63,9 +61,16 @@ internal fun decodeScannerStaticReply(data: Bundle, senderUid: Int, owner: Scann
     require(data.keySet().all { it in RESULT_KEYS })
     val artifacts = decodeScannerArtifactCoverage(data, complete, expected)
     val engine = data.getString("engine").also { require(it == null || it == "bounded-apk-dex-2") }
-    return ScannerStaticResult(status, complete, coverage, limitations, observations, issues, fingerprint, elapsed, pid, uid, yara,
-        artifacts.artifacts, artifacts.coverage, artifacts.reported, engine)
+    return ScannerStaticResult(
+        status, complete, coverage, limitations, observations, issues, fingerprint, elapsed, pid, uid, yara,
+        artifacts.artifacts, artifacts.coverage, artifacts.reported, engine
+    )
 }
+
+private fun readSourceFingerprint(data: Bundle): String? =
+    data.getString(
+        "source_fingerprint"
+    ).also { require(it == null || it.matches(Regex("[0-9a-f]{64}"))) }
 
 private fun boundedScannerCodes(data: Bundle, key: String, limit: Int): List<String> {
     val values = data.getStringArrayList(key).orEmpty()

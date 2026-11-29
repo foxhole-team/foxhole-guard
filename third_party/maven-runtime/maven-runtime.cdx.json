@@ -7,7 +7,7 @@
       "type": "application",
       "bom-ref": "project::app",
       "name": "FoxHole Guard",
-      "version": "1.0.7"
+      "version": "1.0.8"
     },
     "properties": [
       {
@@ -4252,7 +4252,7 @@
       "type": "library",
       "bom-ref": "project::core:importer",
       "name": "importer",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "licenses": [
         {
           "license": {
@@ -4271,7 +4271,7 @@
       "type": "library",
       "bom-ref": "project::core:model",
       "name": "model",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "licenses": [
         {
           "license": {
@@ -4290,7 +4290,7 @@
       "type": "library",
       "bom-ref": "project::core:network",
       "name": "network",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "licenses": [
         {
           "license": {
@@ -4309,7 +4309,7 @@
       "type": "library",
       "bom-ref": "project::core:profile",
       "name": "profile",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "licenses": [
         {
           "license": {
@@ -4328,7 +4328,7 @@
       "type": "library",
       "bom-ref": "project::core:runtime",
       "name": "runtime",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "licenses": [
         {
           "license": {
@@ -4347,7 +4347,7 @@
       "type": "library",
       "bom-ref": "project::core:sentinel",
       "name": "sentinel",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "licenses": [
         {
           "license": {

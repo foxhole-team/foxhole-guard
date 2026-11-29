@@ -209,7 +209,7 @@ internal fun statusRouteRows(
     val excludeRow = statusLaneRow(
         labelRes = R.string.cli_home_status_lane_exclude,
         packages = settings.expert.tunnelKeptOutPackages().toSet(),
-        tone = CliLineTone.DIM,
+        tone = CliLineTone.INFO,
     )
     val wholeDevice = wholeDeviceTor || vpnScope == CliVpnLaneScope.WHOLE_DEVICE
     val restRow = if (wholeDevice) null else statusRestRow(home = home, runtimes = runtimes)
@@ -319,18 +319,21 @@ internal fun cliStatusModuleRows(
 private fun statusI2pRow(home: HomeRouteUiState): CliTerminalRow? {
     val i2p = home.settings.i2p
     if (!i2p.enabled) return null
-    val engaged = i2p.engaged
-    val ready = engaged && home.i2pPhase.phase.networkUp
+    val ready = visibleI2pPhase(home).networkUp
+    val delayed = i2pReadinessDelayed(home)
+    val starting = i2pConnecting(home)
     return CliTerminalRow(
         key = stringResource(R.string.cli_st_i2p) + if (i2p.relayTransitTraffic) I2P_RELAY_SUFFIX else "",
         value = when {
             ready -> stringResource(R.string.cli_home_status_i2p_ready)
-            engaged -> stringResource(R.string.cli_home_status_i2p_starting)
+            delayed -> stringResource(R.string.i2p_readiness_waiting)
+            starting -> stringResource(R.string.cli_home_status_i2p_starting)
             else -> stringResource(R.string.cli_home_status_i2p_off)
         },
         tone = when {
             ready -> CliLineTone.I2P
-            engaged -> CliLineTone.PENDING
+            delayed -> CliLineTone.WARN
+            starting -> CliLineTone.PENDING
             else -> CliLineTone.DIM
         },
     )

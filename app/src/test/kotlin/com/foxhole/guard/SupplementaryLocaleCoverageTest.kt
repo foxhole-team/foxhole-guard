@@ -1,14 +1,15 @@
 package com.foxhole.guard
 
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 internal class SupplementaryLocaleCoverageTest {
-    private val qualifiers = listOf("values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar")
+    private val qualifiers =
+        listOf("values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar")
     private val formatPlaceholder =
         Regex("""%(?:[1-9]\d*\$)?[-#+ 0,(<]*\d*(?:\.\d+)?(?:[tT][a-zA-Z]|[bBhHsScCdoxXeEfgGaA%n])""")
     private val explicitEscape = Regex("""\\+n|\\+r|\\+t""")
@@ -21,7 +22,11 @@ internal class SupplementaryLocaleCoverageTest {
             assertTrue("No default strings in $relative", defaults.isNotEmpty())
             qualifiers.forEach { qualifier ->
                 val translated = strings(root.resolve(qualifier))
-                assertEquals("String keys differ for $relative/$qualifier", defaults.keys.sorted(), translated.keys.sorted())
+                assertEquals(
+                    "String keys differ for $relative/$qualifier",
+                    defaults.keys.sorted(),
+                    translated.keys.sorted()
+                )
                 defaults.forEach { (name, value) ->
                     val localized = translated.getValue(name)
                     assertTrue("Blank string in $relative/$qualifier/$name", localized.isNotBlank())

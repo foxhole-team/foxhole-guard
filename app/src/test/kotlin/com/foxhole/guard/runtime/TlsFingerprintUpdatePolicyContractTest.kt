@@ -101,8 +101,14 @@ class TlsFingerprintUpdatePolicyContractTest {
 
         assertTrue("the FoxHole DB panel must render a fingerprint row", panel.contains("R.string.cli_foxdb_group_tls"))
         val sourceSettings = source.substringAfter("CliUpdateSourcesButton(").substringBefore("CliFoxholeDbPanel(")
-        assertTrue("unified settings must carry the check master switch", sourceSettings.contains("updateChecksEnabled = settings.connection.componentUpdateCheckEnabled"))
-        assertTrue("unified settings must carry the auto master switch", sourceSettings.contains("autoUpdateEnabled = settings.connection.componentAutoUpdateEnabled"))
+        assertTrue(
+            "unified settings must carry the check master switch",
+            sourceSettings.contains("updateChecksEnabled = settings.connection.componentUpdateCheckEnabled")
+        )
+        assertTrue(
+            "unified settings must carry the auto master switch",
+            sourceSettings.contains("autoUpdateEnabled = settings.connection.componentAutoUpdateEnabled")
+        )
         assertTrue(sourceSettings.contains("onUpdateChecksChange = viewModel::onComponentUpdateCheckChanged"))
         assertTrue(sourceSettings.contains("onAutoUpdateChange = viewModel::onComponentAutoUpdateChanged"))
         assertTrue(

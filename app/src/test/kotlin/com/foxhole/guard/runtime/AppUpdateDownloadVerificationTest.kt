@@ -59,8 +59,11 @@ class AppUpdateDownloadVerificationTest {
         val repository = repository(verifier = { _, _ ->
             calls++
             verifierThread = Thread.currentThread()
-            if (calls == 1) Result.success(Unit)
-            else Result.failure(AppUpdateVerificationException("retained package changed"))
+            if (calls == 1) {
+                Result.success(Unit)
+            } else {
+                Result.failure(AppUpdateVerificationException("retained package changed"))
+            }
         })
         assertTrue(repository.download(available()).isSuccess)
         assertTrue(repository.verifyForInstall().isFailure)

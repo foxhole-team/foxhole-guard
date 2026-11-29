@@ -1,7 +1,12 @@
 package com.foxhole.guard.router
 
-internal fun routerHomeVpnManagementAllowed(pairingMatches: Boolean, pairingActive: Boolean,
-    managementEnabled: Boolean, publicIpConfirmed: Boolean, optedIn: Boolean): Boolean =
+internal fun routerHomeVpnManagementAllowed(
+    pairingMatches: Boolean,
+    pairingActive: Boolean,
+    managementEnabled: Boolean,
+    publicIpConfirmed: Boolean,
+    optedIn: Boolean
+): Boolean =
     pairingMatches && pairingActive && managementEnabled && publicIpConfirmed && optedIn
 
 internal data class RouterHomeVpnRoute(val prefixLength: Int, val unicast: Boolean)

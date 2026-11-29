@@ -99,6 +99,16 @@ class RuntimeI2pOutboundsTest {
     }
 
     @Test
+    fun `reserved proxy uses its own endpoint without publishing over the active one`() {
+        val existing = I2pdSocksProxy.endpoint
+        val reserved = I2pdSocksProxyEndpoint(4448, "reserved-user", "reserved-password")
+        val outbound = i2pSocksOutbound(reserved.port, reserved)
+        assertEquals(4448, outbound["server_port"]!!.jsonPrimitive.content.toInt())
+        assertTrue(outbound["password"]!!.jsonPrimitive.content == "reserved-password")
+        assertEquals(existing, I2pdSocksProxy.endpoint)
+    }
+
+    @Test
     fun `stale i2p credentials fail closed`() {
         I2pdSocksProxy.endpoint =
             I2pdSocksProxyEndpoint(

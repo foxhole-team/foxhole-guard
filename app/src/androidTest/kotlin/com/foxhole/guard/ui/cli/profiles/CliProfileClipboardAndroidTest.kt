@@ -7,7 +7,8 @@ import android.content.ContextWrapper
 import android.os.Build
 import android.os.Looper
 import androidx.compose.material3.Text
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.foxhole.core.importer.ProfileImportParser
 import kotlinx.coroutines.Dispatchers
@@ -22,12 +23,13 @@ import org.junit.Test
 
 class CliProfileClipboardAndroidTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun copyingProfilesWritesAllConfigsAndKeepsTheSensitiveClipboardMarker() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent { Text("Owned clipboard fixture") }
+        compose.waitUntil(10_000L) { compose.activity.hasWindowFocus() }
         compose.waitForIdle()
         val clipboard = withContext(Dispatchers.Main.immediate) {
             requireNotNull(context.getSystemService(ClipboardManager::class.java))
@@ -70,6 +72,7 @@ class CliProfileClipboardAndroidTest {
     fun anEmptyExportOrMissingClipboardCannotReportSuccessOrEraseTheClipboard() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent { Text("Owned clipboard fixture") }
+        compose.waitUntil(10_000L) { compose.activity.hasWindowFocus() }
         compose.waitForIdle()
         val clipboard = withContext(Dispatchers.Main.immediate) {
             requireNotNull(context.getSystemService(ClipboardManager::class.java))
@@ -113,6 +116,7 @@ class CliProfileClipboardAndroidTest {
     fun aLossyPolicyNeverOverwritesTheClipboardOrReportsSuccess() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.setContent { Text("Owned clipboard fixture") }
+        compose.waitUntil(10_000L) { compose.activity.hasWindowFocus() }
         compose.waitForIdle()
         val clipboard = withContext(Dispatchers.Main.immediate) {
             requireNotNull(context.getSystemService(ClipboardManager::class.java))

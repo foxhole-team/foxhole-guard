@@ -20,7 +20,10 @@ data class LocalProxyRequest(
     val password: String?,
     val upstream: LocalProxyUpstream,
     val allowAnonymous: Boolean = false,
+    val maxSessions: Int? = null,
 ) {
+    override fun toString(): String = "LocalProxyRequest(port=$port, upstream=$upstream, allowAnonymous=$allowAnonymous)"
+
     fun toConfigJson(): String = toConfigJson(LOCAL_PROXY_INBOUND_NAME)
 
     internal fun toConfigJson(inboundName: String): String {
@@ -37,6 +40,7 @@ data class LocalProxyRequest(
                 put("password", secret)
             }
             put("upstream", upstream.wireName)
+            maxSessions?.let { put("max_sessions", it) }
         }
         return json.encodeToString(JsonObject.serializer(), document)
     }

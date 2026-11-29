@@ -174,9 +174,11 @@ class CliVisualPolishContractTest {
         val english = resource("values/strings.xml")
         val russian = resource("values-ru/strings.xml")
         assertTrue(english.contains("when on, supported routing changes pause traffic before applying new rules"))
-        assertTrue(english.contains("When off, operating-mode and VPN/Tor scenario switches ask for confirmation"))
-        assertTrue(russian.contains("если включено, перед поддерживаемыми изменениями маршрутизации трафик блокируется"))
-        assertTrue(russian.contains("Если выключено, смена режима работы или сценария VPN/Tor требует подтверждения"))
+        assertTrue(english.contains("When off, operating-mode and VPN/TOR scenario switches ask for confirmation"))
+        assertTrue(
+            russian.contains("если включено, перед поддерживаемыми изменениями маршрутизации трафик блокируется")
+        )
+        assertTrue(russian.contains("Если выключено, смена режима работы или сценария VPN/TOR требует подтверждения"))
     }
 
     @Test
@@ -241,7 +243,7 @@ class CliVisualPolishContractTest {
 
         assertTrue(selector.contains("CliProfileSelectorTableHeader()"))
         assertTrue(selector.contains("R.string.cli_home_key_profile"))
-        assertTrue(selector.contains("R.string.cli_home_key_protocol"))
+        assertTrue(selector.contains("R.string.cli_prof_facts_protocol"))
         assertTrue(selector.contains(".basicMarquee("))
         assertTrue(selector.contains("quickSelectorProtocolLabel(profile)"))
         assertTrue(selector.contains("val expandedSurface = cliPanelBackground("))
@@ -329,14 +331,15 @@ class CliVisualPolishContractTest {
     }
 
     @Test
-    fun `Guard brand uses the canonical blue neon on home and onboarding`() {
+    fun `dark home uses Guard orange while onboarding and information retain their theme color`() {
         val app = cli("CliApp.kt")
         val terminal = cli("home/CliHomeTerminal.kt")
         val homeBrand = terminal.substringAfter("private fun CliBrandTitle")
         val wizardBrand = cli("onboarding/CliOnboardingWizard.kt").substringAfter("private fun WizardHeader")
 
         assertTrue(homeBrand.contains("text = \"GUARD\""))
-        assertTrue(homeBrand.contains("color = colors.info"))
+        assertTrue(homeBrand.contains("color = if (brandedDark) CliGuardOrange else colors.info"))
+        assertEquals(Color(0xFFF07A14), CliGuardOrange)
         val connectedStatus = terminal
             .substringAfter("val line = buildAnnotatedString")
             .substringBefore("CliStatusDot(")
@@ -387,7 +390,7 @@ class CliVisualPolishContractTest {
         assertTrue(text.contains("CliFirstLineIcon("))
         assertTrue(text.contains("CliInfoLine("))
         assertFalse(text.contains("text = \"⎿ "))
-        assertTrue(help.contains("iconGlyph = \"?\""))
+        assertTrue(help.contains("icon = R.drawable.lin_help"))
         assertFalse(profiles.contains("iconOffsetX"))
         assertFalse(profiles.contains("PROFILE_HEADER_ICON_NUDGE"))
     }
@@ -440,15 +443,15 @@ class CliVisualPolishContractTest {
 
         assertEquals(4, Regex("CliAboutDashedBlock\\(").findAll(about).count())
         assertTrue(about.contains("infoText = infoText"))
-        assertTrue(about.contains("private fun CliAboutAnimatedFox()"))
+        assertTrue(about.contains("private fun CliAboutAnimatedFox(modifier: Modifier)"))
         assertTrue(about.contains("FOX_STATUS_ANIMATION_FRAMES[frameIndex]"))
         assertTrue(about.contains("delay(FOX_STATUS_FRAME_DURATION_MS)"))
         assertTrue(widget.contains("internal val FOX_STATUS_ANIMATION_FRAMES"))
         assertTrue(widget.contains("internal const val FOX_STATUS_FRAME_DURATION_MS"))
-        assertTrue(about.indexOf("CliAboutAnimatedFox()") < about.indexOf("CliAboutVersionTable("))
+        assertTrue(about.indexOf("CliAboutAnimatedFox(Modifier") < about.indexOf("CliAboutVersionTable("))
         assertFalse(about.contains("CliFoxHero"))
         assertTrue(about.contains("modifier = Modifier.weight(1f)"))
-        assertTrue(about.contains("private val ABOUT_FOX_SIZE = 72.dp"))
+        assertTrue(about.contains("Modifier.width(foxWidth).fillMaxHeight()"))
         assertTrue(about.contains("CliAboutVersionTable("))
         assertTrue(about.contains("BuildConfig.FOXCORE_SOURCE_VERSION"))
         assertTrue(about.contains("BuildConfig.ARTI_VERSION"))
@@ -468,8 +471,10 @@ class CliVisualPolishContractTest {
         assertFalse(source.contains("R.drawable.lin_link"))
         val header = source.substringBefore("label = stringResource(R.string.cli_updates_check)")
         assertFalse(header.contains("R.drawable.lin_update"))
-        assertTrue(source.substringAfter("label = stringResource(R.string.cli_updates_check)")
-            .substringBefore("CliRowDivider()").contains("icon = R.drawable.lin_update"))
+        assertTrue(
+            source.substringAfter("label = stringResource(R.string.cli_updates_check)")
+                .substringBefore("CliRowDivider()").contains("icon = R.drawable.lin_update")
+        )
     }
 
     @Test
@@ -505,12 +510,12 @@ class CliVisualPolishContractTest {
         assertTrue(header.contains("style = cliScreenTitleStyle(shownLabel)"))
         assertTrue(header.contains(".heightIn(min = CliScreenHeaderContentHeight)"))
         assertTrue(header.contains(".padding(top = CliScreenHeaderTitleTopPadding)"))
-        assertTrue(header.contains("CliScreenHeaderBottomGap = 2.dp"))
+        assertTrue(header.contains("CliScreenHeaderBottomGap = 0.dp"))
         assertTrue(header.contains("trailing()"))
         assertTrue(contextHelp.contains("requiredSize(controlSize)"))
         assertTrue(contextHelp.contains("icon = R.drawable.lin_help"))
         assertTrue(contextHelp.contains("iconSize ?: CLI_SECTION_HEADER_ICON_SIZE"))
-        assertTrue(contextHelp.contains("CliTopBarIconSize = CLI_TOP_BAR_ACTION_ICON_SIZE"))
+        assertTrue(contextHelp.contains("com.foxhole.guard.router.ui.GuardRouterHeaderIconSize"))
         assertTrue(contextHelp.contains("CliSectionHeaderControlSize = 21.dp"))
         assertTrue(contextHelp.contains("contentDescription = helpDescription"))
         assertTrue(contextHelp.contains("CliHelpNote("))
@@ -536,7 +541,7 @@ class CliVisualPolishContractTest {
         assertTrue(lanes.contains("AppTunnelLane.TOR -> colors.tor"))
         assertTrue(lanes.contains("AppTunnelLane.VPN -> colors.vpn"))
         assertTrue(lanes.contains("AppTunnelLane.BLOCK -> colors.err"))
-        assertTrue(lanes.contains("AppTunnelLane.EXCLUDE -> colors.dim"))
+        assertTrue(lanes.contains("AppTunnelLane.EXCLUDE -> colors.info"))
         assertTrue(
             lanes.contains(
                 "centeredIconLeading = true",
@@ -819,12 +824,12 @@ class CliVisualPolishContractTest {
         assertFalse(dnsRoute.contains("colors.map.route"))
         assertTrue(
             pixelMap.contains(
-                "geometry.dnsServer?.let { center -> drawMarker(center, colors.info, geometry, pulse) }",
+                "geometry.dnsServer?.let { drawMarker(it, markerPaints.direct.color, geometry) }",
             ),
         )
         assertTrue(pixelMap.contains("colors.map.marker"))
-        assertTrue(pixelMap.contains("colors.info.copy(alpha = 0.35f + 0.65f * pulse)"))
-        assertTrue(pixelMap.contains("colors.info.copy(alpha = 0.30f + 0.30f * pulse)"))
+        assertTrue(pixelMap.contains("drawMapGlow(it.center, markerPaints.destination(it.role)"))
+        assertTrue(pixelMap.contains("CliMapMarkerPaint(colors.info)"))
         assertFalse(pixelMap.contains("lerp(colors.panel, colors.info"))
         assertFalse(pixelMap.contains("colors.accent"))
         assertFalse(screen.contains("colors.accent"))
@@ -1073,7 +1078,7 @@ class CliVisualPolishContractTest {
         assertEquals(4, Regex("contentPadding = CliPanelEdgeToEdgeContentPadding").findAll(settings).count())
         assertEquals(1, Regex("contentPadding = CliPanelEdgeToEdgeContentPadding").findAll(lock).count())
         assertTrue(dropdown.substringAfter("internal fun CliDropdownRow(").contains(".cliPanelRowPressable("))
-        val popupOption = dropdown.substringAfter("private fun CliDropdownOptionLine(")
+        val popupOption = dropdown.substringAfter("internal fun CliDropdownOptionLine(", missingDelimiterValue = "")
         assertTrue(popupOption.contains(".cliMenuRowPressable(onClick = onClick)"))
         assertFalse(popupOption.contains(".cliPanelRowPressable("))
     }

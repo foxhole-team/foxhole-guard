@@ -492,54 +492,6 @@ class ProfileRepository(
         return resolveLoadedConfig(loaded)
     }
 
-    private suspend fun resolveLoadedConfig(loaded: LoadedResolvedConfig): String {
-        val repaired = repairResolvedConfigIfNeeded(parser = parser, loaded = loaded)
-        val effectiveAllowInsecureTls =
-            allowsInsecureTlsForStoredProfileRuntime(
-                allowInsecureTlsGlobally = loaded.settings.expert.allowInsecureTls,
-                secret = loaded.secret,
-            )
-        val sanitized =
-            withContext(Dispatchers.IO) {
-                parser.sanitizeResolvedConfig(
-                    raw = repaired.runtimeConfig,
-                    allowPrivateOutboundHosts = loaded.settings.expert.allowPrivateOutboundHosts,
-                    allowInsecureTls = effectiveAllowInsecureTls,
-                )
-            }
-        if (repaired.legacyRawConfigRepaired || sanitized != loaded.resolvedConfig) {
-            diagnosticsLogger.record(
-                "profile",
-                if (repaired.legacyRawConfigRepaired) {
-                    "legacy raw resolved config normalized for runtime"
-                } else {
-                    "resolved config sanitized for runtime"
-                },
-            )
-        }
-        return sanitized
-    }
-
-    private suspend fun loadResolvedConfig(
-        profileId: Long,
-        protocolOptionIdOverride: String?,
-    ): LoadedResolvedConfig {
-        val profile = requireProfile(profileId)
-        val secret = secretStore.read(profile.secretRef) ?: error("profile secret is missing")
-        val settings = settingsRepository.current()
-        val selectedOption = secret.selectedStoredProtocolOptionForRuntime(protocolOptionIdOverride)
-        val resolvedConfig =
-            selectedOption?.normalizedConfigJson
-                ?: secret.resolvedConfigJson
-                ?: missingResolvedConfig(profile)
-        return LoadedResolvedConfig(
-            secret = secret,
-            settings = settings,
-            selectedOption = selectedOption,
-            resolvedConfig = resolvedConfig,
-        )
-    }
-
     internal suspend fun prepareSessionSnapshot(
         profileId: Long,
         optionId: String?,
@@ -579,7 +531,13 @@ class ProfileRepository(
     @Suppress("CyclomaticComplexMethod")
     internal suspend fun persistCachedActiveProfile(profile: Profile?, owner: ProfileMutationLease) {
         val cached = profile?.let {
-            CachedActiveProfile(it.id, it.name, it.sourceType, it.protocolHint)
+            CachedActiveProfile(
+                it.id,
+                it.name,
+                it.sourceType,
+                it.protocolHint,
+                hasSubscriptionExpiry = it.subscriptionExpiresAt?.let { expiry -> expiry > 0L } == true,
+            )
         }
         owner.updateSettings(settingsRepository) { current -> current.copy(lastActiveProfile = cached) }
     }

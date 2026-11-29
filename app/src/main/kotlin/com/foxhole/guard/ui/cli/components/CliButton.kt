@@ -33,9 +33,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foxhole.guard.ui.cli.CliMotion
@@ -47,6 +50,15 @@ import com.foxhole.guard.ui.cli.LocalCliPixelArtEnabled
 import com.foxhole.guard.ui.cli.cliFontSizeForMode
 import com.foxhole.guard.ui.cli.cliHeadingText
 import com.foxhole.guard.ui.cli.cliScaledSp
+
+@Composable
+internal fun cliButtonClick(onClick: () -> Unit): () -> Unit {
+    val haptics = LocalHapticFeedback.current
+    return {
+        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        onClick()
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -62,7 +74,11 @@ internal fun CliButton(
     dimWhenDisabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     animatedLabel: Boolean = false,
+    hapticOnClick: Boolean = true,
+    labelLines: Int = 1,
+    iconOffsetY: Dp = CLI_BUTTON_LEADING_ICON_DROP,
 ) {
+    val tap = if (enabled && hapticOnClick) cliButtonClick(onClick) else onClick
     val colors = LocalCliColors.current
     val tint = if (color == Color.Unspecified) colors.accent else color
     val shape = RoundedCornerShape(CliRadius.control)
@@ -99,7 +115,7 @@ internal fun CliButton(
                         interactionSource = interactionSource,
                         indication = null,
                         enabled = enabled,
-                        onClick = onClick,
+                        onClick = tap,
                     )
                 } else {
                     Modifier.combinedClickable(
@@ -107,7 +123,7 @@ internal fun CliButton(
                         indication = null,
                         enabled = enabled,
                         onLongClick = onLongClick,
-                        onClick = onClick,
+                        onClick = tap,
                     )
                 },
             )
@@ -127,6 +143,8 @@ internal fun CliButton(
             ),
             contentAlpha = emphasis.contentAlpha,
             animatedLabel = animatedLabel,
+            labelLines = labelLines,
+            iconOffsetY = iconOffsetY,
         )
     }
 }
@@ -159,13 +177,15 @@ private fun CliButtonLabelRow(
     content: Color,
     contentAlpha: Float,
     animatedLabel: Boolean,
+    labelLines: Int,
+    iconOffsetY: Dp,
 ) {
     val shownLabel = cliHeadingText(label)
     Row(
         modifier = Modifier.alpha(contentAlpha),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CliButtonLeadingIcon(icon = icon, iconContent = iconContent, tint = content)
+        CliButtonLeadingIcon(icon = icon, iconContent = iconContent, tint = content, offsetY = iconOffsetY)
         when {
             animatedLabel -> CliShimmerText(
                 text = shownLabel,
@@ -175,8 +195,12 @@ private fun CliButtonLabelRow(
             )
             else -> BasicText(
                 text = shownLabel,
-                style = CliType.button.copy(color = content),
-                maxLines = 1,
+                style = CliType.button.copy(
+                    color = content,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                ),
+                minLines = labelLines,
+                maxLines = labelLines,
                 autoSize = TextAutoSize.StepBased(
                     minFontSize = BUTTON_LABEL_MIN_FONT,
                     maxFontSize = CliType.button.fontSize,
@@ -193,10 +217,11 @@ private fun CliButtonLeadingIcon(
     @DrawableRes icon: Int?,
     iconContent: (@Composable (Color) -> Unit)?,
     tint: Color,
+    offsetY: Dp,
 ) {
     val iconModifier = Modifier
         .size(CLI_BUTTON_LEADING_ICON_SIZE)
-        .offset(y = CLI_BUTTON_LEADING_ICON_DROP)
+        .offset(y = offsetY)
     when {
         icon != null ->
             CliIcon(
@@ -294,7 +319,7 @@ internal fun CliChip(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick,
+                onClick = if (enabled) cliButtonClick(onClick) else onClick,
             )
             .then(
                 if (description == null) {

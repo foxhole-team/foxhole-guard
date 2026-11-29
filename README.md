@@ -87,16 +87,17 @@ The core idea of the project is a single application for everyday network protec
 
 <a id="whats-new"></a>
 
-> **🆕 What's new - 1.0.7 Stable**
+> **🆕 What's new - 1.0.8 Stable**
 >
-> - Fixed initial router installation and setup through the app
-> - Updated Tor transports Lyrebird and conjure-client
-> - Updated help sections
-> - Improved Sentinel reports and scan history
-> - Updated the router management interface
-> - General interface improvements
-> - Improved Sentinel app selection and data downloads
-> - Tor, I2P, firewall and Sentinel settings are available in user mode
+> - Performance improvements
+> - Updated the app’s home screen
+> - Widgets follow the Night theme
+> - You can hide hints in Help
+> - Updated router management
+> - Manage your paired router on your home Wi-Fi with any active VPN scenario
+> - Updated and improved the app interface
+> - Updated the appearance of home screen widgets
+> - Added a compact button widget
 
 [Full changelog](docs/CHANGELOG.md) · [App update continuity and limits](docs/app-update-continuation.md).
 
@@ -111,10 +112,10 @@ Android 7 (API 24) or later is required. Choose the APK architecture listed in t
 3. Choose a scenario and approve Android’s VPN request when starting the system tunnel.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/00_main_en.png" width="24%" alt="Main">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios_en.png" width="24%" alt="Scenarios">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_map_en.png" width="24%" alt="Map">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_settings_en.png" width="24%" alt="Settings">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="Home">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Scenarios">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_map.png" width="24%" alt="Map">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="Settings">
 </p>
 
 ## 🔏 Release verification
@@ -596,6 +597,10 @@ Web-app notifications are delivered by a separate background service.
 
 > [!NOTE]
 > Local discovery, setup and new pairing require the local Wi-Fi/LAN flow with VPN off. An existing pairing can use the separate home-VPN management opt-in under the trust and consent conditions below.
+
+<p align="center">
+  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
+</p>
 
 Open OpenWrt in Settings to pair a router and manage its VPN profiles, device routing, protocol packages and FoxHole updates. Device compatibility and installation/update workflows remain under validation. The management switch applies to the selected saved pairing; turning it off does not stop the router VPN.
 

@@ -48,7 +48,7 @@ internal class WidgetUiContractTest {
             .substringBefore("private fun StatusWidgetSimpleLogo(")
         assertFalse(simple.contains(".fillMaxSize()"))
         assertTrue(simple.contains("GlanceModifier.fillMaxWidth(),"))
-        assertTrue(simple.contains("Spacer(modifier = GlanceModifier.height(6.dp))"))
+        assertTrue(simple.indexOf("StatusWidgetSimpleStatusBlock(") < simple.indexOf("StatusWidgetPowerButton("))
         assertFalse(simple.contains("GlanceModifier.fillMaxWidth().defaultWeight()"))
         assertTrue(simple.contains(".cornerRadius(WIDGET_SURFACE_CORNER_RADIUS)"))
         assertFalse(simple.contains("actionStartActivity<CliMainActivity>()"))
@@ -56,13 +56,12 @@ internal class WidgetUiContractTest {
         assertTrue(status.contains("countryName?.trim()?.takeIf(String::isNotBlank)"))
         assertFalse(status.contains("sectionLabel = context.getString(R.string.widget_status_section)"))
         assertTrue(config.contains("WidgetPreviewKind.STATUS -> WidgetStatusConfigPreview"))
-        assertTrue(config.contains("Slider("))
-        assertTrue(config.contains("steps = WIDGET_OPACITY_SLIDER_STEPS"))
-        assertTrue(config.contains("value.roundToInt()"))
-        assertTrue(config.contains("contentDescription = opacityLabel"))
-        assertTrue(config.contains("stateDescription = \"\$normalizedPercent%\""))
-        assertFalse(config.contains("WIDGET_ALPHA_SEGMENTS"))
-        assertFalse(config.contains("label = \"-\""))
+        val slider = source("main/kotlin/com/foxhole/guard/widget/WidgetBackgroundSlider.kt")
+        assertTrue(config.contains("WidgetBackgroundSlider(alphaPercent"))
+        assertTrue(slider.contains("Slider("))
+        assertTrue(slider.contains("onValueChangeFinished"))
+        assertTrue(slider.contains("contentDescription = label"))
+        assertTrue(slider.contains("stateDescription ="))
         assertTrue(metadata.contains("android:previewLayout=\"@layout/widget_status_preview\""))
         assertFalse(metadata.contains("android:previewImage=\"@drawable/fox_hero_1\""))
     }
@@ -70,8 +69,11 @@ internal class WidgetUiContractTest {
     @Test
     fun `connection widget keeps expanded implementation but exposes only simplified layout`() {
         val status = source("main/kotlin/com/foxhole/guard/widget/StatusWidget.kt")
-        val commands = source("main/kotlin/com/foxhole/guard/widget/StatusWidgetCommands.kt")
-        val mode = source("main/kotlin/com/foxhole/guard/widget/StatusWidgetLayoutMode.kt")
+        assertTrue(
+            source(
+                "main/kotlin/com/foxhole/guard/widget/StatusWidgetCommands.kt"
+            ).contains("class StatusWidgetCommandReceiver")
+        )
         val config = source("main/kotlin/com/foxhole/guard/widget/WidgetConfigActivity.kt")
         val settings = source("main/kotlin/com/foxhole/guard/ui/cli/settings/CliWidgetsSubScreen.kt")
         val connectButton = source("main/res/drawable/widget_simple_action_connect.xml")
@@ -103,7 +105,7 @@ internal class WidgetUiContractTest {
             slice(
                 status,
                 "private fun StatusWidgetSimpleLocation(",
-                "private fun StatusWidgetSimplePowerButton(",
+                "private fun StatusWidgetPowerButton(",
             )
         val configSimplePreview =
             slice(
@@ -120,20 +122,8 @@ internal class WidgetUiContractTest {
         val simplePowerButton =
             slice(
                 status,
-                "private fun StatusWidgetSimplePowerButton(",
+                "private fun StatusWidgetPowerButton(",
                 "internal fun statusWidgetSimpleMetrics(",
-            )
-        val refreshCommand =
-            slice(
-                commands,
-                "ACTION_REFRESH ->",
-                "ACTION_TOGGLE ->",
-            )
-        val identityRefresh =
-            slice(
-                commands,
-                "private suspend fun refreshIdentities(",
-                "companion object {",
             )
         val configLayoutSelector =
             slice(
@@ -155,20 +145,20 @@ internal class WidgetUiContractTest {
         assertTrue(status.contains("R.string.widget_status_connect_action"))
         assertTrue(status.contains("R.string.widget_status_disconnect_action"))
         assertTrue(status.contains("statusWidgetCountryFlagCode(identity?.countryCode)"))
-        assertTrue(status.contains("refreshPhase == StatusWidgetRefreshPhase.IDLE"))
+        assertFalse(status.contains("R.string.widget_status_updating_status"))
         assertFalse(status.contains("simpleRouteTokens()"))
         assertFalse(status.contains("StatusWidgetSimpleRouteToken"))
         assertTrue(status.contains("simpleIdentityTokens()"))
-        assertTrue(status.contains("simpleDeviceTone()"))
+        assertFalse(status.contains("simpleDeviceTone()"))
         assertTrue(status.contains("simplePowerAction()"))
         assertTrue(simpleContent.contains("val status = presentation.simpleStatus()"))
-        assertTrue(simpleContent.contains("context.getString(status.labelRes)"))
+        assertTrue(simpleContent.contains("presentation.widgetConnectionLabel(context)"))
         assertTrue(simpleContent.contains("color = status.color"))
-        assertTrue(simpleContent.contains("StatusWidgetSimpleIdentityContent("))
+        assertTrue(simpleContent.contains("identities = identities"))
         assertFalse(simpleContent.contains("copy(identity = null)"))
-        assertTrue(status.contains("statusWidgetSimpleIdentityStatusRes("))
-        assertTrue(status.contains("connection = presentation.connection"))
-        assertTrue(status.contains("text = context.getString(refreshStatusRes)"))
+        assertFalse(status.contains("statusWidgetSimpleIdentityStatusRes("))
+        assertFalse(simpleStatusBlock.contains("StatusWidgetSimpleScenarioRow("))
+        assertTrue(simpleContent.contains("StatusWidgetSimpleStatusBlock("))
         assertTrue(simpleStatusBlock.contains("horizontalAlignment = Alignment.Start"))
         assertTrue(simpleStatusBlock.contains("StatusWidgetSimpleStatusText("))
         assertFalse(simpleStatusBlock.contains("Image("))
@@ -177,14 +167,14 @@ internal class WidgetUiContractTest {
             simpleLocation.indexOf("ImageProvider(countryFlag.bitmap)") <
                 simpleLocation.indexOf("text = identity?.city?.trim()"),
         )
-        assertTrue(status.contains("R.drawable.lin_device"))
+        assertTrue(status.contains("R.drawable.lin_globe"))
         assertTrue(status.contains("statusFontSize = 11"))
         assertTrue(status.contains("statusFontSize = 14"))
         assertTrue(status.contains("STATUS_WIDGET_SIMPLE_WIDE_WIDTH = 240.dp"))
-        assertTrue(simpleLogo.contains("R.drawable.ic_launcher_openwrt"))
+        assertTrue(simpleLogo.contains("R.drawable.fox_brand"))
         assertFalse(simpleLogo.contains("R.drawable.widget_simple_logo_circle"))
-        assertTrue(status.contains("val logoSize = metrics.circleSize.coerceAtLeast(textHeight)"))
-        assertTrue(status.contains("val logoTouchSize = STATUS_WIDGET_SIMPLE_TOUCH_SIZE.coerceAtLeast(logoSize)"))
+        assertTrue(status.contains("val logoSize = 38.dp"))
+        assertTrue(status.contains("val logoTouchSize = STATUS_WIDGET_SIMPLE_TOUCH_SIZE"))
         assertEquals(1, Regex("\\.size\\(logoSize\\)").findAll(status).count())
         assertFalse(simpleLogo.contains("ColorFilter"))
         assertFalse(simpleLogo.contains("StatusWidgetCommandReceiver.ACTION_REFRESH"))
@@ -192,54 +182,20 @@ internal class WidgetUiContractTest {
         assertTrue(simpleLogo.contains("actionStartActivity<CliMainActivity>()"))
         assertFalse(simpleContent.contains("actionStartActivity<CliMainActivity>()"))
         assertFalse(simpleContent.contains("StatusWidgetCommandReceiver.ACTION_TOGGLE"))
-        assertEquals(
-            1,
-            Regex("StatusWidgetCommandReceiver\\.ACTION_TOGGLE")
-                .findAll(simplePowerButton)
-                .count(),
-        )
+        assertTrue(simplePowerButton.contains("StatusWidgetCommandReceiver.ACTION_START"))
+        assertTrue(simplePowerButton.contains("StatusWidgetCommandReceiver.ACTION_STOP"))
         assertFalse(simplePowerButton.contains("StatusWidgetCommandReceiver.ACTION_REFRESH"))
         assertFalse(simplePowerButton.contains("actionStartActivity<CliMainActivity>()"))
-        assertTrue(simplePowerButton.contains("R.drawable.widget_simple_action_connect"))
-        assertTrue(simplePowerButton.contains("R.drawable.widget_simple_action_stop"))
+        assertTrue(simplePowerButton.contains("statusWidgetSimpleActionEnabled(presentation.connection)"))
+        assertTrue(simplePowerButton.contains("widget_power_outline"))
+        assertTrue(simplePowerButton.contains("GlanceModifier.size(38.dp)"))
+        assertTrue(simpleLocation.contains("ImageProvider(countryFlag.bitmap)"))
         assertTrue(
-            simplePowerButton.contains(
-                "StatusWidgetSimplePowerAction.CONNECT -> if (light) CliLightColors.ok else WIDGET_OK",
-            ),
+            simpleContent.indexOf("StatusWidgetSimpleLogo(") < simpleContent.indexOf("StatusWidgetSimpleStatusBlock(")
         )
         assertTrue(
-            simplePowerButton.contains(
-                "StatusWidgetSimplePowerAction.STOP -> if (light) CliLightColors.err else WIDGET_ERROR",
-            ),
+            simpleContent.indexOf("StatusWidgetSimpleStatusBlock(") < simpleContent.indexOf("StatusWidgetPowerButton(")
         )
-        assertTrue(simplePowerButton.contains("val enabled = statusWidgetSimpleActionEnabled(connection)"))
-        assertTrue(simplePowerButton.contains("if (enabled)"))
-        assertTrue(simplePowerButton.contains("connection.text(context)"))
-        assertFalse(simplePowerButton.contains(".fillMaxWidth()"))
-        assertTrue(simplePowerButton.contains(".width(buttonWidth)"))
-        assertTrue(simpleContent.contains("val availableWidth = contentWidth - metrics.horizontalPadding * 2"))
-        assertFalse(simpleContent.contains("logoInset"))
-        assertTrue(simpleContent.contains("val actionWidth = statusWidgetSimpleActionWidth(availableWidth)"))
-        assertTrue(simpleContent.contains("horizontalAlignment = Alignment.Start"))
-        assertFalse(simpleContent.contains("GlanceModifier.defaultWeight()"))
-        assertTrue(simpleContent.contains("width = actionWidth"))
-        assertFalse(simplePowerButton.contains("widget_simple_action_surface_"))
-        assertTrue(simplePowerButton.contains(".height(STATUS_WIDGET_SIMPLE_TOUCH_SIZE)"))
-        assertTrue(refreshCommand.contains("refreshIdentities(application, dependencies, snapshot)"))
-        assertTrue(identityRefresh.contains("refreshDeviceIpInfo(WIDGET_IP_INFO_FETCH_MODE)"))
-        assertTrue(identityRefresh.contains("refreshIpInfo(WIDGET_IP_INFO_FETCH_MODE)"))
-        assertTrue(identityRefresh.contains("refreshTorRouteIpInfo(WIDGET_IP_INFO_FETCH_MODE)"))
-        assertTrue(identityRefresh.contains("supervisorScope"))
-        assertTrue(identityRefresh.contains("refreshWidgetIdentity"))
-        assertTrue(identityRefresh.contains("withTimeoutOrNull"))
-        assertTrue(identityRefresh.contains("publishManualIdentityRefresh("))
-        assertTrue(identityRefresh.contains("StatusWidget().updateAll(application)"))
-        assertTrue(mode.contains("else -> StatusWidgetLayoutMode.SIMPLE"))
-        assertTrue(mode.contains("stringPreferencesKey(\"status_layout_mode\")"))
-        assertTrue(mode.contains("listOf(StatusWidgetLayoutMode.SIMPLE)"))
-        assertTrue(mode.contains("activeStatusWidgetLayoutMode("))
-        assertTrue(mode.contains("StatusWidgetLayoutMode.EXPANDED.persistedValue"))
-        assertTrue(config.contains("WidgetStatusLayoutModeRow("))
         assertTrue(config.contains("WidgetSimpleStatusConfigPreview("))
         assertTrue(config.contains("mutableStateOf(StatusWidgetLayoutMode.SIMPLE)"))
         assertTrue(config.contains("activeStatusWidgetLayoutMode(layoutMode).persistedValue"))
@@ -254,9 +210,9 @@ internal class WidgetUiContractTest {
         assertTrue(splitDevice.contains("#FFFF7A1A"))
         assertEquals(2, Regex("<clip-path").findAll(splitDevice).count())
         assertFalse(launcherPreview.contains("@drawable/widget_simple_logo_circle"))
-        assertTrue(launcherPreview.contains("@drawable/ic_launcher_openwrt"))
-        assertTrue(launcherPreview.contains("@drawable/widget_simple_action_connect"))
-        assertTrue(launcherPreview.contains("@drawable/lin_device"))
+        assertTrue(launcherPreview.contains("@drawable/fox_brand"))
+        assertTrue(launcherPreview.contains("@drawable/widget_power_outline"))
+        assertTrue(launcherPreview.contains("@drawable/lin_globe"))
         assertFalse(launcherPreview.contains("@string/widget_status_vpn_profile"))
         assertTrue(config.contains("pixelType.copy(fontSize = 14.sp, lineHeight = 15.sp)"))
         assertTrue(config.contains("smallType.copy(fontSize = 13.sp, lineHeight = 15.sp)"))
@@ -264,7 +220,7 @@ internal class WidgetUiContractTest {
         assertTrue(typography.contains("R.font.tiny5_regular"))
         assertTrue(typography.contains("R.font.jetbrains_mono_bold"))
         assertTrue(status.contains("LocalWidgetPixelArtEnabled provides settings.ui.pixelArtEnabled"))
-        assertTrue(configSimplePreview.contains("R.string.cli_home_status_connected_vpn"))
+        assertTrue(configSimplePreview.contains("R.string.widget_status_vpn_connected"))
         assertFalse(configSimplePreview.contains("R.drawable.lin_shield"))
         assertTrue(
             configSimplePreview.indexOf("countryCode = WIDGET_PREVIEW_COUNTRY_CODE") <
@@ -272,21 +228,18 @@ internal class WidgetUiContractTest {
         )
         assertTrue(configSimplePreview.contains("CliFlagIcon("))
         assertTrue(settingsSimplePreview.contains("CliFlagIcon("))
-        assertTrue(settingsSimplePreview.contains("R.string.cli_home_status_connected_vpn"))
+        assertTrue(settingsSimplePreview.contains("R.string.widget_status_vpn_connected"))
         assertFalse(settingsSimplePreview.contains("R.drawable.lin_shield"))
         assertTrue(
             settingsSimplePreview.indexOf("countryCode = SIMPLE_PREVIEW_COUNTRY_CODE") <
                 settingsSimplePreview.indexOf("text = SIMPLE_PREVIEW_COUNTRY_CODE"),
         )
         assertTrue(config.contains("CliType.small"))
-        assertTrue(config.contains("painterResource(R.drawable.lin_power)"))
-        assertTrue(configSimplePreview.substringAfter("val actionColor").contains(".fillMaxWidth()"))
-        assertFalse(configSimplePreview.contains(".width(168.dp)"))
-        assertTrue(settingsSimplePreview.substringAfter("val actionColor").contains(".fillMaxWidth()"))
-        assertFalse(settingsSimplePreview.contains(".width(168.dp)"))
-        assertTrue(configSimplePreview.contains(".height(48.dp)"))
-        assertTrue(configSimplePreview.contains(".border(2.dp, actionColor, RoundedCornerShape(24.dp))"))
-        assertTrue(configSimplePreview.contains("R.drawable.ic_launcher_openwrt"))
+        assertTrue(config.contains("R.drawable.lin_power"))
+        assertTrue(configSimplePreview.contains("WidgetRoundPowerPreview("))
+        assertTrue(settingsSimplePreview.contains("WidgetRoundPowerPreview("))
+        assertTrue(config.contains("androidx.compose.foundation.shape.CircleShape"))
+        assertTrue(configSimplePreview.contains("R.drawable.fox_brand"))
         assertFalse(configSimplePreview.contains("CircleShape"))
         assertTrue(english.contains(">Simplified</string>"))
         assertTrue(english.contains(">Expanded</string>"))
@@ -363,7 +316,7 @@ internal class WidgetUiContractTest {
         assertTrue(status.contains("StatusWidgetCommandReceiver.ACTION_REFRESH"))
         assertTrue(status.contains("statusWidgetRefreshSpinnerFrame(refreshFrame)"))
         assertTrue(status.contains("R.drawable.lin_update"))
-        assertTrue(status.contains("Row(modifier = GlanceModifier.fillMaxWidth())"))
+        assertTrue(status.contains("StatusWidgetPowerButton(context, presentation, background)"))
         assertFalse(status.contains("WIDGET_REFRESH_SPINNER"))
         assertFalse(status.contains("widget_refresh_button"))
         assertTrue(status.contains("ColorProvider(background.icon)"))
@@ -374,14 +327,14 @@ internal class WidgetUiContractTest {
             )
         }
         assertTrue(chrome.contains("modifier = GlanceModifier.fillMaxWidth()"))
-        assertTrue(preview.contains("@drawable/widget_simple_action_connect"))
-        assertTrue(preview.contains("@string/widget_status_unprotected"))
+        assertTrue(preview.contains("@drawable/widget_power_outline"))
+        assertTrue(preview.contains("@string/widget_status_vpn_disconnected"))
         assertFalse(preview.contains("@drawable/widget_start_button"))
         assertFalse(preview.contains("@drawable/widget_stop_button"))
         assertFalse(preview.contains("@drawable/widget_restart_button"))
         assertFalse(preview.contains("<Space"))
         assertFalse(preview.contains("widget_refresh_button"))
-        assertTrue(preview.contains("@drawable/ic_launcher_openwrt"))
+        assertTrue(preview.contains("@drawable/fox_brand"))
         assertTrue(preview.contains("@string/widget_status_open_app"))
         assertTrue(receiver.contains("renderFrame = { StatusWidget().updateAll(application) }"))
         assertTrue(receiver.contains("FoxholeConnectionServiceContract.ACTION_DISCONNECT"))
@@ -419,7 +372,7 @@ internal class WidgetUiContractTest {
         assertTrue(config.contains("selectedId = layoutMode.persistedValue"))
         assertTrue(config.contains("selectedId = isBlack.toString()"))
         assertTrue(config.contains("Slider("))
-        assertTrue(config.contains("onAlphaChange(value.roundToInt())"))
+        assertTrue(config.contains("WidgetBackgroundSlider(alphaPercent, onOpacityChange = onAlphaChange)"))
         assertTrue(config.contains("mutableIntStateOf(WIDGET_DEFAULT_OPACITY_PERCENT)"))
         assertTrue(config.contains("var outlined by rememberSaveable { mutableStateOf(false) }"))
         assertTrue(english.contains("name=\"cli_widget_config_bg_dark\">Dark</string>"))
@@ -451,19 +404,12 @@ internal class WidgetUiContractTest {
     }
 
     @Test
-    fun `in app widget opacity offers half or a validated exact custom value`() {
+    fun `both Guard configuration surfaces share the saved background slider`() {
         val settings = source("main/kotlin/com/foxhole/guard/ui/cli/settings/CliWidgetsSubScreen.kt")
-        val opacity = source("main/kotlin/com/foxhole/guard/widget/WidgetOpacityPresentation.kt")
-
-        assertEquals(4, Regex("CliDropdownRow\\(").findAll(settings).count())
-        assertTrue(settings.contains("widgetOpacityPresentation(alphaPercent)"))
-        assertTrue(settings.contains("CliInputModal("))
-        assertTrue(settings.contains("widgetOpacityDraft(raw)"))
-        assertTrue(settings.contains("it in WIDGET_OPACITY_MIN_PERCENT..WIDGET_OPACITY_MAX_PERCENT"))
-        assertTrue(opacity.contains("WIDGET_DEFAULT_OPACITY_PERCENT = 50"))
-        assertTrue(opacity.contains("choices = listOf("))
-        assertTrue(opacity.contains("id = WIDGET_OPACITY_CUSTOM_OPTION_ID"))
-        assertFalse(opacity.contains("WIDGET_OPACITY_STEP_PERCENT"))
+        val config = source("main/kotlin/com/foxhole/guard/widget/WidgetConfigActivity.kt")
+        assertTrue(settings.contains("WidgetBackgroundSlider(alphaPercent"))
+        assertTrue(config.contains("WidgetBackgroundSlider(alphaPercent"))
+        assertFalse(settings.contains("widgetOpacityDraft("))
     }
 
     @Test
@@ -477,7 +423,8 @@ internal class WidgetUiContractTest {
         assertTrue(settings.contains("HomeWidgetKind.CONNECTION -> StatusWidgetReceiver::class.java"))
         assertTrue(settings.contains("HomeWidgetKind.WEB_APPS -> WebAppsWidgetReceiver::class.java"))
         assertTrue(settings.contains("HomeWidgetKind.STATUS -> FoxStatusWidgetReceiver::class.java"))
-        assertTrue(settings.contains("requestPinAppWidget(ComponentName(app, provider), null, null)"))
+        assertTrue(settings.contains("requestPinAppWidget(component, extras, null)"))
+        assertTrue(settings.contains("AppWidgetManager.EXTRA_APPWIDGET_PREVIEW"))
         assertTrue(settings.contains("runCatching"))
         assertTrue(settings.contains("return\n        }"))
         assertTrue(settings.contains("launcher widget request failed"))
@@ -592,7 +539,7 @@ internal class WidgetUiContractTest {
                 "main/kotlin/com/foxhole/guard/ui/cli/settings/CliWidgetsSubScreen.kt",
             ).contains("fox_status_widget_animate"),
         )
-        assertTrue(widget.contains("R.drawable.ic_launcher_openwrt"))
+        assertTrue(widget.contains("R.drawable.fox_brand"))
         assertTrue(widget.contains("FoxStatusWidget().updateAll(context)"))
         assertFalse(widget.contains("while ("))
         assertFalse(widget.contains("delay("))

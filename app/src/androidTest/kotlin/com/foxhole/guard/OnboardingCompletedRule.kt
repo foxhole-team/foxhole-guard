@@ -18,7 +18,7 @@ fun onboardingCompletedRule(interfaceMode: InterfaceMode = InterfaceMode.EXPERT)
                         .targetContext
                         .applicationContext as FoxholeApplication
                 runBlocking {
-                    application.appGraph.settingsRepository.completeOnboarding()
+                    application.appGraph.settingsRepository.completeOnboarding(licenseAccepted = true)
                     application.appGraph.settingsRepository.updateInterfaceMode(interfaceMode)
                 }
                 base.evaluate()

@@ -10,13 +10,25 @@ internal data class RouterEndpoint(val address: String, val port: Int = 8443) {
     fun socketAddress(): InetSocketAddress = InetSocketAddress(requireNotNull(routerLanAddress(address)), port)
 }
 
+internal fun routerIpv4Octets(value: String): List<Int>? {
+    val parts = value.split('.')
+    if (parts.size != 4) return null
+    return parts.map { part ->
+        val leadingZero = part.length > 1 && part.startsWith('0')
+        if (part.length !in 1..3 || leadingZero || part.any { it !in '0'..'9' }) return null
+        part.toInt().takeIf { it <= 255 } ?: return null
+    }
+}
+
 internal fun routerLanAddress(value: String): InetAddress? {
-    val segments = value.split('.')
-    if (segments.size != 4 || segments.any { it.isEmpty() || it.length > 3 || it.any { char -> char !in '0'..'9' } ||
-            it.length > 1 && it[0] == '0' }) return null
-    val octets = segments.map { it.toIntOrNull() ?: return null }
-    if (octets.any { it !in 0..255 } || octets[3] == 0 || octets[3] == 255) return null
-    val private = octets[0] == 10 || octets[0] == 172 && octets[1] in 16..31 || octets[0] == 192 && octets[1] == 168
+    val octets = routerIpv4Octets(value) ?: return null
+    if (octets[3] == 0 || octets[3] == 255) return null
+    val private = when (octets[0]) {
+        10 -> true
+        172 -> octets[1] in 16..31
+        192 -> octets[1] == 168
+        else -> false
+    }
     if (!private) return null
     return InetAddress.getByAddress(octets.map(Int::toByte).toByteArray())
 }

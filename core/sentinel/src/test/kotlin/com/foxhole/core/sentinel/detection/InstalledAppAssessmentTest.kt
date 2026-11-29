@@ -7,9 +7,9 @@ import com.foxhole.core.model.InstalledAppCapabilityExposure
 import com.foxhole.core.model.InstalledAppEvidenceKind
 import com.foxhole.core.model.InstalledAppRiskLevel
 import com.foxhole.core.model.InstalledAppThreatConfidence
-import org.junit.Test
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class InstalledAppAssessmentTest {
     @Test
@@ -93,7 +93,9 @@ class InstalledAppAssessmentTest {
         val unknown = InstalledAppThreatIntel(maliciousPackages = setOf("org.example.app"))
         val known = InstalledAppThreatIntel(
             maliciousPackages = setOf("org.example.app"),
-            indicatorSources = mapOf("package:org.example.app" to listOf(InstalledThreatIntelSource("bundled", "epoch-1"))),
+            indicatorSources = mapOf(
+                "package:org.example.app" to listOf(InstalledThreatIntelSource("bundled", "epoch-1"))
+            ),
         )
         val evidence = unknown.mergedWith(known).matchedEvidence(facts())
         assertEquals(setOf(null, "bundled"), evidence.map { it.sourceId }.toSet())

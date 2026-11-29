@@ -3,8 +3,11 @@ package com.foxhole.guard.router
 import java.io.IOException
 import java.net.Socket
 
-internal fun createRouterHomeVpnSocket(requireCurrent: () -> Unit, bindVpn: (Socket) -> Unit,
-    create: () -> Socket = ::Socket): Socket {
+internal fun createRouterHomeVpnSocket(
+    requireCurrent: () -> Unit,
+    bindVpn: (Socket) -> Unit,
+    create: () -> Socket = ::Socket
+): Socket {
     requireCurrent()
     val socket = create()
     try {

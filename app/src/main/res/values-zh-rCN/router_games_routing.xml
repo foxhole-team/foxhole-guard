@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_games_direct">游戏不走 VPN</string>
+    <string name="router_games_direct_help">路由器 VPN 已连接且本国流量直连规则适用于整个局域网时，Dota 2 和 CS2 支持的 Steam 中继流量，以及 League of Legends 和 VALORANT 支持的 Riot Direct 流量将直连。Fortnite 仅区域延迟检测直连。为设备或网站明确设置的 VPN 规则仍然有效。</string>
+</resources>

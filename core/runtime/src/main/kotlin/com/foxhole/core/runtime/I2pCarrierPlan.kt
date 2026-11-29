@@ -86,8 +86,11 @@ private fun stationaryPlan(
     transition: I2pTunnelTransition,
 ): List<I2pCarrierStep> =
     when (transition) {
-        I2pTunnelTransition.TUNNEL_STARTING, I2pTunnelTransition.TUNNEL_UP -> stopIfAttached(state)
-        I2pTunnelTransition.TUNNEL_STOPPED -> emptyList()
+        I2pTunnelTransition.TUNNEL_STARTING -> stopIfAttached(state)
+        I2pTunnelTransition.TUNNEL_UP ->
+            if (state.attachment == I2pAttachment.DIRECT) stopIfAttached(state) else emptyList()
+        I2pTunnelTransition.TUNNEL_STOPPED ->
+            if (state.attachment == I2pAttachment.TUNNELLED) stopIfAttached(state) else emptyList()
         I2pTunnelTransition.RUNTIME_STOPPING -> stopIfAttached(state)
     }
 

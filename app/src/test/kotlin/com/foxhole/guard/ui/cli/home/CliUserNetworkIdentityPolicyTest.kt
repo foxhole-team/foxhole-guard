@@ -1,6 +1,9 @@
 package com.foxhole.guard.ui.cli.home
 
+import com.foxhole.core.model.IpInfo
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -67,9 +70,34 @@ class CliUserNetworkIdentityPolicyTest {
         assertFalse(unknown.pending)
     }
 
-    private fun present(fetched: Long?, epoch: Long = 500L, floor: Long = 0L, transition: Boolean = false,
-        refreshing: Boolean = false, connected: Boolean = false, metricsLoading: Boolean = false,
-        hydrated: Boolean = true): CliUserNetworkIdentityPresentation = cliUserNetworkIdentityPresentation(
+    @Test
+    fun aVerifiedIdentityStaysVisibleWhileTheSameRouteRefreshes() {
+        val last = IpInfo(
+            "203.0.113.8",
+            countryCode = "DE",
+            countryName = "Germany",
+            city = "Berlin",
+            isp = null,
+            fetchedAt = 1000
+        )
+        assertEquals(last, cliUserNetworkIdentityDuringRefresh(null, last))
+        val partial = last.copy(city = null, fetchedAt = 2000)
+        assertEquals(last.copy(fetchedAt = 2000), cliUserNetworkIdentityDuringRefresh(partial, last))
+        val differentIp = partial.copy(ip = "203.0.113.9")
+        assertNull(cliUserNetworkIdentityDuringRefresh(differentIp, last)?.city)
+        assertNull(cliUserNetworkIdentityDuringRefresh(null, null))
+    }
+
+    private fun present(
+        fetched: Long?,
+        epoch: Long = 500L,
+        floor: Long = 0L,
+        transition: Boolean = false,
+        refreshing: Boolean = false,
+        connected: Boolean = false,
+        metricsLoading: Boolean = false,
+        hydrated: Boolean = true
+    ): CliUserNetworkIdentityPresentation = cliUserNetworkIdentityPresentation(
         candidateFetchedAt = fetched, routeChangedAt = epoch, networkInfoFloor = floor,
         routeTransition = transition, refreshing = refreshing, connected = connected,
         connectionMetricsLoading = metricsLoading, settingsHydrated = hydrated, profilesLoaded = hydrated,

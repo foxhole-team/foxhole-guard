@@ -22,8 +22,10 @@ class OwnedLegacyProcessTest {
         builder.environment()["FOXHOLE_TEST_MARKER"] = "exact value"
         val process = startRuntimeProcess(builder, platform.control(), 24, platform)
         assertEquals(argv, builder.command())
-        assertEquals(listOf("/system/bin/sh", "-c", LEGACY_OWNED_EXEC, "foxhole-owned-exec", NONCE) + argv,
-            platform.spawnedCommand)
+        assertEquals(
+            listOf("/system/bin/sh", "-c", LEGACY_OWNED_EXEC, "foxhole-owned-exec", NONCE) + argv,
+            platform.spawnedCommand
+        )
         assertEquals(File("private-working"), platform.spawnedDirectory)
         assertEquals("exact value", platform.spawnedEnvironmentMarker)
         assertTrue(platform.redirectedError)
@@ -53,7 +55,10 @@ class OwnedLegacyProcessTest {
             val control = platform.control(
                 checkActive = { if (stopped) throw CancellationException("owner stopped") },
                 onSpawn = { if (cancelAtSpawn) stopped = true },
-                authorize = { commit -> stopped = true; commit() },
+                authorize = { commit ->
+                    stopped = true
+                    commit()
+                },
             )
             assertTrue(runCatching { platform.launch(control) }.exceptionOrNull() is CancellationException)
             assertEquals(0, platform.child.execs)
@@ -68,7 +73,10 @@ class OwnedLegacyProcessTest {
         for (noPidFrame in listOf(false, true)) {
             val platform = Platform()
             if (noPidFrame) platform.initialFrame = ""
-            val control = platform.control(authorize = { commit -> platform.now = 10_000_000L; commit() })
+            val control = platform.control(authorize = { commit ->
+                platform.now = 10_000_000L
+                commit()
+            })
             assertTrue(runCatching { platform.launch(control) }.exceptionOrNull() is IOException)
             assertEquals(0, platform.child.execs)
             assertTrue(platform.child.stdinClosed)
@@ -118,7 +126,10 @@ class OwnedLegacyProcessTest {
         val wasInterrupted = Thread.interrupted()
         try {
             val platform = Platform()
-            val control = platform.control(authorize = { commit -> Thread.currentThread().interrupt(); commit() })
+            val control = platform.control(authorize = { commit ->
+                Thread.currentThread().interrupt()
+                commit()
+            })
             assertTrue(runCatching { platform.launch(control) }.exceptionOrNull() is InterruptedException)
             assertEquals(0, platform.child.execs)
             assertFalse(platform.child.alive)
@@ -130,8 +141,12 @@ class OwnedLegacyProcessTest {
 
     @Test
     fun changedOrMissingLiveIdentityFailsClosedWithoutAnySignal() {
-        for (replacement in listOf(null, IDENTITY.copy(uid = 999), IDENTITY.copy(startTicks = 987),
-            IDENTITY.copy(parentPid = 999))) {
+        for (replacement in listOf(
+            null,
+            IDENTITY.copy(uid = 999),
+            IDENTITY.copy(startTicks = 987),
+            IDENTITY.copy(parentPid = 999)
+        )) {
             val platform = Platform()
             val owned = platform.launch()
             platform.currentIdentity = replacement
@@ -229,12 +244,21 @@ class OwnedLegacyProcessTest {
             child = Child(initialFrame, readyFrame, PAYLOAD, exitOnExec)
             return child
         }
-        override fun kill(pid: Int) { signalled += pid; child.alive = false }
+        override fun kill(pid: Int) {
+            signalled += pid
+            child.alive = false
+        }
         fun control(
             checkActive: () -> Unit = {},
             authorize: ((() -> Unit) -> Unit) = { it() },
             onSpawn: (Process) -> Unit = {},
-        ) = RuntimeProcessLaunchControl(RuntimeLaunchDeadline(10) { now }, checkActive, authorize, onSpawn, retainFailed = {})
+        ) = RuntimeProcessLaunchControl(
+            RuntimeLaunchDeadline(10) { now },
+            checkActive,
+            authorize,
+            onSpawn,
+            retainFailed = {}
+        )
         fun launch(control: RuntimeProcessLaunchControl = control()): Process =
             startRuntimeProcess(ProcessBuilder("/private/runtime"), control, 24, this)
     }
@@ -247,8 +271,12 @@ class OwnedLegacyProcessTest {
         override fun read(): Int = if (offset == data.size) -1 else data[offset++].toInt() and 255
     }
 
-    internal class Child(initial: String, private val ready: String, private val payload: ByteArray,
-        private val exitOnExec: Boolean = false) : Process() {
+    internal class Child(
+        initial: String,
+        private val ready: String,
+        private val payload: ByteArray,
+        private val exitOnExec: Boolean = false
+    ) : Process() {
         val stdout = QueueInput().apply { append(initial.toByteArray(Charsets.US_ASCII)) }
         var alive = true
         var execs = 0
@@ -265,14 +293,20 @@ class OwnedLegacyProcessTest {
                     if (exitOnExec) alive = false
                 }
             }
-            override fun close() { stdinClosed = true; if (execs == 0) alive = false }
+            override fun close() {
+                stdinClosed = true
+                if (execs == 0) alive = false
+            }
         }
         override fun getInputStream(): InputStream = stdout
         override fun getErrorStream(): InputStream = ByteArrayInputStream(byteArrayOf())
         override fun getOutputStream() = stdin
         override fun waitFor(): Int = error("unbounded fixture wait")
         override fun exitValue(): Int = if (alive) throw IllegalThreadStateException() else 0
-        override fun destroy() { destroyCalls++; if (!ignoreTerm) alive = false }
+        override fun destroy() {
+            destroyCalls++
+            if (!ignoreTerm) alive = false
+        }
         override fun destroyForcibly(): Process = error("legacy must not resolve Process.destroyForcibly")
     }
 

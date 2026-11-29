@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
@@ -54,12 +56,16 @@ internal fun CliHintBar(
     current: CliScreen,
     onSelect: (CliScreen) -> Unit,
     modifier: Modifier = Modifier,
-    screens: List<CliScreen> = CliScreen.entries,
-    onRouterShortcut: (() -> Unit)? = null,
+    screens: List<CliScreen> = CliScreen.entries.filterNot { it == CliScreen.ROUTER },
     optionalOrder: List<String> = emptyList(),
 ) {
-    CliDock(current = current, onSelect = onSelect, screens = screens, modifier = modifier,
-        onRouterShortcut = onRouterShortcut, optionalOrder = optionalOrder)
+    CliDock(
+        current = current,
+        onSelect = onSelect,
+        screens = screens,
+        modifier = modifier,
+        optionalOrder = optionalOrder
+    )
 }
 
 @Composable
@@ -68,28 +74,19 @@ private fun CliDock(
     onSelect: (CliScreen) -> Unit,
     screens: List<CliScreen>,
     modifier: Modifier = Modifier,
-    onRouterShortcut: (() -> Unit)? = null,
     optionalOrder: List<String> = emptyList(),
 ) {
     val colors = LocalCliColors.current
-    val optionalKeys = buildList {
-        if (CliScreen.WEBAPPS in screens) add("WEBAPPS")
-        if (CliScreen.STATS in screens) add("STATS")
-        if (onRouterShortcut != null) add("ROUTER")
-    }
+    val optionalKeys = optionalDockKeys(screens, optionalOrder)
     val orderedKeys = (optionalOrder + optionalKeys).distinct().filter(optionalKeys::contains)
-    val items: List<CliScreen?> = buildList {
-        addAll(screens.filter { it !in setOf(CliScreen.WEBAPPS, CliScreen.STATS, CliScreen.SETTINGS) })
-        orderedKeys.forEach { add(if (it == "ROUTER") null else CliScreen.valueOf(it)) }
-        if (CliScreen.SETTINGS in screens) add(CliScreen.SETTINGS)
-    }
+    val items: List<CliScreen> = orderedDockItems(screens, optionalKeys, orderedKeys)
     val shape = RoundedCornerShape(CLI_DOCK_CORNER)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                start = CliSpacing.sm,
-                end = CliSpacing.sm,
+                start = CliSpacing.md,
+                end = CliSpacing.md,
                 top = CLI_DOCK_LIFT_TOP,
                 bottom = CLI_DOCK_LIFT_BOTTOM,
             )
@@ -124,13 +121,7 @@ private fun CliDock(
             )
             Row(modifier = Modifier.fillMaxWidth()) {
                 items.forEach { screen ->
-                    if (screen == null) {
-                        onRouterShortcut?.let { open ->
-                            CliDockAction(icon = R.drawable.lin_router, labelRes = R.string.guard_router_dock_title,
-                                tag = "cli_dock_router", active = false, onClick = open, compact = compact,
-                                modifier = Modifier.weight(1f))
-                        }
-                    } else CliDockItem(
+                    CliDockItem(
                         screen = screen,
                         active = screen == current,
                         onSelect = onSelect,
@@ -143,6 +134,28 @@ private fun CliDock(
     }
 }
 
+private fun optionalDockKeys(
+    screens: List<CliScreen>,
+    optionalOrder: List<String>,
+): List<String> =
+    buildList {
+        if (CliScreen.MAP in screens && "MAP" in optionalOrder) add("MAP")
+        if (CliScreen.WEBAPPS in screens) add("WEBAPPS")
+        if (CliScreen.STATS in screens) add("STATS")
+        if (CliScreen.ROUTER in screens) add("ROUTER")
+    }
+
+private fun orderedDockItems(
+    screens: List<CliScreen>,
+    optionalKeys: List<String>,
+    orderedKeys: List<String>,
+): List<CliScreen> =
+    buildList {
+        addAll(screens.filter { it != CliScreen.SETTINGS && it.name !in optionalKeys })
+        orderedKeys.forEach { add(CliScreen.valueOf(it)) }
+        if (CliScreen.SETTINGS in screens) add(CliScreen.SETTINGS)
+    }
+
 @Composable
 private fun CliDockItem(
     screen: CliScreen,
@@ -151,8 +164,15 @@ private fun CliDockItem(
     compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    CliDockAction(icon = dockIcon(screen), labelRes = dockLabel(screen), tag = cliDockItemTag(screen),
-        active = active, onClick = { onSelect(screen) }, compact = compact, modifier = modifier)
+    CliDockAction(
+        icon = dockIcon(screen),
+        labelRes = dockLabel(screen),
+        tag = cliDockItemTag(screen),
+        active = active,
+        onClick = { onSelect(screen) },
+        compact = compact,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -185,6 +205,7 @@ private fun CliDockAction(
         modifier = modifier
             .height(if (compact) CLI_DOCK_MIN_HEIGHT_COMPACT else CLI_DOCK_MIN_HEIGHT)
             .testTag(tag)
+            .semantics { selected = active }
             .clip(RoundedCornerShape(CLI_DOCK_CORNER))
             .background(colors.accent.copy(alpha = glowAlpha))
             .clickable(
@@ -295,6 +316,7 @@ private fun dockIcon(screen: CliScreen): Int = when (screen) {
     CliScreen.MAP -> R.drawable.lin_map
     CliScreen.WEBAPPS -> R.drawable.lin_webapps
     CliScreen.STATS -> R.drawable.lin_stats
+    CliScreen.ROUTER -> R.drawable.lin_router
     CliScreen.SETTINGS -> R.drawable.lin_settings
 }
 
@@ -305,6 +327,7 @@ private fun dockLabel(screen: CliScreen): Int = when (screen) {
     CliScreen.MAP -> R.string.cli_dock_map
     CliScreen.WEBAPPS -> R.string.cli_dock_webapps
     CliScreen.STATS -> R.string.cli_dock_stats
+    CliScreen.ROUTER -> R.string.guard_router_dock_title
     CliScreen.SETTINGS -> R.string.cli_dock_settings
 }
 

@@ -16,7 +16,6 @@ import com.foxhole.core.model.InstalledAppAssessment
 import com.foxhole.core.model.InstalledAppAssessmentStatus
 import com.foxhole.core.model.InstalledAppCapability
 import com.foxhole.core.model.InstalledAppEvidenceKind
-import com.foxhole.core.model.InstalledAppThreatConfidence
 import com.foxhole.guard.R
 import com.foxhole.guard.core.sentinel.confidenceLabelRes
 import com.foxhole.guard.ui.cli.CliSpacing
@@ -30,13 +29,32 @@ internal fun InstalledAppAssessmentContent(assessment: InstalledAppAssessment) {
     Text(stringResource(R.string.sentinel_assessment_title), style = CliType.body)
     Text(stringResource(assessment.status.assessmentStatusResource()), style = CliType.small)
     Text(stringResource(assessment.threatConfidence.confidenceLabelRes()), style = CliType.small)
-    Text(stringResource(R.string.sentinel_assessment_context), style = CliType.small, color = LocalCliColors.current.dim)
+    Text(
+        stringResource(R.string.sentinel_assessment_context),
+        style = CliType.small,
+        color = LocalCliColors.current.dim
+    )
     for (capability in assessment.capabilityExposure) {
         Column(Modifier.fillMaxWidth().padding(vertical = CliSpacing.sm)) {
             Text(stringResource(capability.capability.capabilityResource()), style = CliType.body)
-            Text("${stringResource(R.string.sentinel_assessment_declared)}: ${stringResource(capability.declared.stateResource())}", style = CliType.small)
-            Text("${stringResource(R.string.sentinel_assessment_enabled)}: ${stringResource(capability.enabled.stateResource())}", style = CliType.small)
-            Text("${stringResource(R.string.sentinel_assessment_granted)}: ${stringResource(capability.granted.stateResource())}", style = CliType.small)
+            Text(
+                "${stringResource(
+                    R.string.sentinel_assessment_declared
+                )}: ${stringResource(capability.declared.stateResource())}",
+                style = CliType.small
+            )
+            Text(
+                "${stringResource(
+                    R.string.sentinel_assessment_enabled
+                )}: ${stringResource(capability.enabled.stateResource())}",
+                style = CliType.small
+            )
+            Text(
+                "${stringResource(
+                    R.string.sentinel_assessment_granted
+                )}: ${stringResource(capability.granted.stateResource())}",
+                style = CliType.small
+            )
         }
     }
     if (assessment.matchedEvidence.isNotEmpty()) {
@@ -46,8 +64,18 @@ internal fun InstalledAppAssessmentContent(assessment: InstalledAppAssessment) {
             CliRowDivider()
             Text(stringResource(match.kind.evidenceResource()), style = CliType.body)
             SentinelTechnicalValue(match.observedValue)
-            Text("${stringResource(R.string.sentinel_assessment_source)}: ${match.sourceId ?: stringResource(R.string.sentinel_assessment_source_unknown)}", style = CliType.small)
-            Text("${stringResource(R.string.sentinel_assessment_feed)}: ${match.feedVersion ?: stringResource(R.string.sentinel_assessment_unknown)}", style = CliType.small)
+            Text(
+                "${stringResource(
+                    R.string.sentinel_assessment_source
+                )}: ${match.sourceId ?: stringResource(R.string.sentinel_assessment_source_unknown)}",
+                style = CliType.small
+            )
+            Text(
+                "${stringResource(
+                    R.string.sentinel_assessment_feed
+                )}: ${match.feedVersion ?: stringResource(R.string.sentinel_assessment_unknown)}",
+                style = CliType.small
+            )
             match.limitations.forEach { Text(it, style = CliType.small, color = LocalCliColors.current.dim) }
         }
     }
@@ -63,13 +91,17 @@ internal fun SentinelTechnicalValue(value: String) {
     val label = stringResource(R.string.sentinel_assessment_value)
     val displayed = value.take(8192)
     Text(displayed, style = CliType.small)
-    if (value.length > displayed.length) Text(stringResource(R.string.sentinel_report_display_limited), style = CliType.small)
+    if (value.length > displayed.length) {
+        Text(
+            stringResource(R.string.sentinel_report_display_limited),
+            style = CliType.small
+        )
+    }
     CliActionRow(stringResource(R.string.sentinel_assessment_copy), onTap = {
         (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
             ?.setPrimaryClip(ClipData.newPlainText(label, displayed))
     })
 }
-
 
 private fun InstalledAppAssessmentStatus.assessmentStatusResource(): Int = when (this) {
     InstalledAppAssessmentStatus.COMPLETE -> R.string.sentinel_assessment_status_complete

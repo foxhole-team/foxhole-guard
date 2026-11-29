@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -16,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.ApkScanCost
 import com.foxhole.guard.R
 import com.foxhole.guard.core.sentinel.scanner.SentinelScanStage
-import com.foxhole.guard.ui.cli.sentinel.SentinelScanActions
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.cancelSentinelScan
 import com.foxhole.guard.ui.cli.CliSpacing
@@ -27,13 +25,14 @@ import com.foxhole.guard.ui.cli.components.CliDropdownOption
 import com.foxhole.guard.ui.cli.components.CliDropdownRow
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliToggleRow
+import com.foxhole.guard.ui.cli.sentinel.SentinelReportDetailSheet
+import com.foxhole.guard.ui.cli.sentinel.SentinelScanActions
 import com.foxhole.guard.ui.refreshSentinelScanPolicy
 import com.foxhole.guard.ui.requestSentinelBaseline
 import com.foxhole.guard.ui.requestSentinelPackage
+import com.foxhole.guard.ui.sentinelReportHistory
 import com.foxhole.guard.ui.sentinelScanAvailable
 import com.foxhole.guard.ui.sentinelScanState
-import com.foxhole.guard.ui.sentinelReportHistory
-import com.foxhole.guard.ui.cli.sentinel.SentinelReportDetailSheet
 import com.foxhole.guard.ui.updateSentinelScanSettings
 
 @Composable
@@ -51,8 +50,13 @@ internal fun CliSentinelScanSettings(viewModel: HomeViewModel) {
     LaunchedEffect(ui.settings.anomaly.enabled, policy) { viewModel.refreshSentinelScanPolicy() }
     CliPanel(title = stringResource(R.string.sentinel_static_title), icon = R.drawable.lin_shield) {
         SentinelScanActions(
-            ui.installedApps, scanState, ui.settings.anomaly.enabled, available,
-            viewModel::requestSentinelPackage, viewModel::requestSentinelBaseline, viewModel::cancelSentinelScan,
+            ui.installedApps,
+            scanState,
+            ui.settings.anomaly.enabled,
+            available,
+            viewModel::requestSentinelPackage,
+            viewModel::requestSentinelBaseline,
+            viewModel::cancelSentinelScan,
         )
         scanState.lastReport?.let { current ->
             CliActionRow(stringResource(R.string.sentinel_report_open), onTap = { selectedReport = current.id })
@@ -63,8 +67,20 @@ internal fun CliSentinelScanSettings(viewModel: HomeViewModel) {
                 style = CliType.small
             )
         }
-        if (scanState.reportDeferred) Text(stringResource(R.string.sentinel_report_unsaved), style = CliType.small, color = LocalCliColors.current.warn)
-        if (reportHistory.unavailable) Text(stringResource(R.string.sentinel_report_unavailable), style = CliType.small, color = LocalCliColors.current.warn)
+        if (scanState.reportDeferred) {
+            Text(
+                stringResource(R.string.sentinel_report_unsaved),
+                style = CliType.small,
+                color = LocalCliColors.current.warn
+            )
+        }
+        if (reportHistory.unavailable) {
+            Text(
+                stringResource(R.string.sentinel_report_unavailable),
+                style = CliType.small,
+                color = LocalCliColors.current.warn
+            )
+        }
         if (!available) Text(stringResource(R.string.sentinel_static_engine_unavailable), style = CliType.small)
         Text(
             stringResource(R.string.sentinel_static_coverage_note),

@@ -7,12 +7,14 @@ import com.foxhole.core.runtime.RuntimeCommandQueueSnapshot
 import com.foxhole.core.runtime.RuntimeInstanceStore
 import com.foxhole.core.runtime.RuntimeSupervisor
 import com.foxhole.core.runtime.isIdleWithoutAttachedRuntimeResources
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 internal sealed interface QuarantineRuntimeOwner {
@@ -151,3 +153,8 @@ private fun AppliedQuarantinePolicy.isCurrentFor(
         owner == snapshot.owner
 
 internal const val QUARANTINE_ENFORCEMENT_ACK_TIMEOUT_MS = 12_000L
+
+internal suspend fun FoxholeConnectionController.enforceQuarantinePolicy(revision: Long): QuarantineEnforcementOutcome =
+    withContext(Dispatchers.Default) {
+        quarantineEnforcementCoordinator.enforce(revision)
+    }

@@ -26,17 +26,21 @@ internal fun translateFoxCoreProxyOutbound(
 }
 
 @Suppress("LongMethod")
-private fun translateVless(
-    source: JsonObject,
-    path: String,
-): JsonObject {
-    source.requireOnlyKeys(VLESS_KEYS, path)
+private fun validateProxyTcpNetwork(source: JsonObject, path: String) {
     validateManagedTcpReliability(source, path)
     source.optionalString("network", path)?.let { network ->
         if (network.lowercase() != "tcp") {
             rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.network")
         }
     }
+}
+
+private fun translateVless(
+    source: JsonObject,
+    path: String,
+): JsonObject {
+    source.requireOnlyKeys(VLESS_KEYS, path)
+    validateProxyTcpNetwork(source, path)
     val flow = source.optionalString("flow", path)?.takeIf(String::isNotBlank)
     val encryption = readVlessEncryption(source, path, flow)
     if (flow != null && flow != "xtls-rprx-vision") {
@@ -121,12 +125,7 @@ private fun translateVmess(
     path: String,
 ): JsonObject {
     source.requireOnlyKeys(VMESS_KEYS, path)
-    validateManagedTcpReliability(source, path)
-    source.optionalString("network", path)?.let { network ->
-        if (network.lowercase() != "tcp") {
-            rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.network")
-        }
-    }
+    validateProxyTcpNetwork(source, path)
     val alterId = source.optionalInt("alter_id", path) ?: 0
     if (alterId != 0) {
         rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_SECURITY, "$path.alter_id")

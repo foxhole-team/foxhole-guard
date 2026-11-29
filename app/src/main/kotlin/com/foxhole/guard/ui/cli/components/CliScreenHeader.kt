@@ -13,9 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -119,15 +123,31 @@ internal fun CliScreenHeader(
             }
             if (trailing != null) {
                 Box(
-                    modifier = Modifier.height(CliTopBarControlSize).offset(x = CliTrailingIconInset),
+                    modifier = Modifier.height(CliTopBarControlSize),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
-                    trailing()
+                    val opticalCenter = cliScreenHeaderFirstLineCenter(shownLabel)
+                    CompositionLocalProvider(
+                        LocalCliHeaderActionOffset provides opticalCenter - CliTopBarControlSize / 2,
+                    ) { trailing() }
                 }
             }
         }
         Spacer(modifier = Modifier.height(CliScreenHeaderBottomGap))
     }
+}
+
+@Composable
+internal fun cliScreenHeaderFirstLineCenter(title: String): Dp {
+    val style = cliScreenTitleStyle(title)
+    val firstWord = title.trim().substringBefore(' ').ifEmpty { "H" }
+    val measurer = rememberTextMeasurer()
+    val baseline = remember(measurer, firstWord, style) {
+        measurer.measure(firstWord, style, softWrap = false).firstBaseline
+    }
+    val ink = cliGlyphInkBounds(firstWord, style)
+    val inkCenter = with(LocalDensity.current) { (baseline + (ink.top + ink.bottom) / 2f).toDp() }
+    return CliScreenHeaderTitleTopPadding + cliScreenHeadingOpticalOffsetFor(title, LocalCliPixelArtEnabled.current) + inkCenter
 }
 
 internal val CliHeaderControlSlotHeight = CliSectionHeaderControlSize
@@ -166,7 +186,7 @@ internal fun cliScreenHeaderRowOffsetFor(
 
 internal val CliScreenHeaderContentHeight = CliTopBarControlSize
 internal val CliScreenHeaderTitleTopPadding = 10.dp
-internal val CliScreenHeaderBottomGap = 2.dp
+internal val CliScreenHeaderBottomGap = 0.dp
 internal val CLI_SCREEN_HEADER_ICON_LIFT = (-6).dp
 
 @Composable

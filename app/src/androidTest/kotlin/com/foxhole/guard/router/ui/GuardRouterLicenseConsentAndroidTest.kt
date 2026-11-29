@@ -1,6 +1,7 @@
 package com.foxhole.guard.router.ui
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -45,8 +46,11 @@ class GuardRouterLicenseConsentAndroidTest {
         }
         val install = compose.onNodeWithText(context.getString(R.string.guard_router_vpn_router_install))
         install.assertIsNotEnabled()
+        compose.onNodeWithText(context.getString(R.string.guard_router_setup_license_title), ignoreCase = true)
+            .performScrollTo().performClick()
         compose.onNodeWithText(context.getString(R.string.guard_router_setup_license_accept))
-            .performScrollTo().assertIsOff().performClick().assertIsOn()
+            .assertIsDisplayed().assertIsOff().performClick().assertIsOn()
+        androidx.test.espresso.Espresso.pressBack()
         install.assertIsEnabled().performClick()
         compose.runOnIdle {
             assertEquals(1, installed)

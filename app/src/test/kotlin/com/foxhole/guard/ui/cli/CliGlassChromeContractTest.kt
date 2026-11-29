@@ -88,9 +88,9 @@ class CliGlassChromeContractTest {
         assertTrue(dock.contains("CliGlassSurface("))
         assertTrue(dock.contains("private val CLI_DOCK_LIFT_TOP = 0.dp"))
         assertTrue(dock.contains("private val CLI_DOCK_LIFT_BOTTOM = 0.dp"))
-        assertTrue(dock.contains("private val CLI_DOCK_VISUAL_DROP = 2.dp"))
+        assertTrue(dock.contains("internal val CliDockVisualDrop = 2.dp"))
         assertTrue(dock.contains(".cliDockVisualDrop()"))
-        assertTrue(dock.contains("translate(top = CLI_DOCK_VISUAL_DROP.toPx())"))
+        assertTrue(dock.contains("translate(top = CliDockVisualDrop.toPx())"))
         assertFalse(dock.contains(".background(dockFill)"))
     }
 

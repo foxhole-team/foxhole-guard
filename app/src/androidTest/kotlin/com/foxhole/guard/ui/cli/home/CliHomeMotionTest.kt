@@ -25,6 +25,7 @@ import com.foxhole.guard.core.settings.applyRoutingModePreset
 import com.foxhole.guard.core.settings.updatePrivacyRoutePermitted
 import com.foxhole.guard.onboardingCompletedRule
 import com.foxhole.guard.ui.HomeViewModel
+import com.foxhole.guard.ui.invalidateIpInfoRefreshes
 import com.foxhole.guard.ui.cli.CliMainActivity
 import com.foxhole.guard.ui.cli.CliScreen
 import com.foxhole.guard.ui.cli.cliScreenTag
@@ -52,7 +53,7 @@ class CliHomeMotionTest {
             FoxholeVpnRuntimeBridge.update(ConnectionSnapshot(), refreshLastChangeAt = false)
         }
         waitForHomeReady()
-        waitForInitialNetworkRefresh()
+        settleTestNetworkState()
         waitForModeButtonCount(0)
     }
 
@@ -207,17 +208,10 @@ class CliHomeMotionTest {
         }
     }
 
-    private fun waitForInitialNetworkRefresh() {
-        val viewModel =
-            ViewModelProvider(
-                composeRule.activity,
-                HomeViewModel.factory(app()),
-            )[HomeViewModel::class.java]
-        val settleNotBefore = SystemClock.uptimeMillis() + INITIAL_NETWORK_SETTLE_MS
-        composeRule.waitUntil(timeoutMillis = STATE_TIMEOUT_MS) {
-            SystemClock.uptimeMillis() >= settleNotBefore &&
-                viewModel.activeIpInfoRefreshReason == null &&
-                viewModel.ipInfoRefreshJob?.isActive != true
+    private fun settleTestNetworkState() {
+        composeRule.runOnIdle {
+            val home = ViewModelProvider(composeRule.activity, HomeViewModel.factory(app()))[HomeViewModel::class.java]
+            home.invalidateIpInfoRefreshes()
         }
     }
 
@@ -327,7 +321,6 @@ class CliHomeMotionTest {
         const val TEST_TOR_IP = "1.1.1.1"
         const val INTERRUPTION_DELAY_MS = 40L
         const val HOME_STABILITY_WINDOW_MS = 300L
-        const val INITIAL_NETWORK_SETTLE_MS = 2_000L
         const val GEOMETRY_TOLERANCE_DP = 2f
         const val STATE_TIMEOUT_MS = 10_000L
     }

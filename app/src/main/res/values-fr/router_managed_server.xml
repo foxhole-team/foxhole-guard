@@ -1,5 +1,5 @@
 <resources>
-    <string name="router_about_title">État du routeur</string>
+    <string name="router_about_title">État du logiciel</string>
     <string name="router_about_status">État</string>
     <string name="router_about_package">Version du paquet FoxHole OpenWrt</string>
     <string name="router_about_firmware">Version d’OpenWRT</string>

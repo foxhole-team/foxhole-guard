@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,63 +41,73 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.foxhole.core.model.ThemeMode
 import com.foxhole.core.model.ConnectionState
+import com.foxhole.core.model.ThemeMode
 import com.foxhole.core.model.networkUp
 import com.foxhole.guard.R
-import com.foxhole.guard.ui.cli.CliMotion
 import com.foxhole.guard.ui.cli.CliAutoGreen
+import com.foxhole.guard.ui.cli.CliColors
 import com.foxhole.guard.ui.cli.CliDataBlue
+import com.foxhole.guard.ui.cli.CliGuardOrange
 import com.foxhole.guard.ui.cli.CliLightColors
+import com.foxhole.guard.ui.cli.CliMotion
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
+import com.foxhole.guard.ui.cli.LocalCliMonochrome
+import com.foxhole.guard.ui.cli.LocalHideHints
 import com.foxhole.guard.ui.cli.cliBootstrapFade
 import com.foxhole.guard.ui.cli.cliDisplayStyle
 import com.foxhole.guard.ui.cli.cliScaledSp
 import com.foxhole.guard.ui.cli.cliTypography
-import com.foxhole.guard.ui.cli.components.CliBadge
 import com.foxhole.guard.ui.cli.components.CliFlagIcon
 import com.foxhole.guard.ui.cli.components.CliHeaderHelpButton
-import com.foxhole.guard.ui.cli.components.CliTopBarIconButton
-import com.foxhole.guard.ui.cli.components.CliHomeSectionGap
 import com.foxhole.guard.ui.cli.components.CliIcon
 import com.foxhole.guard.ui.cli.components.CliLatencyKind
 import com.foxhole.guard.ui.cli.components.CliLatencyTone
 import com.foxhole.guard.ui.cli.components.CliPanel
+import com.foxhole.guard.ui.cli.components.CliScreenHeaderBottomGap
 import com.foxhole.guard.ui.cli.components.CliSemanticGlyph
 import com.foxhole.guard.ui.cli.components.CliShimmerText
+import com.foxhole.guard.ui.cli.components.CliTopBarControlSize
+import com.foxhole.guard.ui.cli.components.CliTopBarIconButton
 import com.foxhole.guard.ui.cli.components.CliTypewriterText
 import com.foxhole.guard.ui.cli.components.cliFlagCode
 import com.foxhole.guard.ui.cli.components.cliFlagIconSize
+import com.foxhole.guard.ui.cli.components.cliGlyphInkBounds
 import com.foxhole.guard.ui.cli.components.cliLatencyTone
+import com.foxhole.guard.ui.cli.components.cliScreenHeaderFirstLineCenter
 import com.foxhole.guard.ui.cli.components.cliSemanticIcon
 import com.foxhole.guard.ui.cli.components.cliSystemMotionEnabled
 import com.foxhole.guard.ui.cli.settings.rememberCliAppIcon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import java.util.Locale
 
 @Composable
 @Suppress("LongParameterList")
@@ -115,7 +127,6 @@ internal fun CliTerminalPanel(
 ) {
     val colors = LocalCliColors.current
     val density = LocalDensity.current
-    val haptics = LocalHapticFeedback.current
     val timestampMetrics = rememberCliTerminalTimestampMetrics()
     Column(modifier = modifier) {
         CliTerminalHeader(
@@ -124,7 +135,7 @@ internal fun CliTerminalPanel(
             onRouterRequested = onRouterRequested,
             routerShortcutVisible = routerShortcutVisible,
         )
-        CliHomeSectionGap()
+        Spacer(Modifier.height(CliScreenHeaderBottomGap))
         contentAfterHeader()
         CliHomeSectionTypography {
             CliPanel(
@@ -139,7 +150,6 @@ internal fun CliTerminalPanel(
                 onClick = onInteraction,
                 onLongClick = {
                     onInteraction()
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onClearRequested()
                 },
             ) {
@@ -221,34 +231,6 @@ internal fun CliTerminalPanel(
 @ReadOnlyComposable
 private fun cliTerminalPromptOffset(): Dp =
     TERMINAL_PROMPT_VISUAL_OFFSET
-
-internal fun terminalProgressForDisplay(
-    progress: CliTerminalProgress?,
-    promptText: String?,
-): CliTerminalProgress? = progress.takeIf { promptText == null }
-
-internal fun terminalOutputBottomIndex(
-    lineCount: Int,
-    hasVisibleProgress: Boolean,
-): Int = lineCount.coerceAtLeast(0) + if (hasVisibleProgress) 1 else 0
-
-internal fun terminalBottomScrollOffset(
-    viewportStartOffset: Int,
-    viewportEndOffset: Int,
-    anchorHeightPx: Int,
-): Int = -(
-    (viewportEndOffset - viewportStartOffset).coerceAtLeast(0) - anchorHeightPx.coerceAtLeast(0)
-    ).coerceAtLeast(0)
-
-internal fun shouldAutoScrollTerminal(
-    lastIndex: Int,
-    lastVisibleIndex: Int?,
-    userScrollInProgress: Boolean,
-): Boolean {
-    if (lastIndex < 0 || userScrollInProgress) return false
-    val visible = lastVisibleIndex ?: return true
-    return visible >= lastIndex - TERMINAL_BOTTOM_PROXIMITY_ROWS
-}
 
 @Composable
 private fun CliTerminalProgressRow(
@@ -557,164 +539,171 @@ internal fun CliTerminalHeader(
     onRouterRequested: () -> Unit,
     routerShortcutVisible: Boolean = true,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val coloredLogo = !home.settings.ui.monochromeEnabled &&
-            home.settings.ui.themeMode in setOf(ThemeMode.DARK, ThemeMode.LIGHT)
-        Image(
-            painter = painterResource(if (coloredLogo) R.drawable.ic_launcher_foreground else R.drawable.ic_launcher_openwrt),
-            contentDescription = null,
-            modifier = Modifier.size(HOME_HEADER_FOX_SIZE),
-        )
-        Spacer(modifier = Modifier.width(CliSpacing.xs))
-        BoxWithConstraints(modifier = Modifier.weight(1f)) {
-            val availableHeaderWidth = maxWidth
-            val brandFitsOneLine = maxWidth >= 224.dp
-            Column {
-                CliBrandTitle(
-                    oneLine = brandFitsOneLine,
-                    style = cliDisplayStyle("FOXHOLE GUARD").copy(
-                        fontSize = cliScaledSp(20f),
-                        lineHeight = cliScaledSp(22f),
-                    ),
-                )
-                Spacer(modifier = Modifier.height(HOME_HEADER_STATUS_GAP))
-                val torOnlyLive = isTorOnlyLive(home)
-                val runtimes = activeRuntimes(home = home, torOnlyLive = torOnlyLive)
-                val firewallLive =
-                    cliFirewallLive(settings = home.settings, connection = home.connection, runtimes = runtimes)
-                val i2pConnected = runtimes.i2p && home.i2pPhase.phase.networkUp
-                val word = cliStatusWordFor(
-                    state = home.connection.routeState(),
-                    runtimes = runtimes,
-                    i2pConnected = i2pConnected,
-                    firewallLive = firewallLive,
-                )
-                val colors = LocalCliColors.current
-                val connected = word in CONNECTED_STATUS_WORDS
-                val statusColor = when {
-                    connected -> colors.ok
-                    word == CliStatusWord.NONE || word == CliStatusWord.ERROR -> colors.err
-                    else -> cliStatusWordColor(word)
-                }
-                val baseStatusStyle = cliTypography(pixelArtEnabled = false).button.copy(
-                    platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    lineHeightStyle = LineHeightStyle(
-                        alignment = LineHeightStyle.Alignment.Center,
-                        trim = LineHeightStyle.Trim.None,
-                    ),
-                )
-                val line = buildAnnotatedString {
-                    if (!connected) {
-                        withStyle(SpanStyle(color = statusColor)) {
-                            append(cliStatusWordText(word))
-                        }
-                    } else {
-                        withStyle(SpanStyle(color = colors.info)) {
-                            append(stringResource(R.string.cli_home_status_connected_prefix))
-                        }
-                        val tokens = buildList {
-                            if (runtimes.vpn) {
-                                add(stringResource(R.string.cli_home_status_net_vpn) to colors.vpn)
-                            }
-                            if (runtimes.tor) {
-                                add(stringResource(R.string.cli_home_status_net_tor) to colors.tor)
-                            }
-                            if (i2pConnected) {
-                                add(stringResource(R.string.cli_home_status_net_i2p) to colors.i2p)
-                            }
-                        }
-                        tokens.forEachIndexed { index, (label, color) ->
-                            withStyle(SpanStyle(color = colors.info)) {
-                                append(
-                                    if (index == 0) {
-                                        " "
-                                    } else {
-                                        stringResource(R.string.cli_home_status_network_joiner)
-                                    },
-                                )
-                            }
-                            withStyle(SpanStyle(color = color)) { append(label) }
-                        }
-                    }
-                }
-                val measurer = rememberTextMeasurer()
-                val density = LocalDensity.current
-                val preferredTextWidth = remember(measurer, line, baseStatusStyle) {
-                    measurer.measure(
-                        text = line,
-                        style = baseStatusStyle,
-                        maxLines = 1,
-                        softWrap = false,
-                    ).size.width.toFloat()
-                }
-                val statusScale = with(density) {
-                    cliStatusScale(
-                        availableWidthPx = availableHeaderWidth.toPx(),
-                        textWidthPx = preferredTextWidth + baseStatusStyle.fontSize.toPx() * 1.4f,
-                    )
-                }
-                val statusStyle = baseStatusStyle.copy(
-                    fontSize = baseStatusStyle.fontSize * statusScale,
-                    lineHeight = baseStatusStyle.lineHeight * statusScale,
-                )
-                val statusReady = home.profilesLoaded && home.settingsHydrated
-                AnimatedContent(
-                    targetState = statusReady,
-                    transitionSpec = { cliBootstrapFade() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = "homeHeaderStatusReady",
-                ) { ready ->
-                    if (!ready) {
-                        CliShimmerText(
-                            text = cliTerminalLineText(stringResource(R.string.cli_common_loading_data)),
-                            style = statusStyle,
-                            baseColor = colors.dim,
-                            maxLines = STATUS_WORD_MAX_LINES,
+    CliHomeCardPalette(home.settings.ui.themeMode) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val actionSize = CliTopBarControlSize
+            val hideHints = LocalHideHints.current
+            val markSize = 22.dp
+            val actionsWidth = (if (routerShortcutVisible) actionSize else 0.dp) + (if (hideHints) 0.dp else actionSize)
+            val brandWidth = (maxWidth - markSize - HOME_HEADER_GAP - actionsWidth).coerceAtLeast(0.dp)
+            val density = LocalDensity.current
+            val base = cliDisplayStyle(
+                "FOXHOLE GUARD"
+            ).copy(fontSize = cliScaledSp(18.5f), lineHeight = cliScaledSp(20.5f))
+            val measurer = rememberTextMeasurer()
+            val widths = remember(measurer, base) {
+                listOf("FOXHOLE", "GUARD").map { measurer.measure(it, base, softWrap = false).size.width }
+            }
+            val widthPx = with(density) { brandWidth.roundToPx() }
+            val oneLine = widths.sum() + with(density) { HOME_HEADER_GAP.roundToPx() } <= widthPx
+            val scale = (widthPx.toFloat() / widths.max().coerceAtLeast(1)).coerceIn(.01f, 1f)
+            val style = base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale)
+            val line = remember(measurer, style) { measurer.measure("FOXHOLE", style, softWrap = false) }
+            val ink = cliGlyphInkBounds("FOXHOLE", style)
+            val brandHeight = with(density) { (line.size.height * if (oneLine) 1 else 2).toDp() }
+            val inkCenter = with(density) { (line.firstBaseline + (ink.top + ink.bottom) / 2f).toDp() }
+            val titleTop = (cliScreenHeaderFirstLineCenter("FOXHOLE GUARD") - inkCenter).coerceAtLeast(0.dp)
+            val opticalCenter = titleTop + inkCenter
+            val rowHeight = maxOf(actionSize, titleTop + brandHeight)
+            val targetOffset = (opticalCenter - actionSize / 2).coerceIn(0.dp, rowHeight - actionSize)
+            val glyphOffset = opticalCenter - targetOffset - actionSize / 2
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                val monochrome = LocalCliMonochrome.current
+                val mode = home.settings.ui.themeMode
+                val brandedDark = !monochrome && mode == ThemeMode.DARK
+                val mark = com.foxhole.guard.ui.cli.guardFoxArtwork()
+                Box(Modifier.width(markSize).height(actionSize), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.offset(
+                            y = opticalCenter - actionSize / 2
+                        ).size(markSize).testTag("guard_home_logo_mark"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(mark),
+                            contentDescription = null,
+                            modifier = Modifier.requiredSize(24.dp),
                         )
-                    } else {
-                        if (word in TRANSITION_STATUS_WORDS) {
-                            CliShimmerText(
-                                text = line.text,
-                                style = statusStyle,
-                                baseColor = statusColor,
-                                maxLines = STATUS_WORD_MAX_LINES,
-                            )
-                        } else {
-                            CliConnectionModeText(
-                                label = line.text, style = statusStyle, color = statusColor,
-                                icon = cliHeaderModeIcon(home.settings),
-                                modeDescription = stringResource(cliHeaderModeLabel(home.settings)),
-                                maxLines = STATUS_WORD_MAX_LINES,
+                    }
+                }
+                Spacer(Modifier.width(HOME_HEADER_GAP))
+                Box(Modifier.weight(1f).padding(top = titleTop).testTag("guard_home_brand")) {
+                    CliBrandTitle(oneLine, style, brandedDark)
+                }
+                if (routerShortcutVisible) {
+                    val updateIds by com.foxhole.guard.router.ui.rememberGuardRouterViewModel()
+                        .control.availableRouterUpdateIds.collectAsStateWithLifecycle()
+                    Box(Modifier.offset(y = targetOffset)) {
+                        CliTopBarIconButton(
+                            icon = R.drawable.lin_router,
+                            contentDescription = stringResource(R.string.guard_router_settings_title),
+                            tint = LocalCliColors.current.accent,
+                            iconOffsetY = glyphOffset,
+                            modifier = Modifier.testTag("guard_home_openwrt_shortcut"),
+                            onClick = onRouterRequested,
+                        )
+                        if (updateIds.isNotEmpty()) {
+                            com.foxhole.guard.router.ui.GuardRouterUpdateDot(
+                                Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 3.dp)
                             )
                         }
                     }
+                }
+                CliHeaderHelpButton(
+                    contentDescription = stringResource(R.string.cli_quick_start_title),
+                    modifier = Modifier.offset(y = targetOffset).testTag("guard_home_help_shortcut"),
+                    topBar = true,
+                    iconOffsetY = glyphOffset,
+                    onClick = onHelpRequested,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CliHomeConnectionStatus(home: com.foxhole.guard.ui.HomeRouteUiState) {
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("guard_home_connection_status")) {
+        val availableHeaderWidth = maxWidth
+        val torOnlyLive = isTorOnlyLive(home)
+        val runtimes = activeRuntimes(home = home, torOnlyLive = torOnlyLive)
+        val firewallLive =
+            cliFirewallLive(settings = home.settings, connection = home.connection, runtimes = runtimes)
+        val i2pConnected = runtimes.i2p && visibleI2pPhase(home).networkUp
+        val word = cliStatusWordFor(
+            state = if (home.connection.state == ConnectionState.ERROR) ConnectionState.ERROR else home.connection.routeState(),
+            runtimes = runtimes,
+            i2pConnected = i2pConnected,
+            firewallLive = firewallLive,
+        )
+        val colors = LocalCliColors.current
+        val connected = word in CONNECTED_STATUS_WORDS
+        val inactive = if (colors.bg.luminance() > .5f) Color.DarkGray else Color.Gray
+        val statusColor = cliConnectionWordColor(word, colors, connected, inactive)
+        val baseStatusStyle = cliTypography(pixelArtEnabled = false).button.copy(
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.None,
+            ),
+        )
+        val locale = LocalLocale.current.platformLocale
+        val line = buildAnnotatedString {
+            if (!connected) {
+                withStyle(SpanStyle(color = statusColor)) {
+                    append(cliStatusWordText(word).uppercase(locale))
+                }
+            } else {
+                withStyle(SpanStyle(color = colors.info)) {
+                    append(stringResource(R.string.cli_home_status_connected_prefix).uppercase(locale))
+                }
+                val tokens = buildList {
+                    if (runtimes.vpn) {
+                        add(stringResource(R.string.cli_home_status_net_vpn) to colors.vpn)
+                    }
+                    if (runtimes.tor) {
+                        add(stringResource(R.string.cli_home_status_net_tor) to colors.tor)
+                    }
+                    if (i2pConnected) {
+                        add(stringResource(R.string.cli_home_status_net_i2p) to colors.i2p)
+                    }
+                }
+                tokens.forEachIndexed { index, (label, color) ->
+                    withStyle(SpanStyle(color = colors.info)) {
+                        append(
+                            if (index == 0) {
+                                " "
+                            } else {
+                                stringResource(R.string.cli_home_status_network_joiner)
+                            },
+                        )
+                    }
+                    withStyle(SpanStyle(color = color)) { append(label.uppercase(locale)) }
                 }
             }
         }
-        if (routerShortcutVisible) {
-            CliTopBarIconButton(
-                icon = R.drawable.lin_router,
-                contentDescription = stringResource(R.string.guard_router_settings_title),
-                tint = LocalCliColors.current.accent,
-                iconSize = 28.dp,
-                alignIconToFirstLine = true,
-                firstLineText = "FOXHOLE GUARD",
-                modifier = Modifier.testTag("guard_home_openwrt_shortcut"),
-                onClick = onRouterRequested,
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val preferredTextWidth = remember(measurer, line, baseStatusStyle) {
+            measurer.measure(
+                text = line,
+                style = baseStatusStyle,
+                maxLines = 1,
+                softWrap = false,
+            ).size.width.toFloat()
+        }
+        val statusScale = with(density) {
+            cliStatusScale(
+                availableWidthPx = availableHeaderWidth.toPx(),
+                textWidthPx = preferredTextWidth,
             )
         }
-        CliHeaderHelpButton(
-            contentDescription = stringResource(R.string.cli_quick_start_title),
-            iconSize = 28.dp,
-            modifier = Modifier.testTag("guard_home_help_shortcut"),
-            topBar = true,
-            alignIconToFirstLine = true,
-            firstLineText = "FOXHOLE GUARD",
-            onClick = onHelpRequested,
+        val statusStyle = baseStatusStyle.copy(
+            fontSize = baseStatusStyle.fontSize * statusScale,
+            lineHeight = baseStatusStyle.lineHeight * statusScale,
         )
+        val statusReady = home.profilesLoaded && home.settingsHydrated
+        CliConnectionStatusLabel(home, word, colors, statusColor, baseStatusStyle, locale, line, density, statusStyle, statusReady)
     }
 }
 
@@ -724,36 +713,29 @@ private var brandHeaderTypedOnce = false
 private fun CliBrandTitle(
     oneLine: Boolean,
     style: androidx.compose.ui.text.TextStyle,
+    brandedDark: Boolean,
 ) {
     val colors = LocalCliColors.current
     val instant = brandHeaderTypedOnce
+    val words: @Composable () -> Unit = {
+        CliTypewriterText(
+            text = "FOXHOLE",
+            style = style,
+            color = if (brandedDark) colors.fg else colors.accent,
+            instant = instant
+        )
+        CliTypewriterText(
+            text = "GUARD",
+            style = style,
+            color = if (brandedDark) CliGuardOrange else colors.info,
+            instant = instant,
+            onFullyTyped = { brandHeaderTypedOnce = true },
+        )
+    }
     if (oneLine) {
-        Row(verticalAlignment = Alignment.Top) {
-            CliTypewriterText(text = "FOXHOLE", style = style, color = colors.accent, instant = instant)
-            Spacer(modifier = Modifier.width(HOME_BRAND_WORD_GAP))
-            CliTypewriterText(
-                text = "GUARD",
-                style = style,
-                color = colors.info,
-                instant = instant,
-                onFullyTyped = { brandHeaderTypedOnce = true },
-            )
-            CliBadge(text = stringResource(R.string.cli_badge_beta), color = colors.info)
-        }
+        Row(horizontalArrangement = Arrangement.spacedBy(HOME_HEADER_GAP)) { words() }
     } else {
-        Column {
-            CliTypewriterText(text = "FOXHOLE", style = style, color = colors.accent, instant = instant)
-            Row(verticalAlignment = Alignment.Top) {
-                CliTypewriterText(
-                    text = "GUARD",
-                    style = style,
-                    color = colors.info,
-                    instant = instant,
-                    onFullyTyped = { brandHeaderTypedOnce = true },
-                )
-                CliBadge(text = stringResource(R.string.cli_badge_beta), color = colors.info)
-            }
-        }
+        Column { words() }
     }
 }
 
@@ -805,9 +787,11 @@ internal fun latencyColor(ms: Long?): Color {
 }
 
 @Composable
-private fun cliLineToneColor(tone: CliLineTone): Color {
-    val colors = LocalCliColors.current
-    return when (tone) {
+private fun cliLineToneColor(
+    tone: CliLineTone,
+    colors: com.foxhole.guard.ui.cli.CliColors = LocalCliColors.current
+): Color =
+    when (tone) {
         CliLineTone.PLAIN -> colors.fg
         CliLineTone.DIM -> colors.dim
         CliLineTone.ACCENT -> colors.accent
@@ -816,33 +800,18 @@ private fun cliLineToneColor(tone: CliLineTone): Color {
         CliLineTone.WARN -> colors.warn
         CliLineTone.ERR -> colors.err
         CliLineTone.INFO -> colors.info
-        CliLineTone.SCENARIO_WHOLE -> if (colors.bg.luminance() > 0.5f) CliLightColors.ok else CliAutoGreen
-        CliLineTone.SCENARIO_SELECTED -> if (colors.bg.luminance() > 0.5f) CliLightColors.data else CliDataBlue
+        CliLineTone.SCENARIO_WHOLE -> if (LocalCliMonochrome.current) colors.ok else if (colors.bg.luminance() > 0.5f) CliLightColors.ok else CliAutoGreen
+        CliLineTone.SCENARIO_SELECTED -> if (LocalCliMonochrome.current) colors.data else if (colors.bg.luminance() > 0.5f) CliLightColors.data else CliDataBlue
         CliLineTone.VPN -> colors.vpn
         CliLineTone.TOR -> colors.tor
         CliLineTone.I2P -> colors.i2p
         CliLineTone.FIREWALL -> colors.firewall
         CliLineTone.DNS_FILTER -> colors.dnsFilter
     }
-}
 
 internal fun cliLineToneIcon(tone: CliLineTone, prompt: Boolean): Int? {
     if (prompt) return null
-    return when (tone) {
-        CliLineTone.PLAIN, CliLineTone.DIM -> R.drawable.lin_arrow_right
-        CliLineTone.ACCENT -> null
-        CliLineTone.OK -> cliSemanticIcon(CliSemanticGlyph.SUCCESS)
-        CliLineTone.PENDING -> cliSemanticIcon(CliSemanticGlyph.PENDING)
-        CliLineTone.WARN -> cliSemanticIcon(CliSemanticGlyph.WARNING)
-        CliLineTone.ERR -> cliSemanticIcon(CliSemanticGlyph.ERROR)
-        CliLineTone.INFO -> cliSemanticIcon(CliSemanticGlyph.INFORMATION)
-        CliLineTone.SCENARIO_WHOLE, CliLineTone.SCENARIO_SELECTED -> R.drawable.lin_link
-        CliLineTone.VPN -> R.drawable.lin_shield
-        CliLineTone.TOR -> R.drawable.lin_tor
-        CliLineTone.I2P -> R.drawable.lin_incognito
-        CliLineTone.FIREWALL -> R.drawable.lin_fire
-        CliLineTone.DNS_FILTER -> R.drawable.lin_dns
-    }
+    return terminalToneIcon(tone)
 }
 
 private fun cliTerminalExplicitIcon(icon: CliLineIcon?): Int? =
@@ -1278,7 +1247,6 @@ private fun CliTerminalAppIcon(packageName: String) {
 }
 
 private const val BODY_MAX_LINES = 4
-private const val TERMINAL_BOTTOM_PROXIMITY_ROWS = 1
 
 internal val CLI_HOME_TERMINAL_LEAD_ICON_SIZE = 12.dp
 
@@ -1302,10 +1270,8 @@ private val TRANSITION_STATUS_WORDS = setOf(
 private const val PROMPT_TYPE_STEP_MS = 24L
 private const val PROMPT_COMMIT_HOLD_MS = 160L
 
-private val HOME_BRAND_WORD_GAP = 2.dp
-private val HOME_HEADER_STATUS_GAP = 2.dp
+internal val HOME_HEADER_GAP = 6.dp
 private const val MIN_STATUS_SCALE = 0.55f
-private val HOME_HEADER_FOX_SIZE = 58.dp
 
 internal fun cliStatusScale(
     availableWidthPx: Float,
@@ -1356,3 +1322,81 @@ internal fun stateLabel(state: ConnectionState): String = when (state) {
     ConnectionState.DISCONNECTING -> stringResource(R.string.cli_home_state_disconnecting)
     ConnectionState.ERROR -> stringResource(R.string.cli_home_state_error)
 }
+
+private fun terminalToneIcon(tone: CliLineTone): Int? =
+    when (tone) {
+        CliLineTone.PLAIN, CliLineTone.DIM -> R.drawable.lin_arrow_right
+        CliLineTone.ACCENT -> null
+        CliLineTone.OK -> cliSemanticIcon(CliSemanticGlyph.SUCCESS)
+        CliLineTone.PENDING -> cliSemanticIcon(CliSemanticGlyph.PENDING)
+        CliLineTone.WARN -> cliSemanticIcon(CliSemanticGlyph.WARNING)
+        CliLineTone.ERR -> cliSemanticIcon(CliSemanticGlyph.ERROR)
+        CliLineTone.INFO -> cliSemanticIcon(CliSemanticGlyph.INFORMATION)
+        CliLineTone.SCENARIO_WHOLE, CliLineTone.SCENARIO_SELECTED -> R.drawable.lin_link
+        CliLineTone.VPN -> R.drawable.lin_shield
+        CliLineTone.TOR -> R.drawable.lin_tor
+        CliLineTone.I2P -> R.drawable.lin_incognito
+        CliLineTone.FIREWALL -> R.drawable.lin_fire
+        CliLineTone.DNS_FILTER -> R.drawable.lin_dns
+    }
+
+@Composable
+private fun CliConnectionStatusLabel(
+    home: com.foxhole.guard.ui.HomeRouteUiState,
+    word: CliStatusWord,
+    colors: CliColors,
+    statusColor: Color,
+    baseStatusStyle: TextStyle,
+    locale: Locale,
+    line: AnnotatedString,
+    density: Density,
+    statusStyle: TextStyle,
+    statusReady: Boolean,
+) {
+    AnimatedContent(
+        targetState = statusReady,
+        transitionSpec = { cliBootstrapFade() },
+        modifier = Modifier.fillMaxWidth().heightIn(
+            min = with(density) { baseStatusStyle.lineHeight.toDp() } + 4.dp
+        ),
+        contentAlignment = Alignment.Center,
+        label = "homeHeaderStatusReady",
+    ) { ready ->
+        if (ready && i2pReadinessDelayed(home)) {
+            Text(
+                stringResource(R.string.i2p_readiness_waiting).uppercase(locale),
+                style = statusStyle.copy(textAlign = TextAlign.Center),
+                color = colors.warn,
+                maxLines = STATUS_WORD_MAX_LINES
+            )
+        } else if (!ready || i2pConnecting(home)) {
+            val label = if (!ready) R.string.cli_common_loading else R.string.cli_home_status_i2p_starting
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CliShimmerText(
+                    text = stringResource(label).uppercase(locale),
+                    style = statusStyle.copy(textAlign = TextAlign.Center),
+                    baseColor = colors.dim,
+                    maxLines = STATUS_WORD_MAX_LINES,
+                )
+            }
+        } else {
+            CliConnectionModeText(
+                label = line.text,
+                style = statusStyle,
+                color = statusColor,
+                modeDescription = stringResource(cliHeaderModeLabel(home.settings)),
+                maxLines = STATUS_WORD_MAX_LINES,
+                transitioning = word in TRANSITION_STATUS_WORDS,
+            )
+        }
+    }
+}
+
+@Composable
+private fun cliConnectionWordColor(word: CliStatusWord, colors: CliColors, connected: Boolean, inactive: Color): Color =
+    when {
+        connected -> colors.ok
+        word == CliStatusWord.NONE -> inactive
+        word == CliStatusWord.ERROR -> colors.err
+        else -> cliStatusWordColor(word)
+    }

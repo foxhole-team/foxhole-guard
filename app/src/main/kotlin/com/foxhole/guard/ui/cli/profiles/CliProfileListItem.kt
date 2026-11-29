@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -289,7 +288,6 @@ private fun CliSmartExportChoiceRows(
                 }
                 CliProtocolBadge(
                     protocol,
-                    Modifier.offset(y = (-5).dp),
                     textColor = if (selected) colors.fg else colors.dim,
                 )
             }
@@ -345,7 +343,6 @@ private fun CliProfileRow(
             Box(Modifier.weight(PROFILE_TABLE_PROTOCOL_WEIGHT), contentAlignment = Alignment.CenterEnd) {
                 CliProtocolBadge(
                     profileTableProtocolLabel(profile),
-                    Modifier.offset(y = (-5).dp),
                     textColor = when {
                         profile.requiresInsecureTls -> colors.warn
                         active -> colors.fg
@@ -385,7 +382,7 @@ private fun ProfileTableLeadingCell(profile: Profile, active: Boolean) {
         contentAlignment = Alignment.CenterStart,
     ) {
         if (active) {
-            CliActiveDot(active = true)
+            CliActiveDot(active = true, pulsing = true)
             return@Box
         }
         profileCountryCode(
@@ -453,7 +450,7 @@ internal fun CliProfileTableHeader() {
         )
         CliColumnRule()
         Text(
-            text = stringResource(R.string.cli_prof_table_vpn),
+            text = cliLabelText(stringResource(R.string.cli_prof_facts_protocol)),
             style = style,
             color = colors.faint,
             textAlign = TextAlign.End,

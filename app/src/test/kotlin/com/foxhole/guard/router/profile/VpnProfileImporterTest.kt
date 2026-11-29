@@ -22,7 +22,9 @@ class VpnProfileImporterTest {
 
     @Test
     fun `VLESS imports without exposing config in model text`() {
-        val profile = importer.import("vless://11111111-1111-4111-8111-111111111111@1.1.1.1:443?security=tls&sni=example.com#Example").profiles.single()
+        val profile = importer.import(
+            "vless://11111111-1111-4111-8111-111111111111@1.1.1.1:443?security=tls&sni=example.com#Example"
+        ).profiles.single()
         assertEquals("VLESS", profile.protocol)
         assertEquals("Example", profile.name)
         assertFalse(profile.toString().contains("11111111-1111"))
@@ -48,8 +50,10 @@ class VpnProfileImporterTest {
         val input = "trojan://fixture-password@1.1.1.1:443?allowInsecure=1&sni=example.com"
         assertThrows(InsecureTlsConsentRequired::class.java) { importer.import(input) }
         assertTrue(importer.import(input, allowInsecureTls = true).profiles.single().insecureTlsConsent)
-        assertFalse(importer.import(input.replace("allowInsecure=1", "allowInsecure=0"), allowInsecureTls = true)
-            .profiles.single().insecureTlsConsent)
+        assertFalse(
+            importer.import(input.replace("allowInsecure=1", "allowInsecure=0"), allowInsecureTls = true)
+                .profiles.single().insecureTlsConsent
+        )
     }
 
     @Test

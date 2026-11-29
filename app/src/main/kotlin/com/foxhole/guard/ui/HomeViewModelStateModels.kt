@@ -74,7 +74,12 @@ sealed class TorTransitionPrompt {
 
     object StartTorFromDeviceWithoutVpn : TorTransitionPrompt()
 
-    object StartTorBesideUdpVpn : TorTransitionPrompt()
+    data class StartTorBesideUdpVpn(
+        val profileId: Long,
+        val protocolOptionId: String?,
+        val startVpn: Boolean = false,
+        val allowReconnect: Boolean = false
+    ) : TorTransitionPrompt()
 
     data class VpnTorStop(
         val scope: PrivacyRouteScope,

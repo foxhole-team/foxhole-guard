@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_scenario_whole_device">整个设备</string>
-    <string name="widget_scenario_selected_apps">所选应用</string>
+    <string name="widget_scenario_selected_apps">选定的应用</string>
+    <string name="widget_status_vpn_connected">已连接</string>
+    <string name="widget_status_vpn_disconnected">已断开</string>
 </resources>

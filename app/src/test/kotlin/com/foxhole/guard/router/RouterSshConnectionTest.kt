@@ -1,14 +1,15 @@
 package com.foxhole.guard.router
 
-import java.net.InetSocketAddress
-import java.net.InetAddress
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.net.InetAddress
+import java.net.InetSocketAddress
 
 class RouterSshConnectionTest {
     private fun connection(trusted: Boolean) = RouterSshConnection(
-        InetSocketAddress(InetAddress.getLoopbackAddress(), 2222), "owned",
+        InetSocketAddress(InetAddress.getLoopbackAddress(), 2222),
+        "owned",
         if (trusted) byteArrayOf(1, 2, 3) else null,
         RouterSocketProvider { throw RouterSshFailure() },
     )

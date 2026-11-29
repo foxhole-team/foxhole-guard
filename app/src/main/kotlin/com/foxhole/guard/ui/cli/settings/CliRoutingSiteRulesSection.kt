@@ -29,9 +29,9 @@ import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.deleteRule
 import com.foxhole.guard.ui.normalizedSiteMaskToken
-import com.foxhole.guard.ui.unsupportedSiteMask
 import com.foxhole.guard.ui.saveSiteRule
 import com.foxhole.guard.ui.siteMaskValidationErrorRes
+import com.foxhole.guard.ui.unsupportedSiteMask
 
 @Composable
 internal fun CliSiteRulesSection(
@@ -105,13 +105,17 @@ internal fun CliSiteRulesSection(
                 prompt = "add",
                 value = newDomain,
                 belowInput = {
-                    if (showInvalid) CliElbowLine(
-                        text = stringResource(siteMaskValidationErrorRes(newDomain) ?: R.string.cli_route_sites_invalid),
-                        color = colors.warn,
-                    )
+                    if (showInvalid) {
+                        CliElbowLine(
+                            text = stringResource(
+                                siteMaskValidationErrorRes(newDomain) ?: R.string.cli_route_sites_invalid
+                            ),
+                            color = colors.warn,
+                        )
+                    }
                     CliDropdownRow(
                         label = stringResource(R.string.cli_route_sites_lane),
-                        value = siteLaneSelectedLabel(newLane),
+                        value = siteLaneActionLabel(newLane),
                         options = siteLaneOptions(colors),
                         selectedId = newLane.name,
                         onSelect = { id -> newLane = CliSiteLane.valueOf(id) },
@@ -155,17 +159,24 @@ private fun CliSiteRuleRow(
     val lane = CliSiteLane.from(rule.action)
     CliDropdownRow(
         label = siteRuleTokens(rule).joinToString(", "),
-        value = siteLaneSelectedLabel(lane),
+        value = siteLaneActionLabel(lane),
         options = siteLaneOptions(colors) + CliDropdownOption(
             id = SITE_OPT_REMOVE,
-            label = stringResource(R.string.cli_route_remove),
+            label = stringResource(R.string.cli_route_remove).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
             icon = R.drawable.lin_cross,
         ),
         selectedId = lane.name,
         onSelect = { id ->
             if (id == SITE_OPT_REMOVE) onRemove() else onLaneSelect(CliSiteLane.valueOf(id))
         },
-        note = if (rule.matchDomains.any(::unsupportedSiteMask)) stringResource(R.string.site_mask_legacy_unsupported) else siteLaneNote(lane),
+        note = if (rule.matchDomains.any(
+                ::unsupportedSiteMask
+            )
+        ) {
+            stringResource(R.string.site_mask_legacy_unsupported)
+        } else {
+            siteLaneNote(lane)
+        },
         labelColor = colors.fg,
         valueColor = siteLaneColor(lane, colors),
         showSelectedOptionIcon = true,
@@ -189,17 +200,9 @@ private fun siteLaneOptions(colors: CliColors): List<CliDropdownOption> {
 }
 
 @Composable
-private fun siteLaneSelectedLabel(lane: CliSiteLane): String = when (lane) {
-    CliSiteLane.TOR -> "tor"
-    CliSiteLane.VPN -> "vpn"
-    CliSiteLane.DIRECT -> stringResource(R.string.cli_route_lane_excluded)
-    CliSiteLane.BLOCK -> stringResource(R.string.cli_route_lane_blocked)
-}
-
-@Composable
 private fun siteLaneActionLabel(lane: CliSiteLane): String = when (lane) {
-    CliSiteLane.TOR -> "tor"
-    CliSiteLane.VPN -> "vpn"
+    CliSiteLane.TOR -> "TOR"
+    CliSiteLane.VPN -> "VPN"
     CliSiteLane.DIRECT -> stringResource(R.string.cli_route_lane_exclude)
     CliSiteLane.BLOCK -> stringResource(R.string.cli_route_lane_block)
 }
@@ -221,7 +224,7 @@ private fun siteLaneColor(
 ): Color = when (lane) {
     CliSiteLane.TOR -> colors.tor
     CliSiteLane.VPN -> colors.vpn
-    CliSiteLane.DIRECT -> colors.dim
+    CliSiteLane.DIRECT -> colors.info
     CliSiteLane.BLOCK -> colors.err
 }
 

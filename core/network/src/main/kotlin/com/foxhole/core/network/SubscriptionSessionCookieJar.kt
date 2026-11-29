@@ -17,7 +17,10 @@ class SubscriptionSessionCookieJar : CookieJar {
             this.cookies.remove(key)
             if (cookie.expiresAt <= System.currentTimeMillis() || cookie.toString().toByteArray(Charsets.UTF_8).size > MAX_COOKIE_BYTES) continue
             this.cookies[key] = cookie
-            while (this.cookies.size > MAX_COOKIES || this.cookies.values.sumOf { it.toString().toByteArray(Charsets.UTF_8).size } > MAX_TOTAL_BYTES) {
+            while (this.cookies.size > MAX_COOKIES || this.cookies.values.sumOf {
+                    it.toString().toByteArray(Charsets.UTF_8).size
+                } > MAX_TOTAL_BYTES
+            ) {
                 this.cookies.remove(this.cookies.keys.first())
             }
         }

@@ -61,7 +61,7 @@ internal fun prepareSubscriptionRefreshProfiles(
                 metadataTitle = response.metadataTitle,
                 defaultImportedName = defaultImportedName,
                 existingName = matchedProfile?.entity?.name,
-                profileCount = parsed.nodesCount,
+                profileCount = parsed.profiles.size,
                 profileIndex = index,
             ),
             stagedSecretWrite =

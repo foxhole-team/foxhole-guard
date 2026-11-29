@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guard_map_active_connections">活动连接</string>
+    <string name="guard_expert_disconnected">已断开</string>
+    <string name="guard_expert_connected_to">已连接至 %1$s</string>
+    <string name="guard_activity_dock_shortcut">在程序坞中显示快捷方式</string>
+    <string name="cli_dock_map">活动</string>
+    <string name="cli_cfg_home_additional_info_map">流量地图</string>
+    <string name="cli_cfg_home_additional_info_route">流量路由</string>
+    <string name="cli_common_no_traffic_data">暂无流量数据</string>
+    <string name="guard_map_connection_countries">连接国家和地区</string>
+</resources>

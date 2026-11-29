@@ -22,9 +22,17 @@ class I2pdLegacyOwnedStartupTest {
         val launcher = object : RuntimeChildProcessLauncher {
             override fun launch(command: List<String>, workingDirectory: File): Process =
                 error("legacy startup must carry the actor's control")
-            override fun launch(command: List<String>, workingDirectory: File, control: RuntimeProcessLaunchControl): Process =
-                startRuntimeProcess(ProcessBuilder(command).directory(workingDirectory).redirectErrorStream(true),
-                    control, 24, platform)
+            override fun launch(
+                command: List<String>,
+                workingDirectory: File,
+                control: RuntimeProcessLaunchControl
+            ): Process =
+                startRuntimeProcess(
+                    ProcessBuilder(command).directory(workingDirectory).redirectErrorStream(true),
+                    control,
+                    24,
+                    platform
+                )
         }
         manager = I2pdProcessManager(
             prepareRuntime = { I2pdRuntimePaths("/test/i2pd", directory.absolutePath) },

@@ -15,12 +15,14 @@ class OnboardingLicenseConsentTest {
         fun required() = requiresOnboarding(true, completed, acceptedVersion)
 
         assertTrue(required())
-        assertFalse(completeOnboardingWithConsent(licenseAccepted = false) { version ->
-            writes += 1
-            completed = true
-            acceptedVersion = version
-            noticeVersion = 1
-        })
+        assertFalse(
+            completeOnboardingWithConsent(licenseAccepted = false) { version ->
+                writes += 1
+                completed = true
+                acceptedVersion = version
+                noticeVersion = 1
+            }
+        )
         assertEquals(0, writes)
         assertEquals(0, acceptedVersion)
         assertEquals(0, noticeVersion)
@@ -28,12 +30,14 @@ class OnboardingLicenseConsentTest {
         assertFalse(requiresOnboarding(false, completed, acceptedVersion))
         assertTrue(requiresOnboarding(true, true, ONBOARDING_LICENSE_AGREEMENT_VERSION + 1))
 
-        assertTrue(completeOnboardingWithConsent(licenseAccepted = true) { version ->
-            writes += 1
-            completed = true
-            acceptedVersion = version
-            noticeVersion = 1
-        })
+        assertTrue(
+            completeOnboardingWithConsent(licenseAccepted = true) { version ->
+                writes += 1
+                completed = true
+                acceptedVersion = version
+                noticeVersion = 1
+            }
+        )
         assertEquals(1, writes)
         assertEquals(ONBOARDING_LICENSE_AGREEMENT_VERSION, acceptedVersion)
         assertFalse(required())

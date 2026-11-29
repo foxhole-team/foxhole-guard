@@ -158,6 +158,8 @@ private class RuntimeFixture {
                 .immutableEngineFingerprint(TEST_CONFIG.engineConfigJson, null),
         )
         // Seed an established session without requesting a VPN grant or modifying device routing.
+        FoxCoreRuntime::class.java.getDeclaredField("generation").apply { isAccessible = true }.setLong(runtime, 1L)
+        FoxCoreRuntime::class.java.getDeclaredField("state").apply { isAccessible = true }.set(runtime, RuntimeState.RUNNING)
         activeField.set(
             runtime,
             ActiveFoxCoreSession(

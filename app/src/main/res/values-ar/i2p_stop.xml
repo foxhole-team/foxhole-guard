@@ -1,0 +1,6 @@
+<resources>
+    <string name="i2p_reconnect_question">يتطلب تشغيل I2P إعادة توصيل النفق الحالي. هل تريد إعادة الاتصال باستخدام إعدادات VPN وTor نفسها؟</string>
+    <string name="i2p_reconnect_title">إعادة توصيل النفق لتشغيل I2P؟</string>
+    <string name="i2p_stop_tunnel_question">لا يمكن إيقاف I2P بشكل منفصل في النفق الحالي. أوقف النفق لإيقاف I2P.</string>
+    <string name="i2p_stop_tunnel_title">هل تريد إيقاف النفق وI2P؟</string>
+</resources>

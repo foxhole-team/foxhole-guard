@@ -276,7 +276,7 @@ val releaseSigningStoreFile =
                 }
             candidates.firstOrNull(File::isFile)
         }
-val baseAppVersionCode = 181
+val baseAppVersionCode = 182
 val localBuildNumber = providers.gradleProperty("foxhole.localBuildNumber").orNull?.let { raw ->
     requireNotNull(raw.toIntOrNull()?.takeIf { it in (baseAppVersionCode + 1)..2_100_000_000 }) {
         "foxhole.localBuildNumber must exceed $baseAppVersionCode and be at most 2100000000"
@@ -1605,6 +1605,8 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
         jniLibs.useLegacyPackaging = true
+        // The JNA AAR also ships binaries for ABIs removed from the Android NDK.
+        jniLibs.excludes += setOf("**/armeabi/libjnidispatch.so", "**/mips/libjnidispatch.so", "**/mips64/libjnidispatch.so")
         jniLibs.pickFirsts += setOf("**/libandroidx.graphics.path.so", "**/libsodium.so")
         jniLibs.keepDebugSymbols +=
             listOf(

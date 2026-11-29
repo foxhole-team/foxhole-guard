@@ -35,7 +35,7 @@
     <string name="sentinel_assessment_copy">复制值</string>
     <string name="sentinel_assessment_limitations">限制</string>
     <string name="sentinel_assessment_coverage">已检查范围</string>
-    <string name="sentinel_report_title">Sentinel 检查报告</string>
+    <string name="sentinel_report_title">FoxHole Sentinel 检查报告</string>
     <string name="sentinel_report_open">查看此报告</string>
     <string name="sentinel_report_history">检查历史</string>
     <string name="sentinel_report_empty">没有保存的检查报告</string>

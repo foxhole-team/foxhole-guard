@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guard_map_active_connections">الاتصالات النشطة</string>
+    <string name="guard_expert_disconnected">غير متصل</string>
+    <string name="guard_expert_connected_to">متصل بـ %1$s</string>
+    <string name="guard_activity_dock_shortcut">إظهار الاختصار في شريط التنقل</string>
+    <string name="guard_map_connection_countries">بلدان الاتصالات</string>
+</resources>

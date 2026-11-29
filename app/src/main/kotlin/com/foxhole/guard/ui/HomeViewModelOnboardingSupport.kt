@@ -151,8 +151,10 @@ internal fun HomeViewModel.onOnboardingSkipped(licenseAccepted: Boolean) {
 }
 
 private fun HomeViewModel.requireOnboardingLicense(licenseAccepted: Boolean): Boolean {
-    if (!licenseAccepted) viewModelScope.launch {
-        emitError(getApplication<Application>().getString(R.string.cli_wizard_license_required))
+    if (!licenseAccepted) {
+        viewModelScope.launch {
+            emitError(getApplication<Application>().getString(R.string.cli_wizard_license_required))
+        }
     }
     return licenseAccepted
 }

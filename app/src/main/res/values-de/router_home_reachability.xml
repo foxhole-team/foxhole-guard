@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guard_router_router_personal_vpn_at_home">Das persönliche VPN dieses Routers kann nicht aus seinem Heim-WLAN gestartet werden.</string>
+    <string name="guard_router_router_personal_vpn_at_home">Wählen Sie ein anderes VPN-Profil oder trennen Sie das Heim-WLAN, um Ihr Heim-VPN zu nutzen.</string>
 </resources>

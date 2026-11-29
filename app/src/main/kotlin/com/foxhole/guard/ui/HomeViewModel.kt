@@ -92,6 +92,7 @@ class HomeViewModel(
         }
     internal val trafficChartFrame: StateFlow<TrafficChartFrame> get() = trafficChartRecorder.frame
     internal val installedAppsMutable = MutableStateFlow<List<InstalledAppOption>>(emptyList())
+    internal val defaultNetworkIdentityChangedAt = MutableStateFlow(0L)
     internal val profilesLoadedMutable = MutableStateFlow(false)
     internal val installedAppsLoadingMutable = MutableStateFlow(false)
     internal val installedAppsLoadedMutable = MutableStateFlow(false)
@@ -284,6 +285,10 @@ class HomeViewModel(
     val profileImportConfirmation: StateFlow<ProfileImportConfirmationState?> = profileImportConfirmationMutable
 
     internal val autoConnectUiStateMutable = connectionFlow.autoConnectUiStateMutable
+
+    internal val pendingRuleFirewall = kotlinx.coroutines.flow.MutableStateFlow<com.foxhole.core.model.AppTunnelLane?>(
+        null
+    )
 
     internal val pendingRoutingScenarioConfirmationMutable =
         connectionFlow.pendingRoutingScenarioConfirmationMutable
@@ -626,7 +631,9 @@ class HomeViewModel(
                         contentId = content.contentId,
                         revision = maxOf(content.revision, acknowledged.updateNoticeAcknowledgedRevision),
                     )
-                    check(!shouldShowUpdateNotice(container.settingsRepository.settings.value.ui, content)) { "notice_ack_unconfirmed" }
+                    check(
+                        !shouldShowUpdateNotice(container.settingsRepository.settings.value.ui, content)
+                    ) { "notice_ack_unconfirmed" }
                 }
             ) {
                 is UpdateNoticeAckResult.Failed -> snackbars.tryEmit(errorBanner(R.string.cli_release_notes_ack_failed))

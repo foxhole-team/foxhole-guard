@@ -1,71 +1,118 @@
 package com.foxhole.guard.ui
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.math.BigInteger
 import java.net.IDN
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URL
-import java.math.BigInteger
 import java.util.Locale
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 internal fun normalizeSiteAddressMask(value: String): String? = runCatching {
     if (value.length > 2_048) return null
-    var mask = value.trim().takeIf { it.isNotEmpty() && it.length <= 2_048 } ?: return null
-    val explicitRange = mask.startsWith("range:", ignoreCase = true)
-    if (explicitRange) mask = mask.substring(6)
-    if ('-' in mask) {
-        val ends = mask.split('-').map(String::trim)
-        if (ends.size == 2) {
-            val first = siteIpLiteral(ends[0])
-            val last = siteIpLiteral(ends[1])
-            if (first != null || last != null) {
-                if (first == null || last == null || first.size != last.size || BigInteger(1, first) > BigInteger(1, last)) return null
-                return "range:${siteIpText(first)}-${siteIpText(last)}"
-            }
-        }
+    val raw = value.trim().takeIf(String::isNotEmpty) ?: return null
+    val explicitRange = raw.startsWith("range:", ignoreCase = true)
+    val mask = if (explicitRange) raw.substring(6) else raw
+    val endpoints = rangeEndpoints(mask)
+    when {
+        endpoints != null -> normalizeSiteRange(endpoints.first, endpoints.second)
+        explicitRange || mask.any { it.isWhitespace() || it.isISOControl() } -> null
+        mask.startsWith("cidr:", ignoreCase = true) -> siteCidrMask(mask.substring(5))
+        '/' in mask && siteIpLiteral(mask.substringBefore('/')) != null -> siteCidrMask(mask)
+        else -> normalizeSiteHostMask(mask)
     }
-    if (explicitRange) return null
-    if (mask.any { it.isWhitespace() || it.isISOControl() }) return null
-    if (mask.startsWith("cidr:", ignoreCase = true)) return normalizeSiteCidr(mask.substring(5))?.let { "cidr:$it" }
-    if ('/' in mask && siteIpLiteral(mask.substringBefore('/')) != null)
-        return normalizeSiteCidr(mask)?.let { "cidr:$it" }
+}.getOrNull()
 
-    val prefix = mask.substringBefore(':').lowercase(Locale.ROOT)
-    val explicitSuffix = prefix in setOf("domain", "suffix", "zone") && ':' in mask
-    val exact = prefix == "full" && ':' in mask
-    if (explicitSuffix || exact) mask = mask.substringAfter(':')
-    else if (mask.contains("://") || mask.startsWith("//") || mask.any { it in "/?#" } ||
-        (':' in mask && siteIpLiteral(mask) == null)) {
-        val url = URL(if (mask.startsWith("//")) "https:$mask" else if (mask.contains("://")) mask else "https://$mask")
-        url.toURI()
-        if (url.protocol !in setOf("http", "https") || url.userInfo != null ||
-            (url.port != -1 && url.port !in 1..65_535) || url.authority.endsWith(':') || url.host.isEmpty()) return null
-        mask = url.host.removeSurrounding("[", "]")
+private fun rangeEndpoints(mask: String): Pair<ByteArray?, ByteArray?>? {
+    if ('-' !in mask) return null
+    val ends = mask.split('-')
+    if (ends.size != 2) return null
+    val first = siteIpLiteral(ends[0].trim())
+    val last = siteIpLiteral(ends[1].trim())
+    return if (first != null || last != null) first to last else null
+}
+
+private fun siteCidrMask(value: String): String? = normalizeSiteCidr(value)?.let { "cidr:$it" }
+
+private enum class DomainMatch { AUTO, SUFFIX, EXACT }
+
+private fun normalizeSiteHostMask(input: String): String? {
+    val mode = when (input.substringBefore(':', "").lowercase(Locale.ROOT)) {
+        "domain", "suffix", "zone" -> DomainMatch.SUFFIX
+        "full" -> DomainMatch.EXACT
+        else -> DomainMatch.AUTO
     }
-    if (explicitSuffix || exact) {
-        if (siteIpLiteral(mask) != null || mask.any { it in "/:@?#" }) return null
+    val mask = when {
+        mode != DomainMatch.AUTO -> input.substringAfter(':')
+        input.any { it in "/?#" } || ':' in input && siteIpLiteral(input) == null -> siteUrlHost(input) ?: return null
+        else -> input
     }
-    if (':' in mask) return normalizeSiteCidr("$mask/128")?.let { "cidr:$it" }
-    if (mask.all { it in '0'..'9' || it == '.' }) return if (siteIpv4(mask)) "cidr:$mask/32" else null
-    val suffix = explicitSuffix || mask.startsWith("*.") || mask.startsWith("+.") || mask.startsWith('.')
-    if (exact && suffix) return null
+    if (mode != DomainMatch.AUTO && invalidExplicitDomain(mask)) return null
+    return canonicalSiteHost(mask, mode)
+}
+
+private fun canonicalSiteHost(mask: String, mode: DomainMatch): String? = when {
+    ':' in mask -> siteCidrMask("$mask/128")
+    mask.all { it in '0'..'9' || it == '.' } -> if (siteIpv4(mask)) "cidr:$mask/32" else null
+    else -> normalizeDomainMask(mask, mode)
+}
+
+private fun invalidExplicitDomain(mask: String) = siteIpLiteral(mask) != null || mask.any { it in "/:@?#" }
+
+private fun normalizeDomainMask(mask: String, mode: DomainMatch): String? {
+    val suffix = mode == DomainMatch.SUFFIX || mask.startsWith("*.") || mask.startsWith("+.") || mask.startsWith('.')
+    if (mode == DomainMatch.EXACT && suffix) return null
     val domain = mask.removePrefix("*.").removePrefix("+.").removePrefix(".").removeSuffix(".")
     if (domain.any { it.isWhitespace() || it in "/:@,*" }) return null
     IDN.toASCII(domain, IDN.USE_STD3_ASCII_RULES)
     val ascii = ("https://$domain").toHttpUrlOrNull()?.host ?: return null
     val labels = ascii.split('.')
-    if (ascii.length !in 1..253 || labels.last().all(Char::isDigit) || (exact && labels.size < 2) || labels.any { label ->
-        label.length !in 1..63 || !label.first().isLetterOrDigit() || !label.last().isLetterOrDigit() ||
-            label.any { !(it in 'a'..'z' || it in '0'..'9' || it == '-') }
-    }) return null
-    if (suffix || labels.size == 1) "*.$ascii" else ascii
-}.getOrNull()
+    return when {
+        !validDomainLabels(ascii, labels, mode) -> null
+        suffix || labels.size == 1 -> "*.$ascii"
+        else -> ascii
+    }
+}
+
+private fun validDomainLabels(ascii: String, labels: List<String>, mode: DomainMatch): Boolean {
+    if (ascii.length !in 1..253 || labels.last().all(Char::isDigit)) return false
+    return (mode != DomainMatch.EXACT || labels.size >= 2) && labels.all(::validSiteLabel)
+}
+
+private fun normalizeSiteRange(first: ByteArray?, last: ByteArray?): String? {
+    if (first == null || last == null || first.size != last.size) return null
+    if (BigInteger(1, first) > BigInteger(1, last)) return null
+    return "range:${siteIpText(first)}-${siteIpText(last)}"
+}
+
+private fun siteUrlHost(mask: String): String? {
+    val address = when {
+        mask.startsWith("//") -> "https:$mask"
+        mask.contains("://") -> mask
+        else -> "https://$mask"
+    }
+    val url = URL(address)
+    url.toURI()
+    if (url.protocol !in setOf("http", "https") || url.userInfo != null) return null
+    if (url.port != -1 && url.port !in 1..65_535) return null
+    if (url.authority.endsWith(':') || url.host.isEmpty()) return null
+    return url.host.removeSurrounding("[", "]")
+}
+
+private fun validSiteLabel(label: String): Boolean {
+    if (label.length !in 1..63 || !label.first().isLetterOrDigit() || !label.last().isLetterOrDigit()) return false
+    return label.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }
+}
 
 private fun normalizeSiteCidr(raw: String): String? {
     val parts = raw.split('/')
     if (parts.size != 2) return null
     val prefix = parts[1].toIntOrNull() ?: return null
     val bytes = siteIpLiteral(parts[0]) ?: return null
+    return canonicalCidr(bytes, prefix)
+}
+
+private fun canonicalCidr(bytes: ByteArray, prefix: Int): String? {
     val bits = bytes.size * 8
     if (prefix !in 0..bits) return null
     val network = BigInteger(1, bytes).shiftRight(bits - prefix).shiftLeft(bits - prefix)
@@ -112,6 +159,8 @@ internal fun siteAddressRangeCidrs(mask: String): List<String> {
 }
 
 private fun siteIpv4(value: String): Boolean = value.split('.').let { parts ->
-    parts.size == 4 && parts.all { part -> part.isNotEmpty() && part.all { it in '0'..'9' } &&
-        (part.length == 1 || !part.startsWith('0')) && part.toIntOrNull() in 0..255 }
+    parts.size == 4 && parts.all { part ->
+        part.isNotEmpty() && part.all { it in '0'..'9' } &&
+            (part.length == 1 || !part.startsWith('0')) && part.toIntOrNull() in 0..255
+    }
 }

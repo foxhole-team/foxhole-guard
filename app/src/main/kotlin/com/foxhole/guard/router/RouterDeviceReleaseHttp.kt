@@ -22,11 +22,18 @@ import kotlin.coroutines.resumeWithException
 internal fun routerPublicReleaseClient(): OkHttpClient = OkHttpClient.Builder()
     .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).proxy(Proxy.NO_PROXY)
     .connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).callTimeout(45, TimeUnit.SECONDS)
-    .dns(Dns { host ->
-        Dns.SYSTEM.lookup(host).also { addresses ->
-            if (addresses.isEmpty() || addresses.any { it.isPrivateOrLocalAddress() }) throw UnknownHostException("router_release_destination")
+    .dns(
+        Dns { host ->
+            Dns.SYSTEM.lookup(host).also { addresses ->
+                if (addresses.isEmpty() || addresses.any {
+                        it.isPrivateOrLocalAddress()
+                    }
+                ) {
+                    throw UnknownHostException("router_release_destination")
+                }
+            }
         }
-    }).build()
+    ).build()
 
 internal class RouterReleaseUnavailable(val statusCode: Int) : IOException("router_release_unavailable")
 
@@ -48,22 +55,38 @@ internal class RouterDeviceReleaseHttp(private val calls: Call.Factory = routerP
         if (reply.count != expectedBytes || target.length() != expectedBytes) throw IOException("router_release_size")
     }
 
-    private suspend fun fetch(original: HttpUrl, maximum: Int, target: File?, progress: (Long, Long?) -> Unit,
-        allowUpstreamInstallPackage: Boolean = false): Reply {
+    private suspend fun fetch(
+        original: HttpUrl,
+        maximum: Int,
+        target: File?,
+        progress: (Long, Long?) -> Unit,
+        allowUpstreamInstallPackage: Boolean = false
+    ): Reply {
         require(maximum in 1..536870912 && (target != null || maximum <= 4194304))
         requireSource(original, allowUpstreamInstallPackage)
         var destination = original
         repeat(4) {
             val reply = request(destination, maximum, target, progress)
             if (reply.code == 200) return reply
-            if (original.host in setOf("api.github.com", "downloads.openwrt.org") || reply.code !in setOf(301, 302, 303, 307, 308)) throw RouterReleaseUnavailable(reply.code)
-            val next = destination.resolve(reply.location ?: throw IOException("router_release_redirect"))
-                ?: throw IOException("router_release_redirect")
-            require(next.isHttps && next.port == 443 && next.username.isEmpty() && next.password.isEmpty() && next.fragment == null)
-            require(next == original || next.host in setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com"))
-            destination = next
+            destination = redirectDestination(original, destination, reply)
         }
         throw IOException("router_release_redirect_limit")
+    }
+
+    private fun redirectDestination(original: HttpUrl, destination: HttpUrl, reply: Reply): HttpUrl {
+        if (original.host in setOf("api.github.com", "downloads.openwrt.org") || reply.code !in setOf(301, 302, 303, 307, 308)) {
+            throw RouterReleaseUnavailable(
+                reply.code
+            )
+        }
+        val next = reply.location?.let(destination::resolve) ?: throw IOException("router_release_redirect")
+        require(
+            next.isHttps && next.port == 443 && next.username.isEmpty() && next.password.isEmpty() && next.fragment == null
+        )
+        require(
+            next == original || next.host in setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com")
+        )
+        return next
     }
 
     private fun requireSource(url: HttpUrl, allowUpstreamInstallPackage: Boolean) {
@@ -71,27 +94,54 @@ internal class RouterDeviceReleaseHttp(private val calls: Call.Factory = routerP
             requireRouterUpstreamInstallPackage(url)
             return
         }
-        require(url.isHttps && url.port == 443 && url.username.isEmpty() && url.password.isEmpty() && url.fragment == null)
-        require(if (url.host == "api.github.com") url.toString() in setOf(ROUTER_DEVICE_RELEASE_METADATA, ROUTER_CORE_RELEASE_METADATA) else
-            url.host == "github.com" && url.query == null && url.encodedPath.matches(Regex(
-                "/foxhole-team/(foxhole-openwrt-client|foxhole-core)/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/[A-Za-z0-9][A-Za-z0-9._-]{0,254}")))
+        require(
+            url.isHttps && url.port == 443 && url.username.isEmpty() && url.password.isEmpty() && url.fragment == null
+        )
+        require(
+            if (url.host == "api.github.com") {
+                url.toString() in setOf(ROUTER_DEVICE_RELEASE_METADATA, ROUTER_CORE_RELEASE_METADATA) ||
+                    url.query == null && RouterPackageReleaseNotes.apiPath.matches(url.encodedPath)
+            } else {
+                url.host == "github.com" && url.query == null && url.encodedPath.matches(
+                    Regex(
+                        "/foxhole-team/(foxhole-openwrt-client|foxhole-core)/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/[A-Za-z0-9][A-Za-z0-9._-]{0,254}"
+                    )
+                )
+            }
+        )
     }
 
     private suspend fun request(url: HttpUrl, maximum: Int, target: File?, progress: (Long, Long?) -> Unit): Reply =
         suspendCancellableCoroutine { continuation ->
-            val call = calls.newCall(Request.Builder().url(url).header("Accept", if (url.host == "api.github.com")
-                "application/vnd.github+json" else "application/octet-stream").header("Cache-Control", "no-cache").get().build())
+            val call = calls.newCall(
+                Request.Builder().url(url).header(
+                    "Accept",
+                    if (url.host == "api.github.com") {
+                        "application/vnd.github+json"
+                    } else {
+                        "application/octet-stream"
+                    }
+                ).header("Cache-Control", "no-cache").get().build()
+            )
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(IOException("router_release_unavailable"))
+                    if (continuation.isActive) {
+                        continuation.resumeWithException(
+                            IOException("router_release_unavailable")
+                        )
+                    }
                 }
                 override fun onResponse(call: Call, response: Response) {
-                    if (!continuation.isActive) { response.close(); return }
+                    if (!continuation.isActive) {
+                        response.close()
+                        return
+                    }
                     try {
                         val reply = response.use { value ->
-                            if (value.code != 200) Reply(value.code, value.header("Location"), byteArrayOf(), 0)
-                            else {
+                            if (value.code != 200) {
+                                Reply(value.code, value.header("Location"), byteArrayOf(), 0)
+                            } else {
                                 val length = value.body.contentLength()
                                 require(length <= maximum)
                                 val memory = if (target == null) ByteArrayOutputStream() else null
@@ -102,7 +152,11 @@ internal class RouterDeviceReleaseHttp(private val calls: Call.Factory = routerP
                                         val buffer = ByteArray(8192)
                                         try {
                                             while (true) {
-                                                if (!continuation.isActive) throw IOException("router_release_cancelled")
+                                                if (!continuation.isActive) {
+                                                    throw IOException(
+                                                        "router_release_cancelled"
+                                                    )
+                                                }
                                                 val read = source.read(buffer)
                                                 if (read < 0) break
                                                 require(read > 0 && count + read <= maximum)
@@ -119,7 +173,11 @@ internal class RouterDeviceReleaseHttp(private val calls: Call.Factory = routerP
                         }
                         if (continuation.isActive) continuation.resume(reply)
                     } catch (_: Exception) {
-                        if (continuation.isActive) continuation.resumeWithException(IOException("router_release_invalid"))
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(
+                                IOException("router_release_invalid")
+                            )
+                        }
                     }
                 }
             })

@@ -116,6 +116,23 @@ class CliHomeButtonLayoutTest {
     }
 
     @Test
+    fun `both primary controls delegate tap feedback to the standard button`() {
+        fun source(file: String) = listOf(File("src"), File("app/src"), File("../app/src"))
+            .map { File(it, "main/kotlin/com/foxhole/guard/ui/cli/home/$file.kt") }.first(File::isFile).readText()
+        val user = source(
+            "CliUserHomeContent"
+        ).substringAfter("private fun CliUserPrimaryAction(").substringBefore("@Composable")
+        val expert = source(
+            "CliHomeButtons"
+        ).substringAfter("CliHomeButton.MAIN ->").substringBefore("CliHomeButton.MODE ->")
+        for (button in listOf(user, expert)) {
+            assertTrue(button.contains("CliButton("))
+            assertFalse(button.contains("hapticOnClick = false"))
+            assertFalse(button.contains("performHapticFeedback"))
+        }
+    }
+
+    @Test
     fun `home buttons add no extra gap before the dock clearance`() {
         val source = listOf(
             File("src/main/kotlin/com/foxhole/guard/ui/cli/home/CliHomeScreen.kt"),

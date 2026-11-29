@@ -251,6 +251,7 @@ class BootstrapDnsProfileTest {
         }
         return JsonObject(base + mapOf("outbounds" to JsonArray(nodes), "bootstrap_dns" to value))
     }
+
     @Test fun quicBootstrapTransportsKeepVerifiedIdentityAndExplicitIp() {
         for (raw in listOf(
             """{"type":"doq","host":"resolver.example","port":853,"server_ip":"203.0.113.53"}""",
@@ -260,7 +261,11 @@ class BootstrapDnsProfileTest {
             val value = JsonObject(policy + ("upstreams" to JsonArray(listOf(upstream))))
             val parsed = parser.parseUserInput(withPolicy(value).toString())
             val normalized = Json.parseToJsonElement(requireNotNull(parsed.normalizedConfigJson)).jsonObject
-            val retained = (normalized.getValue("bootstrap_dns").jsonObject.getValue("upstreams") as JsonArray).single().jsonObject
+            val retained = (
+                normalized.getValue(
+                    "bootstrap_dns"
+                ).jsonObject.getValue("upstreams") as JsonArray
+                ).single().jsonObject
             assertEquals(upstream.getValue("type"), retained.getValue("type"))
             assertEquals(upstream.getValue("server_ip"), retained.getValue("server_ip"))
             assertEquals(JsonPrimitive(false), retained.getValue("insecure"))
@@ -280,5 +285,4 @@ class BootstrapDnsProfileTest {
             assertThrows(RuntimeException::class.java) { parser.parseUserInput(withPolicy(value).toString()) }
         }
     }
-
 }

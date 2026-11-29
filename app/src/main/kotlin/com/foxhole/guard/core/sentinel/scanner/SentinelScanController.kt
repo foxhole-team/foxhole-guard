@@ -45,11 +45,15 @@ internal class SentinelScanController(
             revision++
             cache.clear()
             val lastReport = mutableState.value.lastReport?.let { report ->
-                if (report.status == ScanReportStatus.RUNNING) report.copy(
-                    status = ScanReportStatus.CANCELLED,
-                    finishedAtMs = maxOf(report.startedAtMs, now()),
-                    issues = report.issues + "POLICY_CHANGED",
-                ) else report
+                if (report.status == ScanReportStatus.RUNNING) {
+                    report.copy(
+                        status = ScanReportStatus.CANCELLED,
+                        finishedAtMs = maxOf(report.startedAtMs, now()),
+                        issues = report.issues + "POLICY_CHANGED",
+                    )
+                } else {
+                    report
+                }
             }
             mutableState.value = SentinelScanControlState(
                 stage = if (policy.masterEnabled) SentinelScanStage.IDLE else SentinelScanStage.DISABLED,
@@ -69,11 +73,15 @@ internal class SentinelScanController(
                 stage = SentinelScanStage.CANCELLED,
                 lastSummary = null,
                 lastReport = mutableState.value.lastReport?.let { report ->
-                    if (report.status == ScanReportStatus.RUNNING) report.copy(
-                        status = ScanReportStatus.CANCELLED,
-                        finishedAtMs = maxOf(report.startedAtMs, now()),
-                        issues = report.issues + "CANCELLED",
-                    ) else report
+                    if (report.status == ScanReportStatus.RUNNING) {
+                        report.copy(
+                            status = ScanReportStatus.CANCELLED,
+                            finishedAtMs = maxOf(report.startedAtMs, now()),
+                            issues = report.issues + "CANCELLED",
+                        )
+                    } else {
+                        report
+                    }
                 },
             )
             active.also { active = null }
@@ -89,11 +97,15 @@ internal class SentinelScanController(
                 stage = SentinelScanStage.CANCELLED,
                 lastSummary = null,
                 lastReport = mutableState.value.lastReport?.let { report ->
-                    if (report.status == ScanReportStatus.RUNNING) report.copy(
-                        status = ScanReportStatus.CANCELLED,
-                        finishedAtMs = maxOf(report.startedAtMs, now()),
-                        issues = report.issues + "CANCELLED",
-                    ) else report
+                    if (report.status == ScanReportStatus.RUNNING) {
+                        report.copy(
+                            status = ScanReportStatus.CANCELLED,
+                            finishedAtMs = maxOf(report.startedAtMs, now()),
+                            issues = report.issues + "CANCELLED",
+                        )
+                    } else {
+                        report
+                    }
                 },
             )
             active.also { active = null }
@@ -112,8 +124,12 @@ internal class SentinelScanController(
         } finally { synchronized(ownerLock) { clearingReports = false } }
     }
 
-    override suspend fun requestPackage(packageName: String) = runRequest({ listOf(packageName) }, automatic = false, requestedPackage = packageName)
-    suspend fun requestAutomaticPackage(packageName: String) = runRequest({ listOf(packageName) }, automatic = true, requestedPackage = packageName)
+    override suspend fun requestPackage(packageName: String) = runRequest({
+        listOf(packageName)
+    }, automatic = false, requestedPackage = packageName)
+    suspend fun requestAutomaticPackage(
+        packageName: String
+    ) = runRequest({ listOf(packageName) }, automatic = true, requestedPackage = packageName)
     suspend fun requestAutomaticBaseline() = runRequest(
         { visiblePackages().distinct().take(MAX_BASELINE_PACKAGES) },
         automatic = true,
@@ -159,10 +175,22 @@ internal class SentinelScanController(
                     throw cancelled
                 }
             } catch (_: Exception) {
-                val report = unavailableReport(requestedPackage, "PACKAGE_ENUMERATION_UNAVAILABLE", captured.first.ruleEpoch,
-                    if (automatic) "AUTOMATIC" else if (requestedPackage == null) "BASELINE" else "PACKAGE")
+                val report =
+                    unavailableReport(
+                        requestedPackage,
+                        "PACKAGE_ENUMERATION_UNAVAILABLE",
+                        captured.first.ruleEpoch,
+                        if (automatic) "AUTOMATIC" else if (requestedPackage == null) "BASELINE" else "PACKAGE"
+                    )
                 val saved = saveReport(report)
-                publish(captured.second, SentinelScanControlState(stage = SentinelScanStage.UNAVAILABLE, lastReport = report, reportDeferred = !saved))
+                publish(
+                    captured.second,
+                    SentinelScanControlState(
+                        stage = SentinelScanStage.UNAVAILABLE,
+                        lastReport = report,
+                        reportDeferred = !saved
+                    )
+                )
             } finally {
                 scanJob.complete()
                 synchronized(ownerLock) { if (active === scanJob) active = null }
@@ -177,9 +205,17 @@ internal class SentinelScanController(
         }
         operationMutex.withLock {
             if (synchronized(ownerLock) { clearingReports || revision != epoch }) return@withLock
-            val report = unavailableReport(packageName, reason, null, if (packageName == null) "BASELINE" else "PACKAGE")
+            val report =
+                unavailableReport(packageName, reason, null, if (packageName == null) "BASELINE" else "PACKAGE")
             val saved = saveReport(report)
-            publish(epoch, SentinelScanControlState(stage = SentinelScanStage.UNAVAILABLE, lastReport = report, reportDeferred = !saved))
+            publish(
+                epoch,
+                SentinelScanControlState(
+                    stage = SentinelScanStage.UNAVAILABLE,
+                    lastReport = report,
+                    reportDeferred = !saved
+                )
+            )
         }
     }
 
@@ -194,10 +230,22 @@ internal class SentinelScanController(
 
     private suspend fun inspectPackages(packages: List<String>, policy: SentinelScanWorkPolicy, epoch: Long, automatic: Boolean) {
         if (packages.isEmpty()) {
-            val report = unavailableReport(null, "NO_PACKAGES_VISIBLE", policy.ruleEpoch, if (automatic) "AUTOMATIC" else "BASELINE")
+            val report = unavailableReport(
+                null,
+                "NO_PACKAGES_VISIBLE",
+                policy.ruleEpoch,
+                if (automatic) "AUTOMATIC" else "BASELINE"
+            )
                 .copy(requestedPackages = 0)
             val saved = saveReport(report)
-            publish(epoch, SentinelScanControlState(stage = SentinelScanStage.UNAVAILABLE, lastReport = report, reportDeferred = !saved))
+            publish(
+                epoch,
+                SentinelScanControlState(
+                    stage = SentinelScanStage.UNAVAILABLE,
+                    lastReport = report,
+                    reportDeferred = !saved
+                )
+            )
             return
         }
         var completed = 0
@@ -212,7 +260,16 @@ internal class SentinelScanController(
             }
             publish(epoch, SentinelScanControlState(SentinelScanStage.RUNNING, packageName, completed, packages.size))
             try {
-                inspectPackage(packageName, policy, epoch, completed, packages.size, allowed, automatic, requestSessionId)
+                inspectPackage(
+                    packageName,
+                    policy,
+                    epoch,
+                    completed,
+                    packages.size,
+                    allowed,
+                    automatic,
+                    requestSessionId
+                )
                 if (mutableState.value.stage != SentinelScanStage.COMPLETE) incomplete = true
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -238,20 +295,35 @@ internal class SentinelScanController(
             }
             completed++
         }
+        finishPackageBatch(epoch, incomplete, packages.size)
+    }
+
+    private suspend fun finishPackageBatch(epoch: Long, incomplete: Boolean, packageCount: Int) {
         if (current(epoch)) {
             val previous = mutableState.value
             val report = previous.lastReport?.let { if (it.cached) it else it.copy(requestComplete = !incomplete) }
             val saved = report?.let { if (it.cached) !previous.reportDeferred else saveReport(it) } ?: true
-            if (report != null && !report.cached) synchronized(ownerLock) {
-                if (revision == epoch) cache.entries.forEach { entry ->
-                    if (entry.value.report.id == report.id) entry.setValue(entry.value.copy(report = report, reportDeferred = !saved))
+            if (report != null && !report.cached) {
+                synchronized(ownerLock) {
+                    if (revision == epoch) {
+                        cache.entries.forEach { entry ->
+                            if (entry.value.report.id == report.id) {
+                                entry.setValue(
+                                    entry.value.copy(report = report, reportDeferred = !saved)
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            publish(epoch, previous.copy(
-                stage = if (incomplete && packages.size > 1) SentinelScanStage.PARTIAL else previous.stage,
-                lastReport = report,
-                reportDeferred = !saved,
-            ))
+            publish(
+                epoch,
+                previous.copy(
+                    stage = if (incomplete && packageCount > 1) SentinelScanStage.PARTIAL else previous.stage,
+                    lastReport = report,
+                    reportDeferred = !saved,
+                )
+            )
         }
     }
 
@@ -263,6 +335,25 @@ internal class SentinelScanController(
         return (!policy.chargingOnly || power.charging) && (!policy.batteryNotLow || power.batteryNotLow)
     }
 
+    private suspend fun persistScanJournal(
+        cached: CachedScan?,
+        result: SentinelScanSummary,
+        reportId: String,
+        epoch: Long,
+        allowed: () -> Boolean,
+    ): ScannerJournalOutcome =
+        if (cached == null || cached.journalDeferred) {
+            try {
+                persist(result.copy(reportId = reportId)) { current(epoch) && allowed() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ScannerJournalOutcome.DEFERRED
+            }
+        } else {
+            ScannerJournalOutcome.COMMITTED
+        }
+
     private suspend fun inspectPackage(
         packageName: String,
         policy: SentinelScanWorkPolicy,
@@ -273,6 +364,60 @@ internal class SentinelScanController(
         automatic: Boolean,
         requestSessionId: String,
     ) {
+        val record = PackageScanRecord(packageName, epoch, completed, requested, policy, automatic, requestSessionId)
+        try {
+            require(packageName.matches(Regex("[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)+")))
+            val source = capture(packageName)
+            val key = ScanCacheKey(source, policy)
+            val cached = synchronized(ownerLock) { cache[key] }
+            record.started(source, cached)
+            val result = cached?.summary ?: scan(source, policy) { current(epoch) && allowed() }
+            currentCoroutineContext().ensureActive()
+            record.result(result, cached)
+            requireScanEnvironment(allowed)
+            if (!current(epoch) || !sourceCurrent(source) || result.source != source) {
+                record.markStale("INSTALLATION_CHANGED")
+                return
+            }
+            val journal = persistScanJournal(cached, result, record.report.id, epoch, allowed)
+            if (journal == ScannerJournalOutcome.REJECTED) {
+                requireScanEnvironment(allowed)
+                record.markStale("JOURNAL_OWNER_CHANGED")
+                return
+            }
+            record.journalResult(journal, cached)
+            currentCoroutineContext().ensureActive()
+            if (!current(epoch) || !sourceCurrent(source)) {
+                record.markStale("INSTALLATION_CHANGED")
+                return
+            }
+            cacheCompleteScan(key, result, journal, epoch, record.report.copy(cached = false), record.reportSaved)
+            publish(
+                epoch,
+                SentinelScanControlState(
+                    result.outcome, packageName, completed + 1, requested, result, cached != null,
+                    journal == ScannerJournalOutcome.DEFERRED, record.report, !record.reportSaved,
+                )
+            )
+        } catch (cancelled: CancellationException) {
+            record.cancelled()
+            throw cancelled
+        } catch (failure: ScannerConstraintsLost) {
+            record.failScan(failure, ScanReportStatus.PARTIAL, SentinelScanStage.WAITING, "CONSTRAINTS_CHANGED")
+        } catch (failure: Exception) {
+            record.failScan(failure, ScanReportStatus.UNAVAILABLE, SentinelScanStage.UNAVAILABLE, "SCAN_UNAVAILABLE")
+        }
+    }
+
+    private inner class PackageScanRecord(
+        private val packageName: String,
+        private val epoch: Long,
+        private val completed: Int,
+        private val requested: Int,
+        policy: SentinelScanWorkPolicy,
+        automatic: Boolean,
+        requestSessionId: String,
+    ) {
         var report = SentinelScanReport(
             id = UUID.randomUUID().toString(), processOwner = reportOwner, packageName = packageName,
             startedAtMs = now(), requestType = if (automatic) "AUTOMATIC" else if (requested > 1) "BASELINE" else "PACKAGE",
@@ -280,22 +425,68 @@ internal class SentinelScanController(
             completedPackages = completed, requestedPackages = requested,
             requestSessionId = requestSessionId,
         )
+            private set
         var reportSaved = false
-        try {
-            require(packageName.matches(Regex("[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)+")))
-            val source = capture(packageName)
-            val key = ScanCacheKey(source, policy)
-            val cached = synchronized(ownerLock) { cache[key] }
+            private set
+        suspend fun markStale(issue: String) {
+            report = report.copy(status = ScanReportStatus.STALE, issues = report.issues + issue)
+            reportSaved = saveReport(report)
+            publish(
+                epoch,
+                SentinelScanControlState(
+                    SentinelScanStage.STALE,
+                    packageName,
+                    completed + 1,
+                    requested,
+                    lastReport = report,
+                    reportDeferred = !reportSaved,
+                )
+            )
+        }
+        suspend fun failScan(
+            failure: Exception,
+            status: ScanReportStatus,
+            stage: SentinelScanStage,
+            issue: String,
+        ): Nothing {
+            val failed = report.copy(
+                status = status,
+                finishedAtMs = maxOf(report.startedAtMs, now()),
+                issues = report.issues + issue,
+            )
+            reportSaved = if (report.cached) reportSaved else saveReport(failed)
+            publish(
+                epoch,
+                SentinelScanControlState(
+                    stage,
+                    packageName,
+                    completed + 1,
+                    requested,
+                    lastReport = failed,
+                    reportDeferred = !reportSaved,
+                )
+            )
+            throw failure
+        }
+        suspend fun started(source: SentinelScanSource, cached: CachedScan?) {
             report = cached?.report?.copy(cached = true) ?: report.copy(
                 installationId = source.installationId, packageVersion = source.packageVersion,
             )
             reportSaved = if (cached == null) saveReport(report) else !cached.reportDeferred
-            publish(epoch, SentinelScanControlState(
-                SentinelScanStage.RUNNING, packageName, completed, requested,
-                lastReport = report, reportDeferred = !reportSaved,
-            ))
-            val result = cached?.summary ?: scan(source, policy) { current(epoch) && allowed() }
-            currentCoroutineContext().ensureActive()
+            publish(
+                epoch,
+                SentinelScanControlState(
+                    SentinelScanStage.RUNNING,
+                    packageName,
+                    completed,
+                    requested,
+                    lastReport = report,
+                    reportDeferred = !reportSaved,
+                )
+            )
+        }
+
+        fun result(result: SentinelScanSummary, cached: CachedScan?) {
             report = report.copy(
                 finishedAtMs = cached?.report?.finishedAtMs ?: maxOf(report.startedAtMs, now()),
                 status = result.outcome.reportStatus(), analyzerVersion = result.analyzerVersion,
@@ -304,66 +495,25 @@ internal class SentinelScanController(
                 completedPackages = cached?.report?.completedPackages ?: completed + 1,
                 requestedPackages = cached?.report?.requestedPackages ?: requested,
             )
-            if (!allowed()) throw ScannerConstraintsLost()
-            if (!current(epoch) || !sourceCurrent(source) || result.source != source) {
-                report = report.copy(status = ScanReportStatus.STALE, issues = report.issues + "INSTALLATION_CHANGED")
-                reportSaved = saveReport(report)
-                publish(epoch, SentinelScanControlState(SentinelScanStage.STALE, packageName, completed + 1, requested,
-                    lastReport = report, reportDeferred = !reportSaved))
-                return
-            }
-            val journal = if (cached == null || cached.journalDeferred) {
-                try {
-                    persist(result.copy(reportId = report.id)) { current(epoch) && allowed() }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    ScannerJournalOutcome.DEFERRED
-                }
-            } else ScannerJournalOutcome.COMMITTED
-            if (journal == ScannerJournalOutcome.REJECTED) {
-                if (!allowed()) throw ScannerConstraintsLost()
-                report = report.copy(status = ScanReportStatus.STALE, issues = report.issues + "JOURNAL_OWNER_CHANGED")
-                reportSaved = saveReport(report)
-                publish(epoch, SentinelScanControlState(SentinelScanStage.STALE, packageName, completed + 1, requested,
-                    lastReport = report, reportDeferred = !reportSaved))
-                return
-            }
+        }
+
+        suspend fun journalResult(journal: ScannerJournalOutcome, cached: CachedScan?) {
             report = report.copy(journalDeferred = journal == ScannerJournalOutcome.DEFERRED)
             // Reusing coverage does not create a new scan or change its original timestamp/session.
             reportSaved = if (cached == null || cached.journalDeferred || cached.reportDeferred) {
                 saveReport(report.copy(cached = false))
-            } else true
-            currentCoroutineContext().ensureActive()
-            if (!current(epoch) || !sourceCurrent(source)) {
-                report = report.copy(status = ScanReportStatus.STALE, issues = report.issues + "INSTALLATION_CHANGED")
-                reportSaved = saveReport(report)
-                publish(epoch, SentinelScanControlState(SentinelScanStage.STALE, packageName, completed + 1, requested,
-                    lastReport = report, reportDeferred = !reportSaved))
-                return
+            } else {
+                true
             }
-            cacheCompleteScan(key, result, journal, epoch, report.copy(cached = false), reportSaved)
-            publish(epoch, SentinelScanControlState(
-                result.outcome, packageName, completed + 1, requested, result, cached != null,
-                journal == ScannerJournalOutcome.DEFERRED, report, !reportSaved,
-            ))
-        } catch (cancelled: CancellationException) {
-            val cancelledReport = report.copy(status = ScanReportStatus.CANCELLED,
-                finishedAtMs = maxOf(report.startedAtMs, now()), issues = report.issues + "CANCELLED")
-            if (!report.cached) withContext(NonCancellable) { saveReport(cancelledReport) }
-            throw cancelled
-        } catch (failure: Exception) {
-            val failed = report.copy(
-                status = if (failure is ScannerConstraintsLost) ScanReportStatus.PARTIAL else ScanReportStatus.UNAVAILABLE,
+        }
+
+        suspend fun cancelled() {
+            val cancelledReport = report.copy(
+                status = ScanReportStatus.CANCELLED,
                 finishedAtMs = maxOf(report.startedAtMs, now()),
-                issues = report.issues + if (failure is ScannerConstraintsLost) "CONSTRAINTS_CHANGED" else "SCAN_UNAVAILABLE",
+                issues = report.issues + "CANCELLED"
             )
-            reportSaved = if (report.cached) reportSaved else saveReport(failed)
-            publish(epoch, SentinelScanControlState(
-                if (failure is ScannerConstraintsLost) SentinelScanStage.WAITING else SentinelScanStage.UNAVAILABLE,
-                packageName, completed + 1, requested, lastReport = failed, reportDeferred = !reportSaved,
-            ))
-            throw failure
+            if (!report.cached) withContext(NonCancellable) { saveReport(cancelledReport) }
         }
     }
 
@@ -397,12 +547,27 @@ internal class SentinelScanController(
         revision == epoch && policy.masterEnabled && policyCurrent(policy)
     }
     private fun publish(epoch: Long, value: SentinelScanControlState) = synchronized(ownerLock) {
-        if (revision == epoch) mutableState.value = if (value.lastReport == null) value.copy(
-            lastReport = mutableState.value.lastReport,
-            reportDeferred = mutableState.value.reportDeferred,
-        ) else value
+        if (revision == epoch) {
+            mutableState.value = if (value.lastReport == null) {
+                value.copy(
+                    lastReport = mutableState.value.lastReport,
+                    reportDeferred = mutableState.value.reportDeferred,
+                )
+            } else {
+                value
+            }
+        }
     }
-    private data class CachedScan(val summary: SentinelScanSummary, val journalDeferred: Boolean, val reportDeferred: Boolean, val report: SentinelScanReport)
+    private data class CachedScan(
+        val summary: SentinelScanSummary,
+        val journalDeferred: Boolean,
+        val reportDeferred: Boolean,
+        val report: SentinelScanReport
+    )
+    private fun requireScanEnvironment(allowed: () -> Boolean) {
+        if (!allowed()) throw ScannerConstraintsLost()
+    }
+
     private class ScannerConstraintsLost : Exception()
     private data class ScanCacheKey(val source: SentinelScanSource, val policy: SentinelScanWorkPolicy)
     private companion object {

@@ -11,18 +11,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.Settings
 import com.foxhole.guard.R
-import com.foxhole.guard.ui.cli.help.GuardHelpBlocks
-import com.foxhole.guard.ui.cli.help.guardHelpTopic
 import com.foxhole.guard.ui.DatasetActivationFeature
 import com.foxhole.guard.ui.DatasetActivationSource
 import com.foxhole.guard.ui.DatasetActivationState
-import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.FoxholeUpdatePhase
+import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.TorBridgePersistenceMarker
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.components.CliConfirmSheet
 import com.foxhole.guard.ui.cli.components.CliDivider
 import com.foxhole.guard.ui.cli.components.CliPanel
+import com.foxhole.guard.ui.cli.help.GuardHelpBlocks
+import com.foxhole.guard.ui.cli.help.guardHelpTopic
+import com.foxhole.guard.ui.confirmPendingRoutingScenario
+import com.foxhole.guard.ui.dismissPendingRoutingScenario
 import com.foxhole.guard.ui.onAnomalyEnabledChanged
 import com.foxhole.guard.ui.onI2pEnabledChanged
 import com.foxhole.guard.ui.onThreatIntelManualRefresh
@@ -92,8 +94,10 @@ internal fun CliModulesSection(
             settings = settings,
             onOpenSettings = onOpenAnomaly,
             onActivationRequested = {
-                sentinelActivation = DatasetActivationState(DatasetActivationFeature.FOXHOLE_SENTINEL,
-                    step = com.foxhole.guard.ui.DatasetActivationStep.DOWNLOADING)
+                sentinelActivation = DatasetActivationState(
+                    DatasetActivationFeature.FOXHOLE_SENTINEL,
+                    step = com.foxhole.guard.ui.DatasetActivationStep.DOWNLOADING
+                )
             },
         )
     }
@@ -185,6 +189,15 @@ private fun CliI2pModuleBlock(
     settings: Settings,
     onOpenSettings: () -> Unit,
 ) {
+    val pending by viewModel.pendingRoutingScenarioConfirmation.collectAsStateWithLifecycle()
+    val stop = pending as? com.foxhole.guard.ui.PendingRoutingScenarioChange.I2pRelay
+    if (stop?.ownerStop?.disableModule == true) {
+        com.foxhole.guard.ui.cli.components.CliRoutingChangeConfirmSheet(
+            stop,
+            viewModel::confirmPendingRoutingScenario,
+            viewModel::dismissPendingRoutingScenario
+        )
+    }
     CliModuleBlock(
         label = stringResource(R.string.cli_cfg_i2p_core),
         icon = R.drawable.lin_globe,
@@ -349,7 +362,8 @@ private fun CliSentinelDatasetActivationSheet(
                     requestEpoch, verifiedEpoch, downloadRequested,
                     viewModel.threatIntelUpdatePhase.value,
                     viewModel.threatIntelInstalledGeneratedAt(), baselineGeneratedAt,
-                )) {
+                )
+            ) {
                 viewModel.onAnomalyEnabledChanged(true)
             } else {
                 verifiedEpoch = -1L

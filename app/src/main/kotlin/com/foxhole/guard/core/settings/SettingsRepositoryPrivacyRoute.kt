@@ -83,6 +83,7 @@ internal fun updatePrivacyRouteBypassVpnTunnelIn(
     value: Boolean,
 ): Settings =
     current.copy(
+        ui = current.ui.copy(parallelTorWithVpn = value),
         connection =
         current.connection.copy(
             safeModeEnabled = current.connection.safeModeEnabled && !value,
@@ -102,8 +103,11 @@ internal fun updatePrivacyRouteBypassVpnTunnelIn(
 suspend fun SettingsRepository.updatePrivacyRouteModeAndBypassVpnTunnel(
     mode: PrivacyRouteMode,
     bypassVpnTunnel: Boolean,
-) =
-    update { current -> updatePrivacyRouteModeAndBypassVpnTunnelIn(current, mode, bypassVpnTunnel) }
+    scope: PrivacyRouteScope? = null,
+) = update { current ->
+    val scoped = if (scope == null) current else current.copy(privacyRoute = current.privacyRoute.copy(scope = scope))
+    updatePrivacyRouteModeAndBypassVpnTunnelIn(scoped, mode, bypassVpnTunnel)
+}
 
 internal fun updatePrivacyRouteModeAndBypassVpnTunnelIn(
     current: Settings,

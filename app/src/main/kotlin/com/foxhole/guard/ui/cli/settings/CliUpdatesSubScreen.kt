@@ -23,7 +23,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.Settings
 import com.foxhole.core.model.dnsRuleSetFilteringEnabled
 import com.foxhole.guard.BuildConfig
-import com.foxhole.guard.runtime.categorizedDnsSelection
 import com.foxhole.guard.R
 import com.foxhole.guard.runtime.AppUpdateBuildSignals
 import com.foxhole.guard.runtime.AppUpdateCheck
@@ -31,9 +30,9 @@ import com.foxhole.guard.runtime.AppUpdateSeverity
 import com.foxhole.guard.runtime.AppUpdateState
 import com.foxhole.guard.runtime.RemoteUpdatePhase
 import com.foxhole.guard.runtime.appUpdateSeverity
+import com.foxhole.guard.runtime.categorizedDnsSelection
 import com.foxhole.guard.ui.FoxholeDbGroupUi
 import com.foxhole.guard.ui.FoxholeUpdatePhase
-import com.foxhole.guard.ui.foxholeDbAutoUpdateEnabled
 import com.foxhole.guard.ui.GeoIpDatabaseUiState
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.appUpdateChannelIsGithub
@@ -51,6 +50,7 @@ import com.foxhole.guard.ui.cli.components.CliKeyValue
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.CliScreenHeader
+import com.foxhole.guard.ui.foxholeDbAutoUpdateEnabled
 import com.foxhole.guard.ui.isRunning
 import com.foxhole.guard.ui.onAppUpdateCheckRequested
 import com.foxhole.guard.ui.onAppUpdateDownloadRequested
@@ -615,22 +615,29 @@ internal fun rememberCliUpdatesAttention(viewModel: HomeViewModel): Boolean {
 }
 
 @Composable
-private fun rememberDnsPreparedPending(viewModel: HomeViewModel, settings: Settings, phase: FoxholeUpdatePhase): Boolean? =
+private fun rememberDnsPreparedPending(
+    viewModel: HomeViewModel,
+    settings: Settings,
+    phase: FoxholeUpdatePhase
+): Boolean? =
     androidx.compose.runtime.key(viewModel, settings.dns, phase) {
         val pending by androidx.compose.runtime.produceState<Boolean?>(initialValue = null) {
             val dns = settings.dns
-            value = if (!dns.dnsRuleSetFilteringEnabled() || phase.isRunning || phase == FoxholeUpdatePhase.FAILED) false
-            else try {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val installer = viewModel.container.dnsFilterAssetInstaller
-                    val selection = dns.categorizedDnsSelection()
-                    val awaiting = dns.filtersUpdatedAt == null || installer.categorizedStore.pendingOrNull(selection.variant) != null
-                    awaiting && com.foxhole.guard.runtime.categorizedDnsPreparationReady(dns, installer.prepareCategorized(dns))
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
+            value = if (!dns.dnsRuleSetFilteringEnabled() || phase.isRunning || phase == FoxholeUpdatePhase.FAILED) {
                 false
+            } else {
+                try {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val installer = viewModel.container.dnsFilterAssetInstaller
+                        val selection = dns.categorizedDnsSelection()
+                        val awaiting = dns.filtersUpdatedAt == null || installer.categorizedStore.pendingOrNull(selection.variant) != null
+                        awaiting && com.foxhole.guard.runtime.categorizedDnsPreparationReady(dns, installer.prepareCategorized(dns))
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    false
+                }
             }
         }
         pending

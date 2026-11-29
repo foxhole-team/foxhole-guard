@@ -10,7 +10,7 @@ import kotlinx.serialization.json.longOrNull
 
 internal fun parseRouterInstalledProtocols(value: JsonElement?): Set<RouterInstallProtocol>? {
     if (value == null || value == JsonNull) return null
-    fun invalid(): Nothing = throw RouterApiFailure(RouterApiError.INVALID_RESPONSE)
+    fun invalid(): Nothing = invalidRouterResponse()
     val facts = value as? JsonObject ?: invalid()
     if (facts.keys != setOf("schema", "protocols")) invalid()
     val schema = facts["schema"] as? JsonPrimitive ?: invalid()

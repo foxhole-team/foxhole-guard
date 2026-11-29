@@ -129,11 +129,21 @@ internal fun HomeViewModel.onThemeSelected(value: ThemeMode) {
 internal fun HomeViewModel.onLocaleSelected(value: AppLocale) {
     viewModelScope.launch {
         try {
-            if (com.foxhole.guard.selectGuardAppLanguage(getApplication<Application>(), container.settingsRepository, value)) {
+            if (com.foxhole.guard.selectGuardAppLanguage(
+                    getApplication<Application>(),
+                    container.settingsRepository,
+                    value
+                )
+            ) {
                 getApplication<Application>().refreshLocalizedNotificationChannels()
-            } else emitError(getApplication<Application>().getString(R.string.app_language_save_failed))
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { emitError(getApplication<Application>().getString(R.string.app_language_save_failed)) }
+            } else {
+                emitError(getApplication<Application>().getString(R.string.app_language_save_failed))
+            }
+        } catch (
+            cancelled: CancellationException
+        ) { throw cancelled } catch (
+            _: Exception
+        ) { emitError(getApplication<Application>().getString(R.string.app_language_save_failed)) }
     }
 }
 

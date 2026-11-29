@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_scenario_whole_device">الجهاز بالكامل</string>
-    <string name="widget_scenario_selected_apps">مختار</string>
+    <string name="widget_scenario_selected_apps">التطبيقات المحددة</string>
+    <string name="widget_status_vpn_connected">متصل</string>
+    <string name="widget_status_vpn_disconnected">غير متصل</string>
 </resources>

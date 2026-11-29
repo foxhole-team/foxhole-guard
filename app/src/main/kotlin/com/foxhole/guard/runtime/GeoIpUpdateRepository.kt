@@ -3,6 +3,8 @@ package com.foxhole.guard.runtime
 import com.foxhole.core.runtime.GeoIpDatabaseInfo
 import com.foxhole.core.runtime.GeoIpDatabaseStore
 import com.foxhole.core.runtime.RuntimeDiagnosticsSink
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class GeoIpUpdateRepository(
     private val client: GeoIpUpdateClient,
@@ -10,6 +12,8 @@ class GeoIpUpdateRepository(
     private val diagnosticsLogger: RuntimeDiagnosticsSink,
     private val nowProvider: () -> Long = System::currentTimeMillis,
 ) {
+    private val operation = Mutex()
+
     fun currentInfo(): GeoIpDatabaseInfo = store.currentInfo()
 
     fun hasDownloadedDatabase(): Boolean = store.currentInfo().installed != null
@@ -19,24 +23,24 @@ class GeoIpUpdateRepository(
         return nowMs - lastChecked >= GEOIP_CHECK_INTERVAL_MS
     }
 
-    suspend fun checkForUpdate(): Boolean? {
+    suspend fun checkForUpdate(): Boolean? = operation.withLock {
         val available = client.checkForUpdate(store)
         if (available != null) {
             store.markChecked()
         }
-        return available
+        available
     }
 
-    fun clearDownloaded(): Boolean {
+    suspend fun clearDownloaded(): Boolean = operation.withLock {
         val cleared = store.clearOverride()
         diagnosticsLogger.record("ip", "geoip downloaded database cleared=$cleared")
-        return cleared
+        cleared
     }
 
     suspend fun refreshNow(
         onPhase: (RemoteUpdatePhase) -> Unit = {},
         onProgress: (RemoteDownloadProgress) -> Unit = {},
-    ): GeoIpUpdateResult {
+    ): GeoIpUpdateResult = operation.withLock {
         val result = client.update(store, onPhase, onProgress)
         when (result.status) {
             GeoIpUpdateStatus.UPDATED -> {
@@ -54,7 +58,7 @@ class GeoIpUpdateRepository(
             GeoIpUpdateStatus.FAILED ->
                 diagnosticsLogger.recordFailure("ip", "geoip database update failed: ${result.reason.orEmpty()}")
         }
-        return result
+        result
     }
 
     companion object {

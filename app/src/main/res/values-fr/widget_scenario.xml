@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_scenario_whole_device">Tout l’appareil</string>
-    <string name="widget_scenario_selected_apps">Sélectionnées</string>
+    <string name="widget_scenario_selected_apps">Applications sélectionnées</string>
+    <string name="widget_status_vpn_connected">Connecté</string>
+    <string name="widget_status_vpn_disconnected">Déconnecté</string>
 </resources>

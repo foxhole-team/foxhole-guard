@@ -16,6 +16,26 @@ internal fun CliRoutingChangeConfirmSheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    if (change is PendingRoutingScenarioChange.I2pRelay && change.ownerStart != null) {
+        CliConfirmSheet(
+            title = stringResource(R.string.i2p_reconnect_title),
+            question = stringResource(R.string.i2p_reconnect_question),
+            onConfirm = onConfirm,
+            onDismiss = onDismiss,
+            icon = R.drawable.lin_globe
+        )
+        return
+    }
+    if (change is PendingRoutingScenarioChange.I2pRelay && change.ownerStop != null) {
+        CliConfirmSheet(
+            title = stringResource(R.string.i2p_stop_tunnel_title),
+            question = stringResource(R.string.i2p_stop_tunnel_question),
+            onConfirm = onConfirm,
+            onDismiss = onDismiss,
+            icon = R.drawable.lin_globe,
+        ) {}
+        return
+    }
     val colors = LocalCliColors.current
     CliConfirmSheet(
         title = stringResource(R.string.cli_route_change_confirm_title),

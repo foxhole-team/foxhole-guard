@@ -10,11 +10,10 @@ build phases. Preserve that checkout's Git identity: a vendored copy without its
 own revision can inherit the application's commit time and change I2pd's
 embedded build timestamp.
 
-After stock F-Droid removes signing configuration, Maven attribution uses the
-exact content projection in `config/fdroid-signing-source-projection.json`.
-Only that captured signing change is admitted; the original dependency graph,
-archive checksums and notice files remain bound to their normal producer. This
-projection is source metadata and does not establish a successful F-Droid build.
+Stock F-Droid removes the signing configuration from `app/build.gradle.kts`.
+`config/fdroid-signing-source-projection.json` records the before and after
+checksums for build 182. The Maven attribution check accepts the recorded
+transformation and verifies the dependency graph, archives and notices.
 
 The compiled-source revision and canonical legal snapshot identify the original
 reference material. Their native checksums describe those reference binaries.
@@ -39,11 +38,11 @@ checks and copies them after Gradle cleans its declared output files.
 Dependency-prefetch tasks resolve each project's configurations inside that
 project's own task so parallel Gradle execution holds the correct project locks.
 
-The external Guard recipe removes only its two prebuilt test DEX fixtures and
-copies the pinned Core `Cargo.lock` into the source root before scanning. This
-also supplies the actual lock entry for the archived `void` Cargo manifests in
-the legal source material. Source/APK scanning remains enabled without ignore
-paths, and the normal source tarball is retained.
+The Guard recipe removes the two test DEX fixtures and the prebuilt I2pd,
+Lyrebird and Conjure binaries for every ABI. It copies the pinned Core
+`Cargo.lock` into the source root for the archived `void` manifests. Prebuild
+runs `:app:generateReleaseLocaleConfig` with network access to cache AAPT2
+before offline assembly. Source and APK scanning cover the resulting build.
 
 Reproducibility requires an independent source-built reference from the same
 Linux toolchain. Sign that reference with the canonical release certificate,

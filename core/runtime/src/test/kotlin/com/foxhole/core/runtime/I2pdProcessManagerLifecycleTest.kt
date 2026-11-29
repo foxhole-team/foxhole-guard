@@ -29,6 +29,42 @@ class I2pdProcessManagerLifecycleTest {
     }
 
     @Test
+    fun `preparing a tunnel does not start i2pd and stop invalidates its pending endpoint`() =
+        runBlocking {
+            val directory = Files.createTempDirectory("i2pd-protected").toFile()
+            val launches = AtomicInteger(0)
+            val manager = i2pdManager(directory, launch = {
+                launches.incrementAndGet()
+                ControllableChildProcess()
+            })
+            try {
+                val settings = I2pSettings(enabled = true, allowOutsideTunnel = false)
+                val first = manager.prepareTunnelEndpoint(settings)
+                assertEquals(first, manager.prepareTunnelEndpoint(settings))
+                assertEquals(0, launches.get())
+                assertNull(I2pdSocksProxy.endpoint)
+                assertTrue(manager.hasPreparedTunnel(first.generation))
+                val egress = I2pdEgressLease(I2pdConnectProxy(14123, "testUser", "testPass")) { true }
+                assertFalse(manager.startPreparedTunnel(first.generation, egress) { false })
+                manager.stop()
+                assertFalse(manager.startPreparedTunnel(first.generation, egress) { true })
+                assertEquals(0, launches.get())
+
+                val next = manager.prepareTunnelEndpoint(settings)
+                assertTrue(manager.startPreparedTunnel(next.generation, egress) { true })
+                assertEquals(1, launches.get())
+                assertEquals(next, manager.snapshot().endpoints)
+                assertFalse(manager.confirmCarrierReady(next.generation))
+                manager.stopTunnelUsing(egress)
+                assertEquals(I2pdState.IDLE, manager.snapshot().state)
+            } finally {
+                manager.stop()
+                directory.deleteRecursively()
+            }
+            Unit
+        }
+
+    @Test
     fun `concurrent identical starts are serialized and reuse one child`() =
         runBlocking {
             val directory = Files.createTempDirectory("i2pd-serialized").toFile()
@@ -191,6 +227,11 @@ class I2pdProcessManagerLifecycleTest {
             assertEquals(I2pNetworkPhase.BUILDING_TUNNELS, FoxholeVpnRuntimeBridge.i2pPhase.value.phase)
             assertFalse(FoxholeVpnRuntimeBridge.i2pPhase.value.phase.networkUp)
             assertFalse(manager.awaitReady(100L))
+            assertFalse(manager.markCarrierReadinessDelayed(endpoints.generation + 1))
+            assertTrue(manager.markCarrierReadinessDelayed(endpoints.generation))
+            assertFalse(manager.markCarrierReadinessDelayed(endpoints.generation))
+            assertEquals(I2pNetworkPhase.WAITING_FOR_TUNNELS, FoxholeVpnRuntimeBridge.i2pPhase.value.phase)
+            assertFalse(manager.confirmCarrierReady(endpoints.generation))
 
             child.emitStdout("Tunnel: Outbound tunnel 44 has been created")
             awaitCondition {
@@ -198,7 +239,7 @@ class I2pdProcessManagerLifecycleTest {
             }
             assertTrue(manager.awaitReady(100L))
 
-            assertEquals(I2pNetworkPhase.BUILDING_TUNNELS, FoxholeVpnRuntimeBridge.i2pPhase.value.phase)
+            assertEquals(I2pNetworkPhase.WAITING_FOR_TUNNELS, FoxholeVpnRuntimeBridge.i2pPhase.value.phase)
             assertTrue(manager.confirmCarrierReady(endpoints.generation))
             assertEquals(I2pNetworkPhase.CONNECTED, FoxholeVpnRuntimeBridge.i2pPhase.value.phase)
             assertTrue(FoxholeVpnRuntimeBridge.i2pPhase.value.phase.networkUp)

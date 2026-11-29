@@ -42,7 +42,7 @@ class GuardRouterProtocolsAndroidTest {
             GuardRouterProtocolsList(RouterEngineControlState(true, status()), emptySet(), rememberLazyListState(), true,
                 onSelect = { selected = it }, onUpdate = {}, onRemove = {}, onShowJob = {})
         } }
-        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_router_choose_protocols)).performClick()
+        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_router_choose_protocols), ignoreCase = true).performClick()
         compose.onNodeWithText("VLESS").performClick()
         compose.onNodeWithText("TUIC").assertDoesNotExist()
         compose.runOnIdle { assertEquals(setOf(RouterInstallProtocol.VLESS), selected) }

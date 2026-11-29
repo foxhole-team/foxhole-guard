@@ -16,8 +16,9 @@ internal class CliNoticeWindowRegistry {
     }
 
     fun handoff(owner: Any, closing: Boolean) {
-        if (closing && owner in windows && owner !in leaving) leaving.add(owner)
-        else if (!closing) leaving.remove(owner)
+        if (closing && owner in windows && owner !in leaving) {
+            leaving.add(owner)
+        } else if (!closing) leaving.remove(owner)
     }
     fun draws(owner: Any): Boolean = isForemost(owner) || windows.lastOrNull() in leaving
     fun isForemost(owner: Any): Boolean = windows.lastOrNull() === owner

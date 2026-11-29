@@ -9,4 +9,5 @@ enum class CliScreen {
     WEBAPPS,
     STATS,
     SETTINGS,
+    ROUTER,
 }

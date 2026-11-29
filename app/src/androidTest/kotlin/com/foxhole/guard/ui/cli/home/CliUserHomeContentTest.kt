@@ -1,5 +1,10 @@
 package com.foxhole.guard.ui.cli.home
 
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,8 +72,8 @@ class CliUserHomeContentTest {
         var starts = 0
         render(onProfiles = { profiles++ }, onPrimary = { starts++ })
         compose.onNodeWithTag(CLI_HOME_TERMINAL_TAG).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.user_home_add_profile)).performScrollTo().performClick()
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.user_home_add_profile)).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed().assertIsNotEnabled()
         compose.runOnIdle {
             assertEquals(1, profiles)
             assertEquals(0, starts)
@@ -82,8 +87,8 @@ class CliUserHomeContentTest {
         render(hasProfiles = true, onProfiles = { additions++ }, onSelector = { selections++ })
 
         compose.onNodeWithText(text(R.string.user_home_add_profile)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.user_home_choose_profile)).performScrollTo().performClick()
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.user_home_choose_profile)).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed().assertIsNotEnabled()
         compose.runOnIdle {
             assertEquals(0, additions)
             assertEquals(1, selections)
@@ -103,8 +108,8 @@ class CliUserHomeContentTest {
             onPrimary = { starts++ },
         )
 
-        compose.onNodeWithText(profile.name).performScrollTo().performClick()
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithText(profile.name).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed().assertIsEnabled().performClick()
         compose.runOnIdle {
             assertEquals(1, selections)
             assertEquals(0, additions)
@@ -121,7 +126,7 @@ class CliUserHomeContentTest {
             onPrimary = { stops++ },
         )
         compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG)
-            .performScrollTo().assertIsEnabled().performClick()
+            .assertIsDisplayed().assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(1, stops) }
     }
 
@@ -133,14 +138,14 @@ class CliUserHomeContentTest {
             refreshing = true,
             onPrimary = { stops++ },
         )
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed().assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(1, stops) }
     }
 
     @Test
     fun profileStartIsDisabledDuringSubscriptionRefresh() {
         render(home = readyHome.copy(activeProfile = profile), hasProfiles = true, refreshing = true)
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed().assertIsNotEnabled()
     }
 
     @Test
@@ -152,9 +157,9 @@ class CliUserHomeContentTest {
             onMode = { modes++ },
             onI2p = { i2p++ },
         )
-        compose.onNodeWithTag(CLI_HOME_MODE_ACTION_TAG).performScrollTo().assertIsEnabled().performClick()
-        compose.onNodeWithTag(CLI_HOME_I2P_ACTION_TAG).performScrollTo().assertIsEnabled().performClick()
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo()
+        compose.onNodeWithTag(CLI_HOME_MODE_ACTION_TAG).assertIsDisplayed().assertIsEnabled().performClick()
+        compose.onNodeWithTag(CLI_HOME_I2P_ACTION_TAG).assertIsDisplayed().assertIsEnabled().performClick()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed()
         val mode = compose.onNodeWithTag(CLI_HOME_MODE_ACTION_TAG).fetchSemanticsNode().boundsInRoot
         val i2pBounds = compose.onNodeWithTag(CLI_HOME_I2P_ACTION_TAG).fetchSemanticsNode().boundsInRoot
         val primary = compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).fetchSemanticsNode().boundsInRoot
@@ -170,9 +175,13 @@ class CliUserHomeContentTest {
     }
 
     @Test
-    fun torOnlyModuleShowsModeAcrossTheUpperRow() {
+    fun torOnlyModuleSharesTheStartRow() {
         render(home = withModules(tor = true, i2p = false))
-        assertOnlyModuleFillsRow(CLI_HOME_MODE_ACTION_TAG, CLI_HOME_I2P_ACTION_TAG)
+        compose.onNodeWithTag(CLI_HOME_I2P_ACTION_TAG).assertDoesNotExist()
+        val mode = compose.onNodeWithTag(CLI_HOME_MODE_ACTION_TAG).fetchSemanticsNode().boundsInRoot
+        val primary = compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).fetchSemanticsNode().boundsInRoot
+        assertEquals(primary.width, mode.width, 1f)
+        assertEquals(primary.top, mode.top, 1f)
     }
 
     @Test
@@ -192,27 +201,25 @@ class CliUserHomeContentTest {
     }
 
     @Test
-    fun trafficRemainsVisibleDuringIpRefresh() {
+    fun speedRowStaysHiddenDuringIpRefresh() {
         val traffic = TrafficSnapshot(available = true, rxBytesPerSec = 4096, txBytesPerSec = 2048)
         render(home = readyHome.copy(
             connection = ConnectionSnapshot(state = ConnectionState.CONNECTED),
             ipInfoLoading = true,
             traffic = traffic,
         ))
-        compose.onNodeWithTag(CLI_HOME_TRAFFIC_TAG).performScrollTo().assertTextEquals(
-            "↓ ${CliFormat.rate(traffic.rxBytesPerSec)}  ↑ ${CliFormat.rate(traffic.txBytesPerSec)}",
-        )
+        compose.onNodeWithTag(CLI_HOME_TRAFFIC_TAG).assertDoesNotExist()
         compose.onNodeWithTag(CLI_HOME_IP_TAG).assertIsDisplayed()
     }
 
     @Test
-    fun trafficHidesAfterDisconnectEvenWhenTheLastSnapshotRemainsAvailable() {
+    fun speedStaysHiddenAcrossConnectionStates() {
         val home = mutableStateOf(readyHome.copy(
             connection = ConnectionSnapshot(state = ConnectionState.CONNECTED),
             traffic = TrafficSnapshot(available = true, rxBytesPerSec = 4096, txBytesPerSec = 2048),
         ))
         render(homeState = { home.value })
-        compose.onNodeWithTag(CLI_HOME_TRAFFIC_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(CLI_HOME_TRAFFIC_TAG).assertDoesNotExist()
 
         compose.runOnIdle { home.value = home.value.copy(connection = ConnectionSnapshot()) }
         compose.onNodeWithTag(CLI_HOME_TRAFFIC_TAG).assertDoesNotExist()
@@ -223,49 +230,100 @@ class CliUserHomeContentTest {
     }
 
     @Test
-    fun connectingWithoutAnActiveConnectionHidesTheTrafficPlaceholder() {
+    fun coldStartShowsLoadingBeforeTheFirstNetworkObservation() {
+        render(home = readyHome.copy(settingsHydrated = false, profilesLoaded = false))
+        compose.onNode(
+            androidx.compose.ui.test.hasText(text(R.string.cli_common_loading), ignoreCase = true) and
+                androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(CLI_HOME_IP_TAG)),
+            useUnmergedTree = true,
+        ).assertExists()
+        compose.onNodeWithText(text(R.string.user_home_updating_data), ignoreCase = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun connectingReservesTrafficAndLatencyAtTheSameTime() {
         render(home = readyHome.copy(connection = ConnectionSnapshot(state = ConnectionState.CONNECTING)))
         compose.onNodeWithTag(CLI_HOME_TRAFFIC_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(CLI_HOME_LATENCY_TAG).assertExists()
+        compose.onNodeWithText(text(R.string.user_home_updating_data), ignoreCase = true, useUnmergedTree = true).assertExists()
         compose.onNodeWithText("↓ —  ↑ —").assertDoesNotExist()
     }
 
     @Test
-    fun connectedHomeKeepsUnavailableTrafficHonest() {
+    fun connectedHomeOmitsSpeedWithoutASample() {
         render(home = readyHome.copy(connection = ConnectionSnapshot(state = ConnectionState.CONNECTED)))
-        compose.onNodeWithTag(CLI_HOME_TRAFFIC_TAG).performScrollTo().assertTextEquals("↓ —  ↑ —")
+        compose.onNodeWithTag(CLI_HOME_TRAFFIC_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun longIdentityLookupShowsOneUnavailableLabelAndAcceptsALateReply() {
+        compose.mainClock.autoAdvance = false
+        val home = mutableStateOf(readyHome.copy(ipInfo = null, ipInfoLoading = true))
+        render(viewportHeight = 720.dp, homeState = { home.value })
+        compose.onNodeWithTag("guard_home_ip_phone", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.user_home_city_unavailable)).assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(6_100L)
+        compose.onNodeWithText(text(R.string.user_home_city_unavailable)).assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(LOCATION_UNAVAILABLE_DELAY_MS)
+        compose.onNodeWithText(text(R.string.user_home_city_unavailable)).assertIsDisplayed()
+        compose.onNodeWithTag("guard_home_ip_phone", useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnIdle {
+            home.value = home.value.copy(ipInfo = IpInfo("203.0.113.8", countryCode = "NL", countryName = "Netherlands",
+                city = "Amsterdam", isp = null, fetchedAt = Long.MAX_VALUE), ipInfoLoading = false)
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("Netherlands. Amsterdam", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("203.0.113.8", useUnmergedTree = true).assertIsDisplayed()
+        compose.mainClock.autoAdvance = true
     }
 
     @Test
     fun addressBoundsStayFixedThroughLoadingCityArrivalAndFailure() {
-        val info = IpInfo("203.0.113.8", countryCode = null, countryName = null, city = null, isp = null, fetchedAt = 1L)
-        val home = mutableStateOf(readyHome.copy(ipInfo = info))
+        val info = IpInfo("203.0.113.8", countryCode = null, countryName = null, city = null, isp = null, fetchedAt = 2_000L)
+        val home = mutableStateOf(readyHome.copy(connection = ConnectionSnapshot(lastChangeAt = 1_000L), ipInfo = info))
         render(viewportHeight = 720.dp, homeState = { home.value })
         val before = compose.onNodeWithTag(CLI_HOME_IP_TAG).getUnclippedBoundsInRoot()
+        compose.onNodeWithText(info.ip, useUnmergedTree = true).assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(LOCATION_UNAVAILABLE_DELAY_MS + 1_000L)
         compose.onNodeWithText(text(R.string.user_home_city_unavailable)).assertIsDisplayed()
         compose.runOnIdle { home.value = home.value.copy(ipInfoLoading = true) }
-        compose.onNodeWithText(info.ip).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.user_home_city_unavailable)).assertDoesNotExist()
+        compose.onNodeWithText(info.ip, useUnmergedTree = true).assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(LOCATION_UNAVAILABLE_DELAY_MS + 1_000L)
+        compose.onNodeWithText(text(R.string.user_home_city_unavailable)).assertIsDisplayed()
         assertEquals(before, compose.onNodeWithTag(CLI_HOME_IP_TAG).getUnclippedBoundsInRoot())
         compose.runOnIdle {
             home.value = home.value.copy(
                 ipInfoLoading = false,
-                ipInfo = info.copy(city = "Amsterdam", countryName = "Netherlands", countryCode = "NL"),
+                ipInfo = info.copy(city = "Amsterdam", countryName = "Netherlands", countryCode = "NL", fetchedAt = 3_000L),
             )
         }
-        compose.onNodeWithText("Amsterdam").assertIsDisplayed()
-        compose.onNodeWithText("Netherlands").assertIsDisplayed()
-        compose.onNodeWithTag(CLI_HOME_IP_TAG).assertTextEquals(info.ip)
+        compose.onNodeWithText("Netherlands. Amsterdam", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText(info.ip, useUnmergedTree = true).assertIsDisplayed()
         assertEquals(before, compose.onNodeWithTag(CLI_HOME_IP_TAG).getUnclippedBoundsInRoot())
         compose.runOnIdle {
             home.value = home.value.copy(
-                ipInfo = null,
-                ipInfoLoading = true,
-                connection = ConnectionSnapshot(state = ConnectionState.ERROR),
+                ipInfoLoading = false,
+                connection = ConnectionSnapshot(state = ConnectionState.ERROR, lastChangeAt = 4_000L),
             )
         }
-        compose.onNodeWithTag(CLI_HOME_IP_TAG).assertTextEquals("—")
+        compose.onNodeWithText(info.ip, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Netherlands. Amsterdam", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNode(androidx.compose.ui.test.hasText("—") and
+            androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(CLI_HOME_IP_TAG)), useUnmergedTree = true).assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(LOCATION_UNAVAILABLE_DELAY_MS + 1_000L)
         compose.onNodeWithText(text(R.string.user_home_city_unavailable)).assertIsDisplayed()
         assertEquals(before, compose.onNodeWithTag(CLI_HOME_IP_TAG).getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun mapAndActionAreaShareTheStandardPageInset() {
+        render(home = readyHome, viewportHeight = 720.dp)
+        val viewport = compose.onNodeWithTag(VIEWPORT_TAG).getUnclippedBoundsInRoot()
+        for (tag in listOf(CLI_USER_HOME_MAP_TAG, CLI_USER_HOME_BOTTOM_TAG)) {
+            val inner = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+            assertEquals(12f, inner.left.value - viewport.left.value, .51f)
+            assertEquals(12f, viewport.right.value - inner.right.value, .51f)
+        }
     }
 
     @Test
@@ -278,7 +336,9 @@ class CliUserHomeContentTest {
         val ip = compose.onNodeWithTag(CLI_HOME_IP_TAG).getUnclippedBoundsInRoot()
         val primary = compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).getUnclippedBoundsInRoot()
 
-        assertTrue(ip.top >= map.bottom && ip.top - map.bottom <= 16.dp)
+        val status = compose.onNodeWithTag("guard_home_connection_status").getUnclippedBoundsInRoot()
+        assertTrue(status.top >= map.bottom && status.top - map.bottom <= 16.dp)
+        assertTrue(ip.top >= status.bottom)
         assertTrue(ip.bottom < bottom.top)
         assertEquals(bottom.top.value, profileBounds.top.value, 1f)
         assertEquals(viewport.bottom.value, bottom.bottom.value, 1f)
@@ -290,12 +350,12 @@ class CliUserHomeContentTest {
     fun networkIdentityAndTrafficAreCenteredBelowTheOverview() {
         val info = IpInfo(
             ip = "203.0.113.8", countryCode = "NL", countryName = "Netherlands",
-            city = "Amsterdam", isp = null, fetchedAt = 1L,
+            city = "Amsterdam", isp = null, fetchedAt = 1000L,
         )
-        val traffic = TrafficSnapshot(available = true, rxBytesPerSec = 4096, txBytesPerSec = 2048)
+        val traffic = TrafficSnapshot(available = true, rxBytesPerSec = 4096, txBytesPerSec = 2048, sampledAt = 1000L)
         render(
             home = readyHome.copy(
-                connection = ConnectionSnapshot(state = ConnectionState.CONNECTED),
+                connection = ConnectionSnapshot(state = ConnectionState.CONNECTED, profileId = 42L, lastChangeAt = 500L),
                 ipInfo = info,
                 traffic = traffic,
             ),
@@ -305,16 +365,12 @@ class CliUserHomeContentTest {
         val center = (viewport.left.value + viewport.right.value) / 2f
         val ip = compose.onNodeWithText(info.ip, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val flag = compose.onNodeWithContentDescription("NL", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val city = compose.onNodeWithText("Amsterdam", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val cityIcon = compose.onNodeWithContentDescription(text(R.string.user_home_city), useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val country = compose.onNodeWithText("Netherlands", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val rate = compose.onNodeWithTag(CLI_HOME_TRAFFIC_TAG).getUnclippedBoundsInRoot()
-
-        assertEquals(center, (flag.left.value + ip.right.value) / 2f, 1f)
-        assertEquals(center, (cityIcon.left.value + city.right.value) / 2f, 1f)
-        assertEquals(center, (country.left.value + country.right.value) / 2f, 1f)
-        assertEquals(center, (rate.left.value + rate.right.value) / 2f, 1f)
+        val phone = compose.onNodeWithTag("guard_home_ip_phone", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val geo = compose.onNodeWithText("Netherlands. Amsterdam", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val latency = compose.onNodeWithTag(CLI_HOME_LATENCY_TAG).getUnclippedBoundsInRoot()
+        assertEquals(center, (phone.left.value + ip.right.value) / 2f, 1.5f)
+        assertEquals(center, (flag.left.value + geo.right.value) / 2f, 1f)
+        assertEquals(center, (latency.left.value + latency.right.value) / 2f, 1f)
     }
 
     @Test
@@ -348,8 +404,8 @@ class CliUserHomeContentTest {
             .assert(hasClickAction().not())
         compose.onNodeWithContentDescription(text(R.string.cli_rt_device)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.cli_rt_internet)).assertIsDisplayed()
-        compose.onNodeWithTag(CLI_HOME_FACTS_TAG).performScrollTo().performClick()
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo().performClick()
+        compose.onNodeWithTag(CLI_HOME_FACTS_TAG).assertIsDisplayed().performClick()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertEquals(1, profiles)
             assertEquals(1, starts)
@@ -402,7 +458,11 @@ class CliUserHomeContentTest {
         val name = compose.onNodeWithTag(CLI_USER_HOME_PROFILE_TEXT_TAG, useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
 
-        assertTrue(icon.right < name.left)
+        val frame = compose.onNodeWithTag(CLI_HOME_FACTS_TAG).getUnclippedBoundsInRoot()
+        val artInset = 5.dp
+        assertEquals(8f, (icon.left - frame.left + artInset).value, 1f)
+        assertEquals(8f, (name.left - icon.right + artInset).value, 1f)
+        assertTrue(frame.bottom - frame.top >= 52.dp)
         compose.onNodeWithText(text(R.string.user_home_choose_profile)).assertDoesNotExist()
     }
 
@@ -424,28 +484,26 @@ class CliUserHomeContentTest {
     }
 
     @Test
-    fun countryFlagSharesTheIpRowAndCityHasALeadingIcon() {
-        render(home = readyHome.copy(ipInfo = IpInfo(
+    fun phoneLeadsTheIpAndFlagLeadsTheCountry() {
+        render(home = readyHome.copy(connection = ConnectionSnapshot(lastChangeAt = 500L), ipInfo = IpInfo(
             ip = "203.0.113.8", countryCode = "NL", countryName = "Netherlands",
-            city = "Amsterdam", isp = null, fetchedAt = 1L,
+            city = "Amsterdam", isp = null, fetchedAt = 1000L,
         )))
         compose.onNodeWithText("203.0.113.8", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         val ip = compose.onNodeWithText("203.0.113.8", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val flag = compose.onNodeWithContentDescription("NL", useUnmergedTree = true).assertIsDisplayed()
             .getUnclippedBoundsInRoot()
-        assertTrue(flag.right < ip.left)
-        assertTrue(flag.top >= ip.top - 4.dp && flag.bottom <= ip.bottom + 4.dp)
-        compose.onNodeWithText("Amsterdam", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-        val city = compose.onNodeWithText("Amsterdam", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val icon = compose.onNodeWithContentDescription(text(R.string.user_home_city), useUnmergedTree = true)
-            .assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertTrue(icon.right < city.left)
+        val geo = compose.onNodeWithText("Netherlands. Amsterdam", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val phone = compose.onNodeWithTag("guard_home_ip_phone", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(phone.right < ip.left && flag.right < geo.left)
+        assertTrue(flag.top >= geo.top - 4.dp && flag.bottom <= geo.bottom + 4.dp)
+        assertTrue(phone.top >= ip.top - 4.dp && phone.bottom <= ip.bottom + 4.dp)
     }
 
     @Test
     fun selectedProfilePickerHasCompactHeightAndAnUnfilledInterior() {
         render(home = readyHome.copy(activeProfile = profile), hasProfiles = true)
-        val picker = compose.onNodeWithTag(CLI_HOME_FACTS_TAG).performScrollTo()
+        val picker = compose.onNodeWithTag(CLI_HOME_FACTS_TAG).assertIsDisplayed()
         val bounds = picker.getUnclippedBoundsInRoot()
         assertTrue(bounds.bottom - bounds.top <= 64.dp)
         val image = picker.captureToImage().toPixelMap()
@@ -453,7 +511,7 @@ class CliUserHomeContentTest {
     }
 
     @Test
-    fun selectedProtocolBadgeUsesTheOptionAndSitsRaisedBesideTheName() {
+    fun selectedProtocolBadgeUsesTheOptionAndIsCenteredBesideTheChevron() {
         val selected = profile.copy(
             name = "Provider named Trojan",
             protocolOptions = listOf(
@@ -473,7 +531,7 @@ class CliUserHomeContentTest {
         val badge = compose.onNodeWithText("Hysteria2", useUnmergedTree = true)
             .assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(badge.left > name.right)
-        assertTrue(badge.top < name.top)
+        assertTrue(kotlin.math.abs((badge.top.value + badge.bottom.value - name.top.value - name.bottom.value) / 2f) <= 2f)
         compose.onNodeWithText("VLESS", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle {
             home.value = home.value.copy(activeProfile = selected.copy(selectedProtocolOptionId = "vless"))
@@ -514,7 +572,7 @@ class CliUserHomeContentTest {
         )
         compose.onNodeWithText("Custom app or network rules are configured.").assertDoesNotExist()
         compose.onNodeWithText("Owned required security confirmation").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed().assertIsEnabled().performClick()
         compose.runOnIdle {
             assertEquals(1, starts)
             assertEquals(PerAppRoutingMode.INCLUDE_SELECTED_APPS, home.settings.expert.perAppRoutingMode)
@@ -534,15 +592,36 @@ class CliUserHomeContentTest {
             onPrimary = { starts++ },
         )
         compose.onNodeWithTag(CLI_USER_HOME_MAP_TAG).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag(CLI_HOME_FACTS_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(CLI_HOME_FACTS_TAG).assertIsDisplayed()
         compose.onNodeWithTag(CLI_HOME_IP_TAG).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed().performClick()
         val mode = compose.onNodeWithTag(CLI_HOME_MODE_ACTION_TAG).getUnclippedBoundsInRoot()
         val i2p = compose.onNodeWithTag(CLI_HOME_I2P_ACTION_TAG).getUnclippedBoundsInRoot()
         val primary = compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).getUnclippedBoundsInRoot()
         assertEquals(mode.top.value, i2p.top.value, 1f)
         assertTrue(primary.top >= maxOf(mode.bottom, i2p.bottom))
         compose.runOnIdle { assertEquals(1, starts) }
+    }
+
+    @Test
+    fun userPowerButtonCuesOncePerStartOrStopAndSkipsDisabledTouches() {
+        val events = mutableListOf<HapticFeedbackType>()
+        val state = mutableStateOf(readyHome)
+        var pressed = 0
+        val feedback = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { events += hapticFeedbackType }
+        }
+        render(homeState = { state.value }, hasProfiles = true, onPrimary = { pressed++ }, hapticFeedback = feedback)
+        val power = compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG)
+        power.assertIsNotEnabled().performTouchInput { click() }
+        compose.runOnIdle {
+            assertTrue(events.isEmpty()); assertEquals(0, pressed)
+            state.value = readyHome.copy(activeProfile = profile)
+        }
+        power.performTouchInput { click() }
+        compose.runOnIdle { state.value = state.value.copy(connection = ConnectionSnapshot(state = ConnectionState.CONNECTED, profileId = profile.id)) }
+        power.performClick()
+        compose.runOnIdle { assertEquals(List(2) { HapticFeedbackType.VirtualKey }, events); assertEquals(2, pressed) }
     }
 
     private fun render(
@@ -559,10 +638,12 @@ class CliUserHomeContentTest {
         onMap: () -> Unit = {},
         confirmationContent: @Composable () -> Unit = {},
         homeState: () -> HomeRouteUiState = { home },
+        hapticFeedback: HapticFeedback? = null,
     ) {
         compose.setContent {
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale),
+                LocalHapticFeedback provides (hapticFeedback ?: LocalHapticFeedback.current)) {
                 CliTheme(pixelArtEnabled = false) {
                     val currentHome = homeState()
                     val background = LocalCliColors.current.bg
@@ -596,7 +677,7 @@ class CliUserHomeContentTest {
 
     private fun assertOnlyModuleFillsRow(visibleTag: String, hiddenTag: String) {
         compose.onNodeWithTag(hiddenTag).assertDoesNotExist()
-        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).performScrollTo()
+        compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).assertIsDisplayed()
         val module = compose.onNodeWithTag(visibleTag).fetchSemanticsNode().boundsInRoot
         val primary = compose.onNodeWithTag(CLI_HOME_PRIMARY_ACTION_TAG).fetchSemanticsNode().boundsInRoot
         assertEquals(primary.width, module.width, 1f)

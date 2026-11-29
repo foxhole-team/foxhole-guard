@@ -3,11 +3,20 @@
     <string name="cli_release_notes_translations_105">Added Arabic language and RTL support, adapted the widget, and fixed translations and router settings</string>
     <string name="cli_release_notes_router_cleanup_105">Improved router setup cleanup and error reporting</string>
     <string name="cli_release_notes_router_setup_107">Fixed initial router installation and setup through the app</string>
-    <string name="cli_release_notes_transport_components_107">Updated Tor transports Lyrebird and conjure-client</string>
+    <string name="cli_release_notes_transport_components_107">Updated TOR transports Lyrebird and conjure-client</string>
     <string name="cli_release_notes_help_107">Updated help sections</string>
     <string name="cli_release_notes_sentinel_107">Improved Sentinel reports and scan history</string>
     <string name="cli_release_notes_router_interface_107">Updated the router management interface</string>
     <string name="cli_release_notes_general_interface_107">General interface improvements</string>
     <string name="cli_release_notes_sentinel_apps_data_107">Improved Sentinel app selection and data downloads</string>
     <string name="cli_release_notes_user_modules_107">Tor, I2P, firewall and Sentinel settings are available in user mode</string>
+    <string name="cli_release_notes_performance_108">Performance improvements</string>
+    <string name="cli_release_notes_home_screen_108">Updated the app’s home screen</string>
+    <string name="cli_release_notes_night_widgets_108">Widgets follow the Night theme</string>
+    <string name="cli_release_notes_hide_hints_108">You can hide hints in Help</string>
+    <string name="cli_release_notes_router_management_108">Updated router management</string>
+    <string name="cli_release_notes_interface_108">Updated and improved the app interface</string>
+    <string name="cli_release_notes_widget_design_108">Updated the appearance of home screen widgets</string>
+    <string name="cli_release_notes_compact_widget_108">Added a compact button widget</string>
+    <string name="cli_release_notes_router_wifi_management">Manage your paired router on your home Wi-Fi with any active VPN scenario</string>
 </resources>

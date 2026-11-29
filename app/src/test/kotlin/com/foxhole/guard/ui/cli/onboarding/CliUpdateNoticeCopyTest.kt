@@ -9,12 +9,12 @@ import javax.xml.parsers.DocumentBuilderFactory
 class CliUpdateNoticeCopyTest {
     @Test fun noticeKeepsConciseSummariesAndTheExactOwnerApprovedRouterText() {
         val routerText = mapOf(
-            "values-ru" to "Поддержка установки и управления VPN на роутере с установленным пакетом FoxHole OpenWrt Client прямо из приложения.",
-            "values" to "Install and manage VPN on a router running FoxHole OpenWrt Client, directly from the app.",
+            "values-ru" to "Поддержка установки и управления VPN на роутере с установленным пакетом FoxHole OpenWrt Client прямо из приложения",
+            "values" to "Install and manage VPN on a router running FoxHole OpenWrt Client, directly from the app",
         )
         val modesText = mapOf(
-            "values-ru" to "Добавлены пользовательский и экспертный режимы интерфейса.",
-            "values" to "Added User and Expert interface modes.",
+            "values-ru" to "Добавлены пользовательский и экспертный режимы интерфейса",
+            "values" to "Added User and Expert interface modes",
         )
         listOf("values", "values-ru").forEach { qualifier ->
             val strings = releaseNoteCopy(qualifier)
@@ -26,7 +26,10 @@ class CliUpdateNoticeCopyTest {
             assertEquals(modesText.getValue(qualifier), texts[2])
             assertEquals(routerText.getValue(qualifier), texts[3])
             assertTrue(texts[3].length <= 125)
-            assertEquals(strings.getValue("cli_release_notes_sentinel_network"), strings.getValue("cli_release_notes_sentinel_apps"))
+            assertEquals(
+                strings.getValue("cli_release_notes_sentinel_network"),
+                strings.getValue("cli_release_notes_sentinel_apps")
+            )
         }
     }
 
@@ -34,7 +37,14 @@ class CliUpdateNoticeCopyTest {
         listOf("values", "values-ru").forEach { qualifier ->
             val strings = releaseNoteCopy(qualifier)
             val text = strings.values.joinToString("\n")
-            listOf("Clash/Mihomo", "YAML/JSON", "Outline JSON", "v2rayTun", "SIP008 JSON", "FoxHole Guard").forEach { format ->
+            listOf(
+                "Clash/Mihomo",
+                "YAML/JSON",
+                "Outline JSON",
+                "v2rayTun",
+                "SIP008 JSON",
+                "FoxHole Guard"
+            ).forEach { format ->
                 assertTrue("Missing import format: $format", text.contains(format))
             }
             val details = strings.getValue("cli_release_notes_details_body")

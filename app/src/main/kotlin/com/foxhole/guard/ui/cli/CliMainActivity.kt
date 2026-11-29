@@ -33,6 +33,19 @@ import kotlinx.coroutines.launch
 import android.graphics.Color as AndroidColor
 
 class CliMainActivity : AppCompatActivity() {
+    private val routerUpdateNotices by lazy { com.foxhole.guard.router.RouterUpdateNotices(this) }
+    private var routerUpdateEntry = androidx.compose.runtime.mutableStateOf<com.foxhole.guard.router.RouterUpdateEntry?>(
+        null
+    )
+
+    private fun openRouterUpdate(intent: Intent?) {
+        routerUpdateNotices.readIntent(intent)?.let { routerUpdateEntry.value = it }
+    }
+
+    private fun closeRouterUpdate() {
+        routerUpdateEntry.value = null
+        if (routerUpdateNotices.readIntent(intent) != null) setIntent(Intent(intent).setAction(null).setData(null))
+    }
 
     private val homeViewModel: HomeViewModel by viewModels { HomeViewModel.factory(application) }
     private var appliedSecureScreenPolicy: Boolean? = null
@@ -54,6 +67,7 @@ class CliMainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        openRouterUpdate(intent)
         applyDarkEdgeToEdge()
         if (profileDatabaseDowngradeDetected(this)) {
             setContent { CliTheme { CliDatabaseDowngradeScreen() } }
@@ -96,6 +110,7 @@ class CliMainActivity : AppCompatActivity() {
                 accentColor = appearance.accentColor,
                 monochromeEnabled = appearance.monochromeEnabled,
                 pixelArtEnabled = appearance.pixelArtEnabled,
+                hideHints = appearance.hideHints,
             ) {
                 LaunchedEffect(Unit) {
                     homeViewModel.requestVpnPermission.collect {
@@ -112,7 +127,14 @@ class CliMainActivity : AppCompatActivity() {
                         requestPostNotificationsIfNeeded()
                     }
                 }
-                CliApp(viewModel = homeViewModel)
+                CliApp(viewModel = homeViewModel, routerUpdate = {
+                    routerUpdateEntry.value?.let {
+                        com.foxhole.guard.router.RouterUpdateNoticeScreen(
+                            it,
+                            ::closeRouterUpdate
+                        )
+                    }
+                })
             }
         }
     }
@@ -125,6 +147,7 @@ class CliMainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        openRouterUpdate(intent)
         homeViewModel.applyBenchmarkIntent(intent)
         homeViewModel.applyNetworkRuleSwitchIntent(intent)
         homeViewModel.applyWebAppOpenIntent(intent)

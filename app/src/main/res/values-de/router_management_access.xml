@@ -2,6 +2,11 @@
     <string name="router_management_disconnect_vpn">Trennen Sie die aktuelle VPN-Verbindung, um den Router zu verwalten oder einzurichten.</string>
     <string name="router_management_unavailable_home">Der Router ist vorübergehend nicht verfügbar. Verbinden Sie sich mit Ihrem WLAN zu Hause.</string>
     <string name="router_management_unavailable_title">Router nicht verfügbar</string>
-    <string name="router_management_unavailable_home_network">Verbinden Sie sich mit dem WLAN des Routers zu Hause (auch bei mobilen Daten).</string>
+    <string name="router_management_unavailable_home_network">Verbinden Sie sich mit dem Heim-WLAN des Routers.</string>
     <string name="router_management_unavailable_vpn">Trennen Sie die VPN-Verbindung.</string>
+    <string name="router_management_unavailable_mobile">Sie verwenden Mobilfunk</string>
+    <string name="router_smart_manual_required">Manuelle Verbindung erforderlich</string>
+    <string name="router_smart_manual_body">Verbinden Sie das zu Hause pausierte VPN-Profil erneut.</string>
+    <string name="router_smart_manual_connect">Verbinden</string>
+    <string name="router_unpaired_mobile">Das FoxHole Guard-Paket kann über Mobilfunk nicht verwaltet werden. Verbinden Sie sich mit einem WLAN.</string>
 </resources>

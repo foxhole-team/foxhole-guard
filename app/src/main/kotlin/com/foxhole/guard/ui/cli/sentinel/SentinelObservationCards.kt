@@ -26,15 +26,19 @@ import com.foxhole.guard.core.sentinel.anomaly.userFacingMessage
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
+import com.foxhole.guard.ui.cli.components.CliActionRow
 import com.foxhole.guard.ui.cli.components.CliBottomSheet
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliRowDivider
-import com.foxhole.guard.ui.cli.components.CliActionRow
 import java.text.DateFormat
 import java.util.Date
 
 @Composable
-internal fun SentinelObservationCards(events: List<AnomalyEvent>, installedApps: List<InstalledAppOption>, onOpenReport: ((String) -> Unit)? = null) {
+internal fun SentinelObservationCards(
+    events: List<AnomalyEvent>,
+    installedApps: List<InstalledAppOption>,
+    onOpenReport: ((String) -> Unit)? = null
+) {
     val context = LocalContext.current
     val details = stringResource(R.string.sentinel_assessment_details)
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -47,35 +51,62 @@ internal fun SentinelObservationCards(events: List<AnomalyEvent>, installedApps:
             Text(eventDate(event.createdAtMs), style = CliType.small)
             Text(stringResource(R.string.sentinel_assessment_match_note), style = CliType.small)
             event.evidence["scan_report_id"]?.takeIf { it.matches(Regex("[A-Za-z0-9_.-]{1,128}")) }?.let { id ->
-                if (onOpenReport != null) CliActionRow(stringResource(R.string.sentinel_report_open), onTap = { selected = null; onOpenReport(id) })
+                if (onOpenReport != null) {
+                    CliActionRow(stringResource(R.string.sentinel_report_open), onTap = {
+                        selected = null
+                        onOpenReport(id)
+                    })
+                }
             }
             for ((key, value) in event.evidence.entries.take(32)) {
                 Text(key, style = CliType.body)
                 SentinelTechnicalValue(value)
             }
-            if (event.evidence.size > 32) Text(stringResource(R.string.sentinel_report_display_limited), style = CliType.small)
+            if (event.evidence.size > 32) {
+                Text(
+                    stringResource(R.string.sentinel_report_display_limited),
+                    style = CliType.small
+                )
+            }
         }
     }
-    CliPanel(title = stringResource(R.string.sentinel_assessment_observations), modifier = Modifier.fillMaxWidth(), icon = R.drawable.lin_status) {
+    CliPanel(
+        title = stringResource(R.string.sentinel_assessment_observations),
+        modifier = Modifier.fillMaxWidth(),
+        icon = R.drawable.lin_status
+    ) {
         if (events.isEmpty()) {
-            Text(stringResource(R.string.cli_stats_anomalies_empty), style = CliType.small, color = LocalCliColors.current.dim)
-        } else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
-            itemsIndexed(events, key = { index, event -> "${eventKey(event)}:$index" }) { _, event ->
-                Column(Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .clickable(role = Role.Button, onClickLabel = details) { selected = eventKey(event) }
-                    .semantics(mergeDescendants = true) {}
-                    .padding(vertical = CliSpacing.sm)) {
-                    Text(installed[event.packageName]?.label ?: event.packageName ?: stringResource(R.string.sentinel_assessment_unknown), style = CliType.body)
-                    event.packageName?.let { Text(it, style = CliType.small, color = LocalCliColors.current.dim) }
-                    Text(event.userFacingMessage(context), style = CliType.small)
-                    Text(eventDate(event.createdAtMs), style = CliType.small, color = LocalCliColors.current.dim)
-                    Text(details, style = CliType.small)
+            Text(
+                stringResource(R.string.cli_stats_anomalies_empty),
+                style = CliType.small,
+                color = LocalCliColors.current.dim
+            )
+        } else {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                itemsIndexed(events, key = { index, event -> "${eventKey(event)}:$index" }) { _, event ->
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .clickable(role = Role.Button, onClickLabel = details) { selected = eventKey(event) }
+                            .semantics(mergeDescendants = true) {}
+                            .padding(vertical = CliSpacing.sm)
+                    ) {
+                        Text(
+                            installed[event.packageName]?.label ?: event.packageName ?: stringResource(R.string.sentinel_assessment_unknown),
+                            style = CliType.body
+                        )
+                        event.packageName?.let { Text(it, style = CliType.small, color = LocalCliColors.current.dim) }
+                        Text(event.userFacingMessage(context), style = CliType.small)
+                        Text(eventDate(event.createdAtMs), style = CliType.small, color = LocalCliColors.current.dim)
+                        Text(details, style = CliType.small)
+                    }
+                    CliRowDivider()
                 }
-                CliRowDivider()
             }
         }
     }
 }
 
 private fun eventKey(event: AnomalyEvent): String = "${event.id}:${event.createdAtMs}:${event.packageName}:${event.type.name}"
-private fun eventDate(value: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(value))
+private fun eventDate(
+    value: Long
+): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(value))

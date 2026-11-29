@@ -235,7 +235,8 @@ private suspend fun ProfileRepository.restorePreparedProfile(
     } catch (error: Exception) {
         try {
             withContext(NonCancellable) {
-                connection.execSQL("ROLLBACK TO SAVEPOINT $savepoint")
+                // SQLCipher classifies a leading ROL as a full transaction abort. Let SQLite execute the savepoint rollback.
+                connection.execSQL("/* savepoint */ ROLLBACK TO SAVEPOINT $savepoint")
                 connection.execSQL("RELEASE SAVEPOINT $savepoint")
                 undo.restore()
                 session.restoreWorking(settingsBefore)

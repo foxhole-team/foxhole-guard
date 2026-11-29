@@ -1,0 +1,9 @@
+<resources>
+    <string name="geo_map_checking">Checking the signed GeoIP manifest</string>
+    <string name="geo_map_installing">Validating ranges and installing GeoIP</string>
+    <string name="geo_map_network_failed">Could not fetch the GeoIP feed. Check the connection and try again.</string>
+    <string name="geo_map_signature_failed">The GeoIP manifest signature could not be verified. The database was not installed.</string>
+    <string name="geo_map_manifest_failed">The signed GeoIP manifest is invalid, incompatible or out of date.</string>
+    <string name="geo_map_integrity_failed">The downloaded GeoIP data differs from the signed manifest.</string>
+    <string name="geo_map_install_failed">Could not validate or save the GeoIP database. Check available storage and try again.</string>
+</resources>

@@ -6,16 +6,18 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,21 +43,22 @@ internal fun cliFlagCode(countryCode: String?): String? = countryFlagCode(countr
 
 @Composable
 internal fun cliFlagIconSize(style: TextStyle, imageWidth: Int = 4, imageHeight: Int = 3): DpSize {
-    val resolvedStyle = LocalTextStyle.current.merge(style)
     val density = LocalDensity.current
     val typeface = LocalFontFamilyResolver.current.resolve(
-        fontFamily = resolvedStyle.fontFamily,
-        fontWeight = resolvedStyle.fontWeight ?: FontWeight.Normal,
-        fontStyle = resolvedStyle.fontStyle ?: FontStyle.Normal,
-        fontSynthesis = resolvedStyle.fontSynthesis ?: FontSynthesis.All,
+        fontFamily = style.fontFamily,
+        fontWeight = style.fontWeight ?: FontWeight.Normal,
+        fontStyle = style.fontStyle ?: FontStyle.Normal,
+        fontSynthesis = style.fontSynthesis ?: FontSynthesis.All,
     ).value as Typeface
-    val sizePx = with(density) { resolvedStyle.fontSize.toPx() }
-    val capitalHeight = remember(typeface, sizePx, resolvedStyle.fontFeatureSettings) {
-        capitalLetterHeightPx(Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.typeface = typeface
-            textSize = sizePx
-            fontFeatureSettings = resolvedStyle.fontFeatureSettings
-        })
+    val sizePx = with(density) { style.fontSize.toPx() }
+    val capitalHeight = remember(typeface, sizePx, style.fontFeatureSettings) {
+        capitalLetterHeightPx(
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.typeface = typeface
+                textSize = sizePx
+                fontFeatureSettings = style.fontFeatureSettings
+            }
+        )
     }
     val size = countryFlagSizePx(capitalHeight, imageWidth, imageHeight) ?: return DpSize.Zero
     return with(density) { DpSize(size.width.toDp(), size.height.toDp()) }
@@ -67,18 +70,33 @@ internal fun CliFlagIcon(
     modifier: Modifier = Modifier,
     style: TextStyle = CliType.body,
     visualOffsetY: Dp = CLI_ICON_OPTICAL_OFFSET,
+    monochrome: Boolean = LocalCliMonochromeFlags.current,
 ) {
     val code = cliFlagCode(countryCode) ?: return
     val context = LocalContext.current
     val vector = countryFlagVectorResource(code)
-    val bitmap = if (vector == null) remember(code, context) { countryFlagBitmap(context, code)?.asImageBitmap() } else null
+    val bitmap = if (vector == null) {
+        remember(
+            code,
+            context
+        ) { countryFlagBitmap(context, code)?.asImageBitmap() }
+    } else {
+        null
+    }
     if (vector == null && bitmap == null) return
     val slot = cliFlagIconSize(style, bitmap?.width ?: 4, bitmap?.height ?: 3)
     if (slot == DpSize.Zero) return
+    val filter = if (monochrome) MonochromeFlagFilter else null
     val imageModifier = modifier.offset(y = visualOffsetY).size(slot)
     val label = code.uppercase(Locale.ROOT)
     if (vector != null) {
-        Image(painterResource(vector), contentDescription = label, modifier = imageModifier, contentScale = ContentScale.Fit)
+        Image(
+            painterResource(vector),
+            contentDescription = label,
+            modifier = imageModifier,
+            contentScale = ContentScale.Fit,
+            colorFilter = filter
+        )
         return
     }
     Canvas(
@@ -89,6 +107,11 @@ internal fun CliFlagIcon(
             dstOffset = IntOffset.Zero,
             dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
             filterQuality = FilterQuality.High,
+            colorFilter = filter,
         )
     }
 }
+
+private val MonochromeFlagFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+internal val LocalCliMonochromeFlags = staticCompositionLocalOf { false }

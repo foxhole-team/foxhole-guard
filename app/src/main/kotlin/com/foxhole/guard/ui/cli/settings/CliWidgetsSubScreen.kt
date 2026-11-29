@@ -2,7 +2,6 @@ package com.foxhole.guard.ui.cli.settings
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,8 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,12 +36,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.StatusWidgetLayoutMode
+import com.foxhole.core.model.ThemeMode
 import com.foxhole.core.model.WidgetKindAppearance
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.HomeWidgetKind
-import com.foxhole.guard.ui.cli.CliColors
-import com.foxhole.guard.ui.cli.CliLightColors
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliBottomChromeClearance
@@ -55,7 +51,6 @@ import com.foxhole.guard.ui.cli.components.CliDropdownOption
 import com.foxhole.guard.ui.cli.components.CliDropdownRow
 import com.foxhole.guard.ui.cli.components.CliFlagIcon
 import com.foxhole.guard.ui.cli.components.CliIcon
-import com.foxhole.guard.ui.cli.components.CliInputModal
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.CliScreenHeader
@@ -67,16 +62,14 @@ import com.foxhole.guard.ui.onStatusWidgetLayoutModeChanged
 import com.foxhole.guard.ui.onWidgetAlphaPercentChanged
 import com.foxhole.guard.ui.onWidgetBlackBackgroundChanged
 import com.foxhole.guard.ui.onWidgetOutlineChanged
+import com.foxhole.guard.widget.LocalWidgetNight
 import com.foxhole.guard.widget.SELECTABLE_STATUS_WIDGET_LAYOUT_MODES
-import com.foxhole.guard.widget.WIDGET_DEFAULT_OPACITY_PERCENT
-import com.foxhole.guard.widget.WIDGET_OPACITY_CUSTOM_OPTION_ID
-import com.foxhole.guard.widget.WIDGET_OPACITY_MAX_PERCENT
-import com.foxhole.guard.widget.WIDGET_OPACITY_MIN_PERCENT
+import com.foxhole.guard.widget.WidgetPreviewPalette
 import com.foxhole.guard.widget.activeStatusWidgetLayoutMode
+import com.foxhole.guard.widget.forWidgetPreview
 import com.foxhole.guard.widget.statusAppearanceForWidget
 import com.foxhole.guard.widget.webAppsAppearanceForWidget
-import com.foxhole.guard.widget.widgetOpacityDraft
-import com.foxhole.guard.widget.widgetOpacityPresentation
+import com.foxhole.guard.widget.widgetLogo
 
 @Composable
 internal fun CliWidgetsSubScreen(
@@ -89,6 +82,7 @@ internal fun CliWidgetsSubScreen(
     val widgets = state.settings.widgets
     val statusLayoutMode = activeStatusWidgetLayoutMode(widgets.statusLayoutMode)
     val themeMode = state.settings.ui.themeMode
+    val night = themeMode == ThemeMode.OLED
     val connected = home.connection.isRouteConnection()
     val transition = home.connection.isRouteTransition()
     Column(
@@ -116,12 +110,14 @@ internal fun CliWidgetsSubScreen(
                 layoutMode = statusLayoutMode,
                 onLayoutModeChange = viewModel::onStatusWidgetLayoutModeChanged,
             ) { appearance ->
-                CliStatusWidgetPreview(
-                    appearance = appearance,
-                    connected = connected,
-                    transition = transition,
-                    layoutMode = statusLayoutMode,
-                )
+                WidgetPreviewPalette(night) {
+                    CliStatusWidgetPreview(
+                        appearance = appearance.forWidgetPreview(night),
+                        connected = connected,
+                        transition = transition,
+                        layoutMode = statusLayoutMode,
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(CliSpacing.sm))
             CliWidgetKindPanel(
@@ -132,11 +128,14 @@ internal fun CliWidgetsSubScreen(
                 description = stringResource(R.string.cli_webapps_widget_description),
                 appearance = widgets.webAppsAppearanceForWidget(context, themeMode),
             ) { appearance ->
-                CliWebAppsWidgetPreview(viewModel = viewModel, appearance = appearance)
+                WidgetPreviewPalette(night) {
+                    CliWebAppsWidgetPreview(viewModel = viewModel, appearance = appearance.forWidgetPreview(night))
+                }
             }
             Spacer(modifier = Modifier.height(CliSpacing.sm))
             CliFoxWidgetPanel(
                 viewModel = viewModel,
+                night = night,
             )
             Spacer(modifier = Modifier.height(CliSpacing.sm))
         }
@@ -216,6 +215,7 @@ private fun CliStatusWidgetLayoutRow(
 @Composable
 private fun CliFoxWidgetPanel(
     viewModel: HomeViewModel,
+    night: Boolean,
 ) {
     CliPanel(
         title = stringResource(R.string.fox_status_widget_label),
@@ -223,9 +223,9 @@ private fun CliFoxWidgetPanel(
         modifier = Modifier.fillMaxWidth(),
         infoText = stringResource(R.string.fox_status_widget_description),
     ) {
-        CliWidgetPreviewSurface(fill = Color.Transparent, outlined = false) {
+        CliWidgetPreviewSurface(fill = if (night) Color.Black else Color.Transparent, outlined = false) {
             Image(
-                painter = painterResource(R.drawable.ic_launcher_openwrt),
+                painter = painterResource(widgetLogo(night, R.drawable.fox_brand)),
                 contentDescription = null,
                 modifier = Modifier.size(FOX_PREVIEW_SIZE),
             )
@@ -331,46 +331,51 @@ private fun CliSimpleStatusWidgetPreview(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 Image(
-                    painter = painterResource(R.drawable.ic_launcher_openwrt),
+                    painter = painterResource(widgetLogo(LocalWidgetNight.current, R.drawable.fox_brand)),
                     contentDescription = stringResource(R.string.widget_status_open_app),
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(38.dp),
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false),
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = stringResource(
-                        when {
-                            connected -> R.string.cli_home_status_connected_vpn
-                            transition -> R.string.cli_home_status_connecting
-                            else -> R.string.cli_home_status_none
-                        },
-                    ),
-                    style = smallType.copy(fontSize = 14.sp, lineHeight = 15.sp),
-                    color = when {
-                        connected -> colors.ok
-                        transition -> colors.info
-                        else -> colors.err
-                    },
-                    maxLines = 2,
-                    softWrap = true,
+                val statusColor = when {
+                    connected -> colors.ok
+                    transition -> colors.info
+                    else -> colors.err
+                }
+                val status = stringResource(
+                    when {
+                        connected -> R.string.widget_status_vpn_connected
+                        transition -> R.string.cli_home_status_connecting
+                        else -> R.string.widget_status_vpn_disconnected
+                    }
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        painter = painterResource(R.drawable.lin_device),
-                        contentDescription = stringResource(R.string.cli_rt_device),
-                        colorFilter = ColorFilter.tint(if (connected) colors.vpn else colors.dim),
-                        modifier = Modifier.size(14.dp),
+                        painterResource(R.drawable.lin_globe),
+                        null,
+                        Modifier.size(14.dp),
+                        colorFilter = ColorFilter.tint(statusColor)
                     )
                     Spacer(modifier = Modifier.width(3.dp))
+                    Text(
+                        text = status,
+                        style = smallType.copy(fontSize = 14.sp, lineHeight = 15.sp),
+                        color = statusColor,
+                        maxLines = 2,
+                        softWrap = true,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     CliFlagIcon(
                         countryCode = SIMPLE_PREVIEW_COUNTRY_CODE,
                         style = smallType.copy(fontSize = 13.sp, lineHeight = 15.sp),
@@ -383,36 +388,8 @@ private fun CliSimpleStatusWidgetPreview(
                     )
                 }
             }
-        }
-        val actionColor = if (textTone == Color.Black) {
-            if (active) CliLightColors.err else CliLightColors.ok
-        } else {
-            if (active) CliColors().err else CliColors().ok
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .background(if (textTone == Color.Black) Color.White else Color.Black, RoundedCornerShape(24.dp))
-                .border(2.dp, actionColor, RoundedCornerShape(24.dp)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.lin_power),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(actionColor),
-                modifier = Modifier.size(19.dp),
-            )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(
-                    if (active) R.string.widget_status_disconnect_action else R.string.widget_status_connect_action,
-                ),
-                style = smallType.copy(fontSize = 12.sp),
-                color = actionColor,
-                maxLines = 1,
-            )
+            com.foxhole.guard.widget.WidgetRoundPowerPreview(active = active, light = textTone == Color.Black)
         }
     }
 }
@@ -591,58 +568,7 @@ private fun CliWidgetAlphaRow(
     alphaPercent: Int,
     onAlphaChange: (Int) -> Unit,
 ) {
-    val presentation = widgetOpacityPresentation(alphaPercent)
-    val customLabel = stringResource(R.string.cli_common_custom)
-    var customOpen by rememberSaveable { mutableStateOf(false) }
-    var customDraft by rememberSaveable { mutableStateOf("") }
-    val options =
-        presentation.choices.map { choice ->
-            CliDropdownOption(
-                id = choice.id,
-                label = if (choice.custom) {
-                    customLabel
-                } else {
-                    "${choice.percent}%"
-                },
-            )
-        }
-    CliDropdownRow(
-        label = stringResource(R.string.cli_widget_alpha),
-        value = if (presentation.selectedId == WIDGET_OPACITY_CUSTOM_OPTION_ID) {
-            "$customLabel · ${presentation.percent}%"
-        } else {
-            "$WIDGET_DEFAULT_OPACITY_PERCENT%"
-        },
-        options = options,
-        selectedId = presentation.selectedId,
-        onSelect = { id ->
-            if (id == WIDGET_OPACITY_CUSTOM_OPTION_ID) {
-                customDraft = presentation.percent.toString()
-                customOpen = true
-            } else if (id == WIDGET_DEFAULT_OPACITY_PERCENT.toString()) {
-                customOpen = false
-                onAlphaChange(WIDGET_DEFAULT_OPACITY_PERCENT)
-            }
-        },
-    )
-    if (customOpen) {
-        CliInputModal(
-            title = stringResource(R.string.cli_widget_alpha),
-            prompt = "%",
-            value = customDraft,
-            onValueChange = { raw -> widgetOpacityDraft(raw)?.let { customDraft = it } },
-            onSubmit = {
-                customDraft.toIntOrNull()
-                    ?.takeIf { it in WIDGET_OPACITY_MIN_PERCENT..WIDGET_OPACITY_MAX_PERCENT }
-                    ?.let { percent ->
-                        onAlphaChange(percent)
-                        customOpen = false
-                    }
-            },
-            onDismiss = { customOpen = false },
-            numeric = true,
-        )
-    }
+    com.foxhole.guard.widget.WidgetBackgroundSlider(alphaPercent, onOpacityChange = onAlphaChange)
 }
 
 @Composable

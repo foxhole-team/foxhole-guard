@@ -159,6 +159,9 @@ private suspend fun FoxholeVpnService.healLocalGuardChildCasualty(
 
 internal fun FoxholeVpnService.isI2pEndpointLeaseCurrent(session: VpnSession): Boolean {
     val expectedGeneration = session.i2pEndpointGeneration ?: return true
+    if (session.profileId != FoxholeVpnService.LOCAL_GUARD_PROFILE_ID) {
+        return container.i2pdManager.hasPreparedTunnel(expectedGeneration)
+    }
     val snapshot = container.i2pdManager.snapshot()
     return snapshot.state == I2pdState.RUNNING && snapshot.endpoints?.generation == expectedGeneration
 }

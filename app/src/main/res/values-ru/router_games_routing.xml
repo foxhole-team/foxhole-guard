@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_games_direct">Игры без VPN</string>
+    <string name="router_games_direct_help">Когда VPN на роутере подключён и обход VPN для своей страны действует на всю локальную сеть, напрямую идут соединения с ретрансляторами Steam для Dota 2 и CS2 и поддерживаемый трафик Riot Direct для League of Legends и VALORANT. Для Fortnite напрямую идут только региональные проверки задержки. Явные правила VPN для устройств и сайтов сохраняются.</string>
+</resources>

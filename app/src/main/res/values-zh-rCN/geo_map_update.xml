@@ -1,0 +1,9 @@
+<resources>
+    <string name="geo_map_checking">正在验证 GeoIP 签名清单</string>
+    <string name="geo_map_installing">正在验证地址范围并安装 GeoIP</string>
+    <string name="geo_map_network_failed">无法下载 GeoIP 数据。请检查网络连接后重试。</string>
+    <string name="geo_map_signature_failed">无法验证 GeoIP 清单的签名，未安装数据库。</string>
+    <string name="geo_map_manifest_failed">已签名的 GeoIP 清单无效、不兼容或已过期。</string>
+    <string name="geo_map_integrity_failed">下载的 GeoIP 数据与签名清单不符。</string>
+    <string name="geo_map_install_failed">无法验证或保存 GeoIP 数据库。请检查剩余存储空间后重试。</string>
+</resources>

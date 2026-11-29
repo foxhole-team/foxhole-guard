@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -14,8 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.ui.cli.cliScaledSp
@@ -75,3 +78,23 @@ private fun cliAttentionPulse(label: String): Float {
 }
 
 internal fun cliStatusDotAnimates(pulsing: Boolean): Boolean = pulsing
+
+@Composable
+internal fun CliPulseDot(color: Color, modifier: Modifier = Modifier, size: Dp = 12.dp, core: Dp = 3.dp) {
+    val phase = cliMotionPhase(cycleMs = 2_000)
+    Canvas(modifier.size(size)) {
+        val radius = core.toPx()
+        val time = phase.value
+        if (time in 0f..0.7f) {
+            val spread = com.foxhole.guard.ui.cli.map.cliOriginPulseSpread(time)
+            val stroke = .7.dp.toPx()
+            drawCircle(
+                color,
+                radius + (this.size.minDimension / 2f - radius - stroke / 2f) * spread,
+                alpha = .65f * (1f - spread),
+                style = Stroke(stroke)
+            )
+        }
+        drawCircle(color, radius)
+    }
+}

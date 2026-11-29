@@ -12,9 +12,9 @@
     <string name="guard_router_router_control_create_help">Client Hysteria2. Nécessite une adresse publique du routeur et un accès VPN entrant configuré.</string>
     <string name="guard_router_router_control_enable">Gestion du routeur</string>
     <string name="guard_router_router_control_enable_help">Activer ou désactiver la gestion du routeur.</string>
-    <string name="guard_router_router_control_home_help">Smart déconnecte uniquement le profil VPN domestique actif importé de ce routeur associé lorsque son réseau Wi-Fi domestique authentifié et le routage VPN sont vérifiés. Le passage au réseau mobile reconnecte le même profil inchangé. Le serveur VPN domestique et la gestion mobile doivent être activés. Les autres profils, les autres réseaux Wi-Fi et les actions manuelles restent prioritaires. Smart est désactivé par défaut et nécessite la notification de surveillance. La reconnexion est tentée pendant 90 secondes après la perte du réseau Wi-Fi domestique, pas après la pause du VPN. Une commande manuelle ou un profil modifié annule la transition. Guard bascule uniquement les sessions VPN seules ; les modes mixtes Tor, I2P, pare-feu et filtres DNS continuent de fonctionner.</string>
+    <string name="guard_router_router_control_home_help">Smart suspend uniquement le profil VPN actif de ce routeur associé après vérification du Wi-Fi domestique et du VPN du routeur. Sur le réseau mobile ou un autre Wi-Fi, Smart reconnecte ce profil sous 90 secondes ou propose une connexion dans la notification. Un arrêt manuel ou un changement de profil annule la transition. Activez le serveur VPN domestique, la gestion mobile et la notification de suivi. Le pare-feu local reste actif.</string>
     <string name="guard_router_router_control_import_phone">IMPORTER SUR LE TÉLÉPHONE</string>
-    <string name="guard_router_router_control_imported">Profil importé</string>
+    <string name="guard_router_router_control_imported">Profil VPN importé avec succès</string>
     <string name="guard_router_router_control_lan_clients">Appareils domestiques</string>
     <string name="guard_router_router_control_lan_help">Choisissez VPN ou « Sans VPN » pour chaque appareil. VPN est utilisé par défaut. Le démarrage du profil VPN se gère séparément.</string>
     <string name="guard_router_router_control_pairing_required">Appairage indisponible. Reconnectez-vous au routeur.</string>
@@ -62,7 +62,7 @@
     <string name="guard_router_router_engines_verification_failed">Le routeur a rejeté les fichiers d’installation.</string>
     <string name="guard_router_router_engines_verifying">Vérification des fichiers</string>
     <string name="guard_router_router_help_country_source">Si activé, le trafic local contourne le VPN. Par exemple, si le routeur se trouve en RU, les sites et services de RU utilisent l’adresse IP du routeur. Le trafic vers les services étrangers passe par la connexion VPN active.</string>
-    <string name="guard_router_router_help_home">Smart déconnecte uniquement le profil VPN domestique actif importé de ce routeur associé lorsque son réseau Wi-Fi domestique authentifié et le routage VPN sont vérifiés. Le passage au réseau mobile reconnecte le même profil inchangé. Le serveur VPN domestique et la gestion mobile doivent être activés. Les autres profils, les autres réseaux Wi-Fi et les actions manuelles restent prioritaires. Smart est désactivé par défaut et nécessite la notification de surveillance. La reconnexion est tentée pendant 90 secondes après la perte du réseau Wi-Fi domestique, pas après la pause du VPN. Une commande manuelle ou un profil modifié annule la transition. Guard bascule uniquement les sessions VPN seules ; les modes mixtes Tor, I2P, pare-feu et filtres DNS continuent de fonctionner.</string>
+    <string name="guard_router_router_help_home">Smart déconnecte uniquement le profil VPN domestique actif importé de ce routeur associé lorsque son réseau Wi-Fi domestique authentifié et le routage VPN sont vérifiés. Le passage au réseau mobile reconnecte le même profil inchangé. Le serveur VPN domestique et la gestion mobile doivent être activés. Les autres profils, les autres réseaux Wi-Fi et les actions manuelles restent prioritaires. Smart est désactivé par défaut et nécessite la notification de surveillance. La reconnexion est tentée pendant 90 secondes après la perte du réseau Wi-Fi domestique, pas après la pause du VPN. Une commande manuelle ou un profil modifié annule la transition. Guard bascule uniquement les sessions VPN seules ; les modes mixtes TOR, I2P, pare-feu et filtres DNS continuent de fonctionner.</string>
     <string name="guard_router_router_help_install_server">Activez cette option si vos appareils doivent se connecter au routeur par VPN via son adresse IP publique. L’assistant téléchargera et installera un composant serveur Hysteria2 distinct. L’accès à distance nécessite une adresse IPv4 publique statique et un port UDP ouvert. Vous pourrez terminer la configuration après l’installation.</string>
     <string name="guard_router_router_help_open">Aide : %1$s</string>
     <string name="guard_router_router_help_password">Saisissez le mot de passe administrateur OpenWrt. L’identifiant habituel est root.</string>
@@ -144,12 +144,12 @@
     <string name="guard_router_router_review_unpair">Désappairer le routeur ?</string>
     <string name="guard_router_router_review_unpair_description">Le téléphone ne pourra plus gérer le routeur. Le VPN continuera de fonctionner tant que FoxHole OpenWrt n’est pas supprimé.</string>
     <string name="guard_router_router_review_vpn_clients">Clients VPN</string>
-    <string name="guard_router_router_updates_apply">Mettre à jour</string>
+    <string name="guard_router_router_updates_apply">Télécharger et appliquer</string>
     <string name="guard_router_router_updates_auth_failed">L’autorisation du routeur a été refusée. Associez-le à nouveau pour continuer.</string>
     <string name="guard_router_router_updates_auto">Mise à jour automatique</string>
     <string name="guard_router_router_updates_auto_help">Si activé, le routeur vérifie et installe toutes les 24 heures les mises à jour vérifiées des paquets FoxHole. Vous pouvez désactiver cette option à l’installation ou plus tard dans les paramètres du routeur. La politique reste sur le routeur après la dissociation.</string>
     <string name="guard_router_router_updates_automatic_job">Mise à jour automatique sur le routeur</string>
-    <string name="guard_router_router_updates_available">Mise à jour disponible</string>
+    <string name="guard_router_router_updates_available">Une version plus récente du logiciel est disponible</string>
     <string name="guard_router_router_updates_available_version">Version disponible : %1$s</string>
     <string name="guard_router_router_updates_changes">Modifications à installer</string>
     <string name="guard_router_router_updates_check">Vérifier</string>
@@ -259,7 +259,7 @@
     <string name="guard_router_router_control_hide_offline">Masquer les appareils hors ligne</string>
     <string name="guard_router_router_control_hide_offline_help">Masquer les appareils qui ne sont pas actuellement connectés à votre réseau domestique.</string>
     <string name="guard_router_router_review_no_online_devices">Aucun appareil en ligne</string>
-    <string name="guard_router_router_updates_check_entry">Rechercher une mise à jour</string>
+    <string name="guard_router_router_updates_check_entry">Rechercher des mises à jour</string>
     <string name="guard_router_router_control_available_protocols">Protocoles disponibles : %1$s</string>
     <string name="guard_router_router_control_protocols_unknown">Protocoles disponibles : inconnus</string>
     <string name="guard_router_router_control_protocols_loading">Protocoles disponibles : vérification…</string>
@@ -269,4 +269,11 @@
     <string name="guard_router_router_control_home_vpn_help">Permet de gérer ce routeur associé via son profil VPN domestique importé et approuvé sur les réseaux mobiles ou un autre Wi-Fi. Le serveur VPN domestique et « Gestion sur les réseaux mobiles » doivent être activés, et l’adresse IP publique confirmée.</string>
     <string name="guard_router_router_updates_checking">Recherche de mises à jour</string>
     <string name="guard_router_router_updates_core_current">Les modules FoxHole Core sont à jour</string>
+    <string name="router_package_update_screen">Mise à jour de FoxHole OpenWRT</string>
+    <string name="router_package_installed_version">Version actuelle</string>
+    <string name="router_package_target_version">Version à télécharger</string>
+    <string name="router_package_release_notes">Nouveautés</string>
+    <string name="router_package_notes_loading">Chargement des nouveautés…</string>
+    <string name="router_package_notes_unavailable">Nouveautés indisponibles</string>
+    <string name="router_openwrt_management_action">Gérer FoxHole OpenWrt</string>
 </resources>

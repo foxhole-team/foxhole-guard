@@ -19,12 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -42,6 +43,8 @@ import com.foxhole.guard.R
 internal val CliNeonBlue = Color(0xFF2FD9F2)
 
 internal val CliDataBlue = Color(0xFF58A6FF)
+
+internal val CliGuardOrange = Color(0xFFF07A14)
 
 internal val CliAutoGreen = Color(0xFF7FB34A)
 
@@ -106,6 +109,12 @@ data class CliColors(
 }
 
 val LocalCliColors = staticCompositionLocalOf { CliColors() }
+
+internal val LocalCliNight = staticCompositionLocalOf { false }
+
+@Composable
+@ReadOnlyComposable
+internal fun guardFoxArtwork(): Int = if (LocalCliNight.current) R.drawable.foxhole_night else R.drawable.fox_brand
 
 val LocalCliPanelAppearance = staticCompositionLocalOf { PanelAppearance.STANDARD }
 
@@ -280,13 +289,20 @@ internal const val CLI_PIXEL_FONT_SIZE_SCALE =
 internal fun cliTypography(pixelArtEnabled: Boolean = true, arabic: Boolean = false): CliTypography {
     val type = if (pixelArtEnabled) CliPixelArtTypography else CliUnifiedTypography
     if (!arabic) return type
-    return type.copy(body = type.body.arabic(), small = type.small.arabic(),
-        title = type.title.arabic(), display = type.display.arabic(), button = type.button.arabic())
+    return type.copy(
+        body = type.body.arabic(),
+        small = type.small.arabic(),
+        title = type.title.arabic(),
+        display = type.display.arabic(),
+        button = type.button.arabic()
+    )
 }
 
 private fun TextStyle.arabic(): TextStyle = copy(fontFamily = FontFamily.SansSerif, letterSpacing = 0.sp)
 
-private fun String.hasArabic(): Boolean = any { it in '\u0600'..'\u06ff' || it in '\u0750'..'\u077f' || it in '\u08a0'..'\u08ff' }
+private fun String.hasArabic(): Boolean = any {
+    it in '\u0600'..'\u06ff' || it in '\u0750'..'\u077f' || it in '\u08a0'..'\u08ff'
+}
 
 internal val CLI_ICON_OPTICAL_OFFSET = 0.dp
 
@@ -302,6 +318,7 @@ fun cliMetricDp(baseDp: Float): Dp =
 
 val LocalCliType = staticCompositionLocalOf { CliPixelArtTypography }
 
+internal val LocalHideHints = compositionLocalOf { true }
 val LocalCliPixelArtEnabled = staticCompositionLocalOf { true }
 
 @Composable
@@ -318,15 +335,17 @@ internal fun cliScreenTitleStyleFor(
     text: String,
     pixelArtEnabled: Boolean = true,
 ): TextStyle =
-    if (text.hasArabic()) CliMonoHeadingDisplay.arabic()
-    else if (pixelArtEnabled) CliHeadingDisplay else CliMonoHeadingDisplay
+    if (text.hasArabic()) {
+        CliMonoHeadingDisplay.arabic()
+    } else if (pixelArtEnabled) CliHeadingDisplay else CliMonoHeadingDisplay
 
 internal fun cliDisplayStyleFor(
     text: String,
     pixelArtEnabled: Boolean = true,
 ): TextStyle =
-    if (text.hasArabic()) CliMonoHeadingDisplay.arabic()
-    else if (pixelArtEnabled) CliHeadingDisplay else CliMonoHeadingDisplay
+    if (text.hasArabic()) {
+        CliMonoHeadingDisplay.arabic()
+    } else if (pixelArtEnabled) CliHeadingDisplay else CliMonoHeadingDisplay
 
 @Composable
 @ReadOnlyComposable
@@ -337,8 +356,9 @@ internal fun cliTitleStyleFor(
     text: String,
     pixelArtEnabled: Boolean = true,
 ): TextStyle =
-    if (text.hasArabic()) CliMonoHeadingTitle.arabic()
-    else if (pixelArtEnabled) CliHeadingTitle else CliMonoHeadingTitle
+    if (text.hasArabic()) {
+        CliMonoHeadingTitle.arabic()
+    } else if (pixelArtEnabled) CliHeadingTitle else CliMonoHeadingTitle
 
 @Composable
 @ReadOnlyComposable
@@ -349,8 +369,9 @@ internal fun cliPanelTitleStyleFor(
     text: String,
     pixelArtEnabled: Boolean = true,
 ): TextStyle =
-    if (text.hasArabic()) CliMonoHeadingTitle.arabic()
-    else if (pixelArtEnabled) CliHeadingTitle else CliMonoHeadingTitle
+    if (text.hasArabic()) {
+        CliMonoHeadingTitle.arabic()
+    } else if (pixelArtEnabled) CliHeadingTitle else CliMonoHeadingTitle
 
 @Composable
 @ReadOnlyComposable
@@ -367,12 +388,6 @@ fun cliCaptionSpanStyle(text: String): SpanStyle =
 fun cliLabelText(text: String): String =
     cliTitleCaseLabel(text)
 
-internal fun cliTitleCaseLabel(text: String): String =
-    text.replaceFirstChar { char -> char.uppercaseChar() }
-
-internal fun cliHeadingText(text: String): String =
-    text.uppercase()
-
 @Composable
 @ReadOnlyComposable
 fun cliRowTextStyle(): TextStyle =
@@ -380,8 +395,9 @@ fun cliRowTextStyle(): TextStyle =
 
 @Composable
 internal fun cliFontPreviewStyle(pixelArtEnabled: Boolean): TextStyle = cliRowTextStyle().copy(
-    fontFamily = if (LocalConfiguration.current.locales[0].language == "ar") FontFamily.SansSerif
-        else if (pixelArtEnabled) Tiny5Family else JetBrainsMonoBoldFamily,
+    fontFamily = if (LocalConfiguration.current.locales[0].language == "ar") {
+        FontFamily.SansSerif
+    } else if (pixelArtEnabled) Tiny5Family else JetBrainsMonoBoldFamily,
     fontWeight = if (pixelArtEnabled) FontWeight.Normal else FontWeight.Bold,
 )
 
@@ -440,16 +456,6 @@ object CliType {
 
 internal val CliWarmDarkColors = CliColors().withAccentHue(CliAutoGreen, light = false)
 
-internal val CliOledDarkColors = CliWarmDarkColors.copy(
-    bg = Color.Black,
-    panel = Color.Black,
-    panelAlt = Color.Black,
-    map = CliWarmDarkColors.map.copy(
-        water = Color.Black,
-        land = Color.Black,
-    ),
-)
-
 internal val CliLightColors = CliColors(
     bg = Color(0xFFF2E8D5),
     panel = Color(0xFFFFF8EA),
@@ -505,7 +511,7 @@ internal fun cliPanelAppearanceFor(themeMode: ThemeMode): PanelAppearance =
     }
 
 private val DarkAccentHues = mapOf(
-    AccentColor.ORANGE to Color(0xFFF07A14),
+    AccentColor.ORANGE to CliGuardOrange,
     AccentColor.GREEN to CliAutoGreen,
     AccentColor.LIME to Color(0xFFA3E635),
     AccentColor.BLUE to CliDataBlue,
@@ -550,7 +556,7 @@ internal fun cliColorsFor(
     val base = when (resolvedThemeMode) {
         ThemeMode.SYSTEM -> error("theme mode must be resolved before selecting fixed colors")
         ThemeMode.DARK -> CliWarmDarkColors
-        ThemeMode.OLED -> CliOledDarkColors
+        ThemeMode.OLED -> return cliMonochromeColors(light = false)
         ThemeMode.LIGHT -> CliLightColors
     }
     val resolvedAccent = if (accent == AccentColor.AUTO) AccentColor.GREEN else accent
@@ -603,6 +609,28 @@ internal fun cliColorsFromDynamicScheme(
     )
 }
 
+private fun cliNightScheme(colors: CliColors) = darkColorScheme(
+    primary = colors.fg, onPrimary = colors.bg,
+    primaryContainer = colors.panelAlt, onPrimaryContainer = colors.fg,
+    inversePrimary = colors.bg,
+    secondary = colors.info, onSecondary = colors.bg,
+    secondaryContainer = colors.panelAlt, onSecondaryContainer = colors.fg,
+    tertiary = colors.data, onTertiary = colors.bg,
+    tertiaryContainer = colors.panelAlt, onTertiaryContainer = colors.fg,
+    background = colors.bg, onBackground = colors.fg,
+    surface = colors.panel, onSurface = colors.fg,
+    surfaceVariant = colors.panelAlt, onSurfaceVariant = colors.dim,
+    surfaceTint = colors.fg,
+    inverseSurface = colors.fg, inverseOnSurface = colors.bg,
+    error = colors.err, onError = colors.bg,
+    errorContainer = colors.panelAlt, onErrorContainer = colors.fg,
+    outline = colors.border, outlineVariant = colors.border, scrim = colors.bg,
+    surfaceBright = colors.panelAlt, surfaceDim = colors.bg,
+    surfaceContainerLowest = colors.bg, surfaceContainerLow = colors.panel,
+    surfaceContainer = colors.panel, surfaceContainerHigh = colors.panelAlt,
+    surfaceContainerHighest = colors.border,
+)
+
 private fun cliSchemeFor(colors: CliColors, light: Boolean) = if (light) {
     lightColorScheme(
         primary = colors.accent,
@@ -615,6 +643,7 @@ private fun cliSchemeFor(colors: CliColors, light: Boolean) = if (light) {
         surfaceVariant = colors.panelAlt,
         onSurfaceVariant = colors.dim,
         outline = colors.border,
+        outlineVariant = colors.border,
         error = colors.err,
     )
 } else {
@@ -629,6 +658,7 @@ private fun cliSchemeFor(colors: CliColors, light: Boolean) = if (light) {
         surfaceVariant = colors.panelAlt,
         onSurfaceVariant = colors.dim,
         outline = colors.border,
+        outlineVariant = colors.border,
         error = colors.err,
     )
 }
@@ -639,6 +669,7 @@ fun CliTheme(
     accentColor: AccentColor = AccentColor.AUTO,
     pixelArtEnabled: Boolean = true,
     monochromeEnabled: Boolean = false,
+    hideHints: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val resolvedThemeMode = cliResolvedThemeMode(themeMode)
@@ -661,15 +692,17 @@ fun CliTheme(
         } ?: cliColorsFor(resolvedThemeMode, accentColor, monochromeEnabled)
     }
     val scheme = dynamicScheme ?: remember(resolvedThemeMode, accentColor, colors) {
-        cliSchemeFor(colors, light)
+        if (resolvedThemeMode == ThemeMode.OLED) cliNightScheme(colors) else cliSchemeFor(colors, light)
     }
     CompositionLocalProvider(
-        LocalCliMonochrome provides monochromeEnabled,
+        LocalCliMonochrome provides (monochromeEnabled || resolvedThemeMode == ThemeMode.OLED),
         LocalCliColors provides colors,
+        LocalCliNight provides (resolvedThemeMode == ThemeMode.OLED),
         LocalCliPanelAppearance provides resolvedAppearance,
         LocalCliDynamicColors provides (dynamicScheme != null),
         LocalCliType provides cliTypography(pixelArtEnabled, LocalConfiguration.current.locales[0].language == "ar"),
         LocalCliPixelArtEnabled provides pixelArtEnabled,
+        LocalHideHints provides hideHints,
     ) {
         MaterialTheme(colorScheme = scheme, content = content)
     }

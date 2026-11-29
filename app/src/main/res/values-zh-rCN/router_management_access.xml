@@ -2,6 +2,11 @@
     <string name="router_management_disconnect_vpn">如需管理或设置路由器，请断开当前的 VPN 连接。</string>
     <string name="router_management_unavailable_home">路由器暂时不可用。请连接到您的家庭 Wi-Fi 网络。</string>
     <string name="router_management_unavailable_title">路由器不可用</string>
-    <string name="router_management_unavailable_home_network">请连接到路由器的家庭 Wi-Fi 网络（使用移动数据时也需要连接）。</string>
+    <string name="router_management_unavailable_home_network">请连接路由器的家庭 Wi-Fi。</string>
     <string name="router_management_unavailable_vpn">请断开 VPN 网络。</string>
+    <string name="router_management_unavailable_mobile">你正在使用移动网络</string>
+    <string name="router_smart_manual_required">需要手动连接</string>
+    <string name="router_smart_manual_body">重新连接在家中暂停的 VPN 配置。</string>
+    <string name="router_smart_manual_connect">连接</string>
+    <string name="router_unpaired_mobile">移动网络下无法管理 FoxHole Guard 软件包。请连接到 Wi-Fi 网络。</string>
 </resources>

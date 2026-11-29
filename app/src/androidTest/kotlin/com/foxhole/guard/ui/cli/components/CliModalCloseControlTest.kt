@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
@@ -36,7 +38,7 @@ class CliModalCloseControlTest {
                 CliBottomSheet(
                     onDismiss = { dismissed = true },
                     title = "test",
-                    closeActionTag = CLOSE_TAG,
+                    closeAction = CliSheetCloseAction(tag = CLOSE_TAG),
                 ) {
                     Text("body")
                 }
@@ -65,8 +67,8 @@ class CliModalCloseControlTest {
                 CliBottomSheet(
                     onDismiss = {},
                     title = "test",
-                    closeActionTag = FOOTER_CLOSE_TAG,
-                    footerLeading = {
+                    closeAction = CliSheetCloseAction(tag = FOOTER_CLOSE_TAG),
+                    footerAction = CliSheetFooterAction.Leading {
                         CliButton(
                             label = "test",
                             onClick = {},
@@ -98,8 +100,8 @@ class CliModalCloseControlTest {
                 CliBottomSheet(
                     onDismiss = {},
                     title = "test",
-                    closeActionTag = TRAILING_CLOSE_TAG,
-                    footerTrailing = {
+                    closeAction = CliSheetCloseAction(tag = TRAILING_CLOSE_TAG),
+                    footerAction = CliSheetFooterAction.Trailing {
                         CliButton(
                             label = "test",
                             onClick = {},
@@ -128,7 +130,7 @@ class CliModalCloseControlTest {
     fun monochromeSheetDrawsItsBodyAfterAnimatedEntry() {
         composeRule.setContent {
             CliTheme(themeMode = ThemeMode.DARK, monochromeEnabled = true) {
-                CliBottomSheet(onDismiss = {}, title = "Monochrome", closeActionTag = "mono_close") {
+                CliBottomSheet(onDismiss = {}, title = "Monochrome", closeAction = CliSheetCloseAction(tag = "mono_close")) {
                     Box(Modifier.size(40.dp).background(Color.Red).testTag("mono_body"))
                 }
             }
@@ -136,17 +138,22 @@ class CliModalCloseControlTest {
         composeRule.mainClock.advanceTimeBy(SHEET_SETTLE_MS)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("mono_close").assertIsDisplayed()
-        val body = composeRule.onNodeWithTag("mono_body").assertIsDisplayed().fetchSemanticsNode()
-        // UiAutomation includes dialog windows on API 26; Compose captureToImage requires API 28 for them.
-        val screenshot = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
-        try {
-            val x = (body.positionOnScreen.x + body.boundsInRoot.width / 2).roundToInt()
-            val y = (body.positionOnScreen.y + body.boundsInRoot.height / 2).roundToInt()
-            val center = Color(screenshot.getPixel(x, y))
-            assertTrue("Monochrome mode must preserve independently colored sheet content", center.red > 0.9f && center.green < 0.1f && center.blue < 0.1f && center.alpha > 0.9f)
-        } finally {
-            screenshot.recycle()
+        val body = composeRule.onNodeWithTag("mono_body").assertIsDisplayed()
+        val center = if (android.os.Build.VERSION.SDK_INT >= 28) {
+            val pixels = body.captureToImage().toPixelMap()
+            pixels[pixels.width / 2, pixels.height / 2]
+        } else {
+            val node = body.fetchSemanticsNode()
+            val screenshot = requireNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+            try {
+                val x = (node.positionOnScreen.x + node.boundsInRoot.width / 2).roundToInt()
+                val y = (node.positionOnScreen.y + node.boundsInRoot.height / 2).roundToInt()
+                Color(screenshot.getPixel(x, y))
+            } finally {
+                screenshot.recycle()
+            }
         }
+        assertTrue("Monochrome mode must preserve independently colored sheet content", center.red > 0.9f && center.green < 0.1f && center.blue < 0.1f && center.alpha > 0.9f)
     }
 
     private companion object {

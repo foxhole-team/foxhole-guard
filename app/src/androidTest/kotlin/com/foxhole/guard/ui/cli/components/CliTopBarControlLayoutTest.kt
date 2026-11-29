@@ -5,6 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -39,7 +46,7 @@ class CliTopBarControlLayoutTest {
     @Test
     fun screenHeaderKeepsOneTitleBaselineForEveryTrailingSlot() {
         composeRule.setContent {
-            CliTheme {
+            CliTheme(hideHints = false) {
                 Column {
                     CliScreenHeader(
                         label = headerLabel(NO_TRAILING_KIND),
@@ -102,7 +109,7 @@ class CliTopBarControlLayoutTest {
     @Test
     fun russianTwoLineHeaderGrowsWithoutMovingTheTopBarAction() {
         composeRule.setContent {
-            CliTheme {
+            CliTheme(hideHints = false) {
                 Box(modifier = Modifier.width(280.dp)) {
                     CliScreenHeader(
                         label = LONG_RUSSIAN_HEADER,
@@ -137,54 +144,82 @@ class CliTopBarControlLayoutTest {
 
     @Test
     fun topBarActionsShareOneControlAndRightEdgeContract() {
+        val direction = mutableStateOf(LayoutDirection.Ltr)
         composeRule.setContent {
-            CliTheme {
-                Row {
-                    CliTopBarIconButton(
-                        icon = R.drawable.lin_settings,
-                        contentDescription = SETTINGS_KIND,
-                        onClick = {},
-                        modifier = Modifier.testTag(topBarTag(SETTINGS_KIND)),
-                    )
-                    CliTopBarIconButton(
-                        icon = R.drawable.lin_add,
-                        contentDescription = NEW_PROFILE_KIND,
-                        onClick = {},
-                        modifier = Modifier.testTag(topBarTag(NEW_PROFILE_KIND)),
-                    )
-                    CliHeaderHelpButton(
-                        contentDescription = HELP_KIND,
-                        topBar = true,
-                        alignIconToFirstLine = true,
-                        onClick = {},
-                        modifier = Modifier.testTag(topBarTag(HELP_KIND)),
-                    )
+            CompositionLocalProvider(LocalLayoutDirection provides direction.value) {
+                CliTheme(hideHints = false) {
+                    Row {
+                        CliTopBarIconButton(
+                            icon = R.drawable.lin_settings,
+                            contentDescription = SETTINGS_KIND,
+                            onClick = {},
+                            modifier = Modifier.testTag(topBarTag(SETTINGS_KIND)),
+                        )
+                        CliTopBarIconButton(
+                            icon = R.drawable.lin_add,
+                            contentDescription = NEW_PROFILE_KIND,
+                            onClick = {},
+                            modifier = Modifier.testTag(topBarTag(NEW_PROFILE_KIND)),
+                        )
+                        CliHeaderHelpButton(
+                            contentDescription = HELP_KIND,
+                            topBar = true,
+                            alignIconToFirstLine = true,
+                            onClick = {},
+                            modifier = Modifier.testTag(topBarTag(HELP_KIND)),
+                        )
+                    }
                 }
             }
         }
-
-        TOP_BAR_KINDS.forEach { kind ->
-            val controlNode = composeRule.onNodeWithTag(topBarTag(kind))
-            controlNode
-                .assertWidthIsEqualTo(CliTopBarControlSize)
-                .assertHeightIsEqualTo(CliTopBarControlSize)
-            val control = controlNode.fetchSemanticsNode().boundsInRoot
-            val glyph = composeRule
-                .onNodeWithContentDescription(kind, useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .boundsInRoot
-
-            assertEquals(control.right, glyph.right, POSITION_TOLERANCE_PX)
-            if (kind == HELP_KIND) {
-                assertEquals(control.top, glyph.top, POSITION_TOLERANCE_PX)
+        for (layout in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            composeRule.runOnIdle { direction.value = layout }
+            TOP_BAR_KINDS.forEach { kind ->
+                val controlNode = composeRule.onNodeWithTag(topBarTag(kind))
+                controlNode
+                    .assertWidthIsEqualTo(CliTopBarControlSize)
+                    .assertHeightIsEqualTo(CliTopBarControlSize)
+                val control = controlNode.getUnclippedBoundsInRoot()
+                val glyph = composeRule.onNodeWithContentDescription(kind, useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                assertEquals(24f, (glyph.bottom - glyph.top).value, 0.5f)
+                if (layout == LayoutDirection.Ltr) assertEquals(control.right.value, glyph.right.value, 0.5f)
+                else assertEquals(control.left.value, glyph.left.value, 0.5f)
+                if (kind == HELP_KIND) {
+                    assertEquals(control.top.value, glyph.top.value, 0.5f)
+                }
             }
         }
     }
 
     @Test
+    fun modalActionKeepsItsFullHitAreaWithoutPushingTheBodyDown() {
+        val showAction = mutableStateOf(false)
+        var clicks = 0
+        composeRule.setContent { CliTheme {
+            CliBottomSheet(onDismiss = {}, title = "HEADER", icon = R.drawable.lin_profiles,
+                trailing = if (!showAction.value) null else ({
+                    CliTopBarIconButton(R.drawable.lin_add, "Add profile", { clicks++ }, Modifier.testTag("modal-add"))
+                }), closeAction = CliSheetCloseAction(visible = false)) {
+                Text("Body", Modifier.height(80.dp))
+            }
+        } }
+        fun bodyGap() = composeRule.onNodeWithText("Body").getUnclippedBoundsInRoot().top -
+            composeRule.onNodeWithText("HEADER").getUnclippedBoundsInRoot().top
+        val before = bodyGap()
+        composeRule.runOnIdle { showAction.value = true }
+        assertEquals(before.value, bodyGap().value, 0.5f)
+        val action = composeRule.onNodeWithTag("modal-add").assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
+        val body = composeRule.onNodeWithText("Body").getUnclippedBoundsInRoot()
+        assertTrue(action.getUnclippedBoundsInRoot().bottom <= body.top + 0.5.dp)
+        action.performTouchInput { click(androidx.compose.ui.geometry.Offset(centerX, height - 2f)) }
+        composeRule.runOnIdle { assertEquals(1, clicks) }
+    }
+
+    @Test
     fun sectionTitleAndHelpGlyphsShareExactFirstLinePlacement() {
         composeRule.setContent {
-            CliTheme {
+            CliTheme(hideHints = false) {
                 Row(verticalAlignment = Alignment.Top) {
                     CliSectionHeaderIcon(
                         icon = R.drawable.lin_status,
@@ -218,7 +253,7 @@ class CliTopBarControlLayoutTest {
     @Test
     fun panelHelpGlyphFollowsTheFirstTitleLineWithinOneDp() {
         composeRule.setContent {
-            CliTheme {
+            CliTheme(hideHints = false) {
                 CliPanel(
                     title = PANEL_TITLE,
                     infoText = "help",
@@ -250,14 +285,14 @@ class CliTopBarControlLayoutTest {
     fun panelHelpGlyphDoesNotJumpWhenPixelArtChanges() {
         composeRule.setContent {
             Column {
-                CliTheme(pixelArtEnabled = true) {
+                CliTheme(pixelArtEnabled = true, hideHints = false) {
                     CliPanel(
                         title = PANEL_TITLE,
                         infoText = "help",
                         modifier = Modifier.testTag(PIXEL_PANEL_TAG),
                     ) {}
                 }
-                CliTheme(pixelArtEnabled = false) {
+                CliTheme(pixelArtEnabled = false, hideHints = false) {
                     CliPanel(
                         title = PANEL_TITLE,
                         infoText = "help",
@@ -296,7 +331,7 @@ class CliTopBarControlLayoutTest {
     @Test
     fun sharedIconPrimitiveStaysVerticallyCentered() {
         composeRule.setContent {
-            CliTheme {
+            CliTheme(hideHints = false) {
                 Row(
                     modifier = Modifier
                         .height(ICON_ROW_HEIGHT)

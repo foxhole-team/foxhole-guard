@@ -175,10 +175,26 @@ internal suspend fun FoxholeVpnService.resolveVpnStartOrReject(
             protocolOptionId = preparedProtocolOptionId,
             commandStartId = commandStartId,
         )
-    if (rejected) {
-        return null
+    return if (rejected) {
+        null
+    } else {
+        resolvedVpnStart(
+            requestedProfileId,
+            preparedProfileId,
+            preparedProtocolOptionId,
+            currentSettings,
+            torOnly
+        )
     }
-    val profileId = preparedProfileId
+}
+
+private fun FoxholeVpnService.resolvedVpnStart(
+    requestedProfileId: Long,
+    profileId: Long,
+    preparedProtocolOptionId: String?,
+    currentSettings: Settings,
+    torOnly: Boolean,
+): ResolvedVpnStart {
     if (profileId != requestedProfileId) {
         container.diagnosticsLogger.record("profile", "connect recovered missing service profile id")
     }

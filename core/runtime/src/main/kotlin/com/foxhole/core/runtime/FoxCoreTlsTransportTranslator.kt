@@ -265,11 +265,11 @@ private fun translateXhttpTransport(source: JsonObject, path: String): JsonObjec
         rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.mode")
     }
     val carrierPath = source.optionalString("path", path)?.takeIf(String::isNotEmpty) ?: "/"
-    if (carrierPath.length > 2048 || !carrierPath.startsWith('/') || carrierPath.any { it.code !in 0x21..0x7e || it == '#' }) {
+    if (carrierPath.length > 2048 || !carrierPath.startsWith('/') || !carrierPath.isVisibleHeaderText("#")) {
         rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.path")
     }
     val host = source.optionalString("host", path)?.takeIf(String::isNotEmpty)
-    if (host != null && (host.length > 255 || host.any { it.code !in 0x21..0x7e || it in "/?#@" })) {
+    if (host != null && !host.isCarrierAuthority(255)) {
         rejectFoxCoreConfig(FoxCoreConfigRejection.UNSUPPORTED_TRANSPORT, "$path.host")
     }
     return buildJsonObject {
@@ -609,3 +609,7 @@ private val REALITY_KEYS =
         "short_id",
         "spider_x",
     )
+
+private fun String.isVisibleHeaderText(forbidden: String): Boolean = all { it.code in 0x21..0x7e && it !in forbidden }
+
+private fun String.isCarrierAuthority(maximum: Int): Boolean = length <= maximum && isVisibleHeaderText("/?#@")

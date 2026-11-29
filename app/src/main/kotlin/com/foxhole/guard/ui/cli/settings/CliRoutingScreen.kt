@@ -78,12 +78,34 @@ internal fun CliRoutingScreen(
     LaunchedEffect(Unit) { viewModel.loadInstalledApps() }
     var showPicker by rememberSaveable { mutableStateOf(false) }
 
-    pendingRoutingScenario?.let { change ->
-        CliRoutingChangeConfirmSheet(
-            change = change,
-            onConfirm = viewModel::confirmPendingRoutingScenario,
-            onDismiss = viewModel::dismissPendingRoutingScenario,
+    val firewallRule by viewModel.pendingRuleFirewall.collectAsStateWithLifecycle()
+    if (firewallRule != null) {
+        com.foxhole.guard.ui.cli.components.CliConfirmSheet(
+            title = stringResource(R.string.rule_firewall_confirm_title),
+            icon = R.drawable.lin_fire,
+            question = stringResource(
+                if (firewallRule == com.foxhole.core.model.AppTunnelLane.BLOCK) {
+                    R.string.rule_firewall_block_message
+                } else {
+                    R.string.rule_firewall_exclude_message
+                }
+            ),
+            secondaryLabel = stringResource(R.string.rule_firewall_keep_off),
+            confirmLabel = stringResource(R.string.rule_firewall_enable_now),
+            onDismiss = { viewModel.pendingRuleFirewall.value = null },
+            onConfirm = {
+                viewModel.pendingRuleFirewall.value = null
+                viewModel.onFirewallEnabledChanged(true)
+            },
         )
+    } else {
+        pendingRoutingScenario?.let { change ->
+            CliRoutingChangeConfirmSheet(
+                change = change,
+                onConfirm = viewModel::confirmPendingRoutingScenario,
+                onDismiss = viewModel::dismissPendingRoutingScenario,
+            )
+        }
     }
 
     BackHandler(enabled = showPicker) { showPicker = false }
@@ -136,15 +158,21 @@ private fun CliRoutingRootColumn(
                 CliScreenHeader(
                     label = stringResource(R.string.cli_dock_apps),
                     icon = R.drawable.lin_apps,
-                    trailing = {
-                        CliTopBarHelpButton(
-                            bodyRes = R.string.cli_help_routing_body,
-                            presentation = CliTopBarHelpPresentation(
-                                titleRes = R.string.cli_help_routing_title,
-                                icon = R.drawable.lin_apps,
-                                itemIcons = ROUTING_HELP_ICONS,
-                            ),
-                        )
+                    trailing = if (com.foxhole.guard.ui.cli.LocalHideHints.current) {
+                        null
+                    } else {
+                        (
+                            {
+                                CliTopBarHelpButton(
+                                    bodyRes = R.string.cli_help_routing_body,
+                                    presentation = CliTopBarHelpPresentation(
+                                        titleRes = R.string.cli_help_routing_title,
+                                        icon = R.drawable.lin_apps,
+                                        itemIcons = ROUTING_HELP_ICONS,
+                                    ),
+                                )
+                            }
+                            )
                     },
                 )
             }

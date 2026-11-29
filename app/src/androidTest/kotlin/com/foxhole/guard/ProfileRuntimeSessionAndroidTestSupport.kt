@@ -124,7 +124,7 @@ internal open class ProfileRuntimeSessionAndroidTestSupport {
         repository: com.foxhole.guard.core.settings.SettingsRepository,
         settings: Settings,
     ) {
-        repository.replaceForTests(settings)
+        repository.restoreExactCheckpoint(settings)
     }
 
     protected suspend fun waitForTerminalState(app: FoxholeApplication): ConnectionState {

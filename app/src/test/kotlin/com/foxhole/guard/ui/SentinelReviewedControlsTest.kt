@@ -14,6 +14,7 @@ class SentinelReviewedControlsTest {
         assertEquals("Unknown app", sentinelAppVisibleLabel(app.copy(label = app.packageName), "Unknown app"))
         assertEquals("Unknown app", sentinelAppVisibleLabel(null, "Unknown app"))
     }
+
     @Test fun aVerifiedRepeatCanEnableTheModuleButOlderOrUnverifiedDataCannot() {
         val installed = "2026-11-12T00:00:00Z"
         assertTrue(threatIntelVerifiedSuccess(FoxholeUpdatePhase.DONE, installed, installed))

@@ -1,7 +1,12 @@
 <resources>
     <string name="router_management_disconnect_vpn">Disconnect the current VPN connection to manage or set up the router.</string>
     <string name="router_management_unavailable_home">The router is temporarily unavailable. Connect to your home Wi-Fi network.</string>
-    <string name="router_management_unavailable_title">Router unavailable</string>
-    <string name="router_management_unavailable_home_network">Connect to the router’s home Wi-Fi network (including when using mobile data).</string>
+    <string name="router_management_unavailable_title">Connection unsuccessful</string>
+    <string name="router_management_unavailable_home_network">Connect to your home Wi-Fi network</string>
     <string name="router_management_unavailable_vpn">Disconnect from the VPN network.</string>
+    <string name="router_management_unavailable_mobile">Device is connected to a mobile network</string>
+    <string name="router_smart_manual_required">Manual connection required</string>
+    <string name="router_smart_manual_body">Reconnect the VPN profile paused at home.</string>
+    <string name="router_smart_manual_connect">Connect</string>
+    <string name="router_unpaired_mobile">FoxHole Guard package management is unavailable on mobile networks. Connect to Wi-Fi.</string>
 </resources>

@@ -13,9 +13,15 @@ class NotificationChannelCompatibilityTest {
             val calls = mutableListOf<String>()
             val callback = Any()
             val registered = androidApi26Value(
-                legacy = { calls += "default"; callback },
+                legacy = {
+                    calls += "default"
+                    callback
+                },
                 sdkInt = sdk,
-                modern = { calls += "handler"; callback },
+                modern = {
+                    calls += "handler"
+                    callback
+                },
             )
             assertSame(callback, registered)
             assertEquals(listOf(if (sdk >= 26) "handler" else "default"), calls)

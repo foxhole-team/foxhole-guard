@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -237,7 +236,6 @@ internal fun CliProtocolOptionRow(
             }
             CliProtocolBadge(
                 presentation.protocol,
-                Modifier.align(Alignment.Top).offset(y = (-5).dp),
                 textColor = presentation.nameColor(colors),
             )
             if (presentation.stars.isNotEmpty()) {

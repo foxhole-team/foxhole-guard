@@ -24,8 +24,18 @@ class RuntimeProcessCompatibilityTest {
         val process = ApiRecordingProcess()
         var now = 0L
         val sleeps = mutableListOf<Long>()
-        assertFalse(process.waitForCompat(15, TimeUnit.MILLISECONDS, 24,
-            nanoTime = { now }, sleepNanos = { sleeps += it; now += it }))
+        assertFalse(
+            process.waitForCompat(
+                15,
+                TimeUnit.MILLISECONDS,
+                24,
+                nanoTime = { now },
+                sleepNanos = {
+                    sleeps += it
+                    now += it
+                }
+            )
+        )
         assertEquals(listOf(10_000_000L, 5_000_000L), sleeps)
         assertEquals(15_000_000L, now)
         assertTrue(process.alive)
@@ -36,8 +46,18 @@ class RuntimeProcessCompatibilityTest {
     fun legacyWaitRecognizesExitAndNeverKillsAChildOnTimeout() {
         val process = ApiRecordingProcess()
         var now = 0L
-        assertTrue(process.waitForCompat(50, TimeUnit.MILLISECONDS, 25,
-            nanoTime = { now }, sleepNanos = { now += it; process.alive = false }))
+        assertTrue(
+            process.waitForCompat(
+                50,
+                TimeUnit.MILLISECONDS,
+                25,
+                nanoTime = { now },
+                sleepNanos = {
+                    now += it
+                    process.alive = false
+                }
+            )
+        )
         assertEquals(0, process.destroyCalls)
         process.alive = true
         assertFalse(process.waitForCompat(0, TimeUnit.MILLISECONDS, 24))
@@ -87,9 +107,19 @@ class RuntimeProcessCompatibilityTest {
         override fun getOutputStream() = ByteArrayOutputStream()
         override fun waitFor(): Int = error("unbounded wait must not be used")
         override fun exitValue(): Int = if (alive) throw IllegalThreadStateException("still running") else 0
-        override fun destroy() { destroyCalls++; alive = false }
-        override fun destroyForcibly(): Process { modernForceCalls++; alive = false; return this }
-        override fun isAlive(): Boolean { modernAliveCalls++; return alive }
+        override fun destroy() {
+            destroyCalls++
+            alive = false
+        }
+        override fun destroyForcibly(): Process {
+            modernForceCalls++
+            alive = false
+            return this
+        }
+        override fun isAlive(): Boolean {
+            modernAliveCalls++
+            return alive
+        }
         override fun waitFor(timeout: Long, unit: TimeUnit): Boolean {
             modernWaitCalls++
             lastWait = timeout to unit

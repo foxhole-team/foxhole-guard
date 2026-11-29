@@ -14,7 +14,7 @@ class CliPublicNoticeStyleAndroidTest {
     fun disabledTopNoticesKeepScreenContentVisible() {
         compose.setContent {
             CliTopNoticeProvider(
-                visible = true,
+                visible = false,
                 noticeContent = { Text("Experimental notice") },
             ) {
                 Text("Screen content")

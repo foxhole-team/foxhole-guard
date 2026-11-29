@@ -28,7 +28,12 @@ internal data class SentinelScanWorkPolicy(
 }
 
 internal data class SentinelScanEnvironment(val charging: Boolean, val batteryNotLow: Boolean, val storageNotLow: Boolean, val criticalBattery: Boolean = false)
-internal data class SentinelScanSource(val packageName: String, val installationId: String, val journalEpoch: Long = 0L, val packageVersion: Long? = null)
+internal data class SentinelScanSource(
+    val packageName: String,
+    val installationId: String,
+    val journalEpoch: Long = 0L,
+    val packageVersion: Long? = null
+)
 internal data class SentinelScanSummary(
     val source: SentinelScanSource,
     val complete: Boolean,

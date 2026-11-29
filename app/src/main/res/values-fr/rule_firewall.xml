@@ -1,0 +1,7 @@
+<resources>
+    <string name="rule_firewall_confirm_title">Confirmation requise</string>
+    <string name="rule_firewall_block_message">Activez le pare-feu pour bloquer en permanence le trafic des applications choisies. Sinon, la règle s’applique uniquement lorsque TOR, le VPN, I2P ou le filtrage DNS est actif dans Guard.</string>
+    <string name="rule_firewall_exclude_message">Activez le pare-feu pour exclure en permanence les applications choisies. Sinon, la règle s’applique uniquement lorsque TOR, le VPN, I2P ou le filtrage DNS est actif dans Guard.</string>
+    <string name="rule_firewall_keep_off">Laisser désactivé</string>
+    <string name="rule_firewall_enable_now">Activer maintenant</string>
+</resources>

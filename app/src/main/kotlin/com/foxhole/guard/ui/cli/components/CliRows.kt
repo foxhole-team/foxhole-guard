@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +20,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
+import com.foxhole.guard.ui.cli.CliColors
 import com.foxhole.guard.ui.cli.CliIconSize
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
@@ -161,11 +165,14 @@ internal fun CliToggleRow(
     enabled: Boolean = true,
     icon: Int? = null,
     infoAlwaysActive: Boolean = false,
+    minTouchHeight: Dp = CLI_MENU_ROW_MIN_HEIGHT,
+    trailingContent: (@Composable () -> Unit)? = null,
     infoContent: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalCliColors.current
     val controlAlpha = if (!enabled && infoAlwaysActive) 0.4f else 1f
-    var infoOpen by rememberSaveable(label) { mutableStateOf(false) }
+    val infoOpenBinding = rememberSaveable(label) { mutableStateOf(false) }
+    var infoOpen by infoOpenBinding
     if (infoOpen && (infoText != null || infoContent != null)) {
         CliInfoSheet(
             text = infoText.orEmpty(),
@@ -176,35 +183,25 @@ internal fun CliToggleRow(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
+                .heightIn(min = minTouchHeight)
                 .cliPanelRowPressable(enabled = enabled, role = Role.Switch) { onToggle(!checked) }
                 .semantics { toggleableState = if (checked) ToggleableState.On else ToggleableState.Off }
                 .alpha(if (enabled || infoAlwaysActive) 1f else 0.4f),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f, fill = false),
-            ) {
-                if (icon != null) {
-                    CliRowLeadingIcon(
-                        id = icon,
-                        tint = (if (checked) colors.accent else colors.dim).let { it.copy(alpha = it.alpha * controlAlpha) },
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                }
-                Text(
-                    text = cliLabelText(label),
-                    style = cliRowTextStyle(),
-                    color = (if (checked) colors.fg else colors.dim).let { it.copy(alpha = it.alpha * controlAlpha) },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (infoText != null || infoContent != null) {
-                    CliRowInfoGlyph(onTap = { infoOpen = true })
+            CliToggleLabel(label, checked, infoText, icon, infoContent, colors, controlAlpha, infoOpenBinding)
+            if (trailingContent == null) {
+                CliCheckGlyph(checked = checked, modifier = Modifier.alpha(controlAlpha))
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    trailingContent()
+                    CliCheckGlyph(checked = checked, modifier = Modifier.alpha(controlAlpha))
                 }
             }
-            CliCheckGlyph(checked = checked, modifier = Modifier.alpha(controlAlpha))
         }
         note?.let {
             CliElbowLine(
@@ -214,6 +211,46 @@ internal fun CliToggleRow(
                     .cliPanelRowContentPadding()
                     .padding(bottom = CliSpacing.xs),
             )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.CliToggleLabel(
+    label: String,
+    checked: Boolean,
+    infoText: String?,
+    icon: Int?,
+    infoContent: (@Composable () -> Unit)?,
+    colors: CliColors,
+    controlAlpha: Float,
+    infoOpenBinding: MutableState<Boolean>,
+) {
+    var infoOpen by infoOpenBinding
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.weight(1f, fill = false),
+    ) {
+        if (icon != null) {
+            CliRowLeadingIcon(
+                id = icon,
+                tint = (if (checked) colors.accent else colors.dim).let {
+                    it.copy(
+                        alpha = it.alpha * controlAlpha
+                    )
+                },
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Text(
+            text = cliLabelText(label),
+            style = cliRowTextStyle(),
+            color = (if (checked) colors.fg else colors.dim).let { it.copy(alpha = it.alpha * controlAlpha) },
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (infoText != null || infoContent != null) {
+            CliRowInfoGlyph(onTap = { infoOpen = true })
         }
     }
 }
@@ -443,13 +480,15 @@ internal fun CliDestructiveRow(
 }
 
 @Composable
-internal fun CliActiveDot(active: Boolean, modifier: Modifier = Modifier) {
+internal fun CliActiveDot(active: Boolean, modifier: Modifier = Modifier, pulsing: Boolean = false) {
     val colors = LocalCliColors.current
     Box(
         modifier = modifier.width(CLI_ACTIVE_DOT_SLOT_WIDTH),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (active) {
+        if (active && pulsing) {
+            CliPulseDot(colors.accent, size = CLI_ACTIVE_DOT_SLOT_WIDTH, core = ACTIVE_DOT_SIZE / 2)
+        } else if (active) {
             Box(
                 modifier = Modifier
                     .size(ACTIVE_DOT_SIZE)

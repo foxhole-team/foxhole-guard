@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cli_wizard_license_save_failed">ライセンスへの同意を保存できませんでした。もう一度お試しください。</string>
-    <string name="guard_router_dock_shortcut_label">ドックからすぐにアクセス</string>
+    <string name="guard_router_dock_shortcut_label">ドックにショートカットを表示</string>
     <string name="guard_router_dock_title">OpenWrt</string>
-    <string name="guard_router_home_shortcut_label">ホーム画面からすぐにアクセス</string>
+    <string name="guard_router_home_shortcut_label">ホーム画面のショートカット</string>
     <string name="guard_router_router_discovery_api_absent">このアドレスの FoxHole HTTPS API から応答がありませんでした。ルーターのアドレスを確認するか、もう一度お試しください。</string>
     <string name="guard_router_router_discovery_network">この Wi-Fi ネットワーク経由でルーターに接続できませんでした。もう一度試すか、アドレスを入力してください。</string>
     <string name="guard_router_router_discovery_package_check">HTTPS サービスは応答しましたが、FoxHole を確認できませんでした。ルーターのウェブ設定を確認するか、もう一度お試しください。</string>

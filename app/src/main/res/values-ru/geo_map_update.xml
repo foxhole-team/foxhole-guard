@@ -1,0 +1,9 @@
+<resources>
+    <string name="geo_map_checking">Проверка подписанного манифеста GeoIP</string>
+    <string name="geo_map_installing">Проверка диапазонов и установка базы GeoIP</string>
+    <string name="geo_map_network_failed">Не удалось загрузить данные GeoIP. Проверьте подключение и повторите.</string>
+    <string name="geo_map_signature_failed">Не удалось подтвердить подпись манифеста GeoIP. База не установлена.</string>
+    <string name="geo_map_manifest_failed">Подписанный манифест GeoIP недействителен, несовместим или устарел.</string>
+    <string name="geo_map_integrity_failed">Загруженные данные GeoIP не совпадают с подписанным манифестом.</string>
+    <string name="geo_map_install_failed">Не удалось проверить диапазоны или сохранить базу GeoIP. Проверьте свободное место и повторите.</string>
+</resources>

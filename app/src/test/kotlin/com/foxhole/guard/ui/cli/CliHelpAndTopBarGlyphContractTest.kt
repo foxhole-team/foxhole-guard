@@ -15,7 +15,10 @@ class CliHelpAndTopBarGlyphContractTest {
         assertTrue(help.contains("tint = LocalCliColors.current.info"))
         val action = com.foxhole.guard.ui.cli.help.guardHelpTopic("killswitch").blocks
             .filterIsInstance<com.foxhole.guard.ui.cli.help.HelpBlock.Link>().single()
-        org.junit.Assert.assertEquals(com.foxhole.guard.ui.cli.help.HelpDestination.ANDROID_VPN_SETTINGS, action.destination)
+        org.junit.Assert.assertEquals(
+            com.foxhole.guard.ui.cli.help.HelpDestination.ANDROID_VPN_SETTINGS,
+            action.destination
+        )
         val context = cli("components/CliContextHelp.kt")
         assertTrue(context.contains("tint = colors.info"))
     }

@@ -3,6 +3,11 @@
     <string name="router_management_disconnect_vpn">افصل اتصال VPN الحالي لإدارة الموجّه أو إعداده.</string>
     <string name="router_management_unavailable_home">الموجّه غير متاح مؤقتًا. اتصل بشبكة Wi-Fi المنزلية.</string>
     <string name="router_management_unavailable_title">الموجّه غير متاح</string>
-    <string name="router_management_unavailable_home_network">اتصل بشبكة Wi-Fi المنزلية للموجّه (حتى عند استخدام بيانات الهاتف).</string>
+    <string name="router_management_unavailable_home_network">اتصل بشبكة Wi-Fi المنزلية للموجّه.</string>
     <string name="router_management_unavailable_vpn">افصل الاتصال بشبكة VPN.</string>
+    <string name="router_management_unavailable_mobile">أنت على شبكة الجوال</string>
+    <string name="router_smart_manual_required">يلزم الاتصال يدويًا</string>
+    <string name="router_smart_manual_body">أعد توصيل ملف VPN الذي توقف مؤقتًا في المنزل.</string>
+    <string name="router_smart_manual_connect">اتصال</string>
+    <string name="router_unpaired_mobile">إدارة حزمة FoxHole Guard غير متاحة عبر شبكة الجوال. اتصل بشبكة Wi-Fi.</string>
 </resources>

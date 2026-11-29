@@ -3,11 +3,20 @@
     <string name="cli_release_notes_translations_105">أُضيف دعم اللغة العربية والاتجاه من اليمين إلى اليسار، وكُيّفت الأداة، وأُصلحت الترجمات وإعدادات الموجّه</string>
     <string name="cli_release_notes_router_cleanup_105">حُسّن تنظيف إعداد الموجّه والإبلاغ عن الأخطاء</string>
     <string name="cli_release_notes_router_setup_107">تم إصلاح التثبيت والإعداد الأولي للموجّه من التطبيق</string>
-    <string name="cli_release_notes_transport_components_107">تم تحديث وسائل نقل Tor، وهي Lyrebird وconjure-client</string>
+    <string name="cli_release_notes_transport_components_107">تم تحديث وسائل نقل TOR، وهي Lyrebird وconjure-client</string>
     <string name="cli_release_notes_help_107">تم تحديث أقسام المساعدة</string>
     <string name="cli_release_notes_sentinel_107">تم تحسين تقارير Sentinel وسجل الفحوصات</string>
     <string name="cli_release_notes_router_interface_107">تحديث واجهة إدارة الموجّه</string>
     <string name="cli_release_notes_general_interface_107">تحسينات عامة على الواجهة</string>
     <string name="cli_release_notes_sentinel_apps_data_107">تحسين اختيار التطبيقات وتنزيل بيانات Sentinel</string>
     <string name="cli_release_notes_user_modules_107">إتاحة إعدادات Tor وI2P والجدار الناري وSentinel في وضع المستخدم</string>
+    <string name="cli_release_notes_performance_108">تحسين الأداء</string>
+    <string name="cli_release_notes_home_screen_108">تحديث الشاشة الرئيسية للتطبيق</string>
+    <string name="cli_release_notes_night_widgets_108">تتبع الأدوات المصغّرة السمة الليلية</string>
+    <string name="cli_release_notes_hide_hints_108">يمكنك إخفاء التلميحات في «المساعدة»</string>
+    <string name="cli_release_notes_router_management_108">تحديث إدارة جهاز التوجيه</string>
+    <string name="cli_release_notes_interface_108">تحديث واجهة التطبيق وتحسينها</string>
+    <string name="cli_release_notes_widget_design_108">تحديث تصميم الأدوات المصغّرة على الشاشة الرئيسية</string>
+    <string name="cli_release_notes_compact_widget_108">إضافة أداة مصغّرة جديدة على شكل زر مدمج</string>
+    <string name="cli_release_notes_router_wifi_management">يمكنك إدارة الموجّه المقترن عبر شبكة Wi-Fi المنزلية في أي وضع VPN نشط.</string>
 </resources>

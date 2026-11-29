@@ -19,8 +19,7 @@ internal fun Application.observeAppLanguageChanges(scope: CoroutineScope, reposi
                     if (synchronizeGuardAppLanguage(this@observeAppLanguageChanges, settings) && before != settings.settings.value.ui.locale) {
                         this@observeAppLanguageChanges.refreshLocalizedNotificationChannels()
                     }
-                } catch (cancelled: CancellationException) { throw cancelled }
-                catch (error: Exception) {
+                } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) {
                     android.util.Log.w("FoxHoleLocale", "Language sync failed: ${error.javaClass.simpleName}")
                 }
             }

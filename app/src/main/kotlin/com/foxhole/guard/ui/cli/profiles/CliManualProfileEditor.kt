@@ -48,13 +48,24 @@ internal fun CliManualProfileEditor(
             label = stringResource(R.string.cli_prof_edit_manual_title),
             icon = R.drawable.lin_edit,
             titleColor = colors.fg,
-            trailing = { CliTopBarHelpButton(bodyRes = R.string.cli_prof_edit_manual_hint) },
+            trailing = if (com.foxhole.guard.ui.cli.LocalHideHints.current) {
+                null
+            } else {
+                (
+                    {
+                        CliTopBarHelpButton(bodyRes = R.string.cli_prof_edit_manual_hint)
+                    }
+                    )
+            },
         )
         BasicTextField(
             value = text,
             onValueChange = { text = it },
-            textStyle = CliType.small.copy(color = colors.fg,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
+            textStyle = CliType.small.copy(
+                color = colors.fg,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr
+            ),
             cursorBrush = SolidColor(colors.fg),
             modifier = Modifier
                 .fillMaxWidth()

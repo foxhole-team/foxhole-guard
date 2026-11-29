@@ -5,6 +5,10 @@ import com.foxhole.core.model.ProtocolHint
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.ProfileProtocolConfigEdit
 import com.foxhole.guard.ui.getResolvedConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -53,7 +57,7 @@ internal fun JsonObject.cliOutboundTag(): String =
     (this["tag"] as? JsonPrimitive)?.contentOrNull.orEmpty()
 
 internal fun CliEditorSlot.entryAt(ref: CliEditorProtocolRef): JsonObject =
-    if (ref.endpoint) root.cliEndpoints()[ref.entryIndex] else root.cliOutbounds()[ref.entryIndex]
+    root.getValue(if (ref.endpoint) "endpoints" else "outbounds").jsonArray[ref.entryIndex].jsonObject
 
 internal fun CliEditorSlot.protocolEntryCount(): Int =
     root.cliProxyOutboundIndices().size + root.cliEndpoints().size
@@ -113,16 +117,21 @@ private fun JsonObject.withoutGroupMember(
 internal suspend fun loadCliEditorSlots(
     viewModel: HomeViewModel,
     profile: Profile,
-): List<CliEditorSlot> {
+): List<CliEditorSlot> = withContext(Dispatchers.Default) {
     val requested =
         profile.protocolOptions
             .map { option -> Triple(option.id, option.displayName, option.enabled) }
             .ifEmpty { listOf(Triple(null, profile.protocolHint.name.lowercase(), true)) }
-    return requested.mapNotNull { (optionId, label, enabled) ->
-        runCatching { viewModel.getResolvedConfig(profile.id, optionId) }
-            .mapCatching { raw -> cliEditorJson.parseToJsonElement(raw).jsonObject }
-            .getOrNull()
-            ?.let { root -> CliEditorSlot(optionId, label, enabled, root) }
+    requested.mapNotNull { (optionId, label, enabled) ->
+        ensureActive()
+        try {
+            val raw = viewModel.getResolvedConfig(profile.id, optionId)
+            CliEditorSlot(optionId, label, enabled, cliEditorJson.parseToJsonElement(raw).jsonObject)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
     }
 }
 

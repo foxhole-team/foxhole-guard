@@ -2,24 +2,24 @@
   "schema": 2,
   "kind": "fresh-guard-runtime-and-desugaring-producer",
   "sbomIdentityVersion": 2,
-  "versionCode": 181,
-  "versionName": "1.0.7",
+  "versionCode": 182,
+  "versionName": "1.0.8",
   "gradleVersion": "9.6.1",
-  "sourceManifestSha256": "74207374cda93b4074b1f07cf58e5d5abaa6c362a33c1d0b88ac288bf7535eef",
+  "sourceManifestSha256": "c483357f26780df42a759c9291fcd34fa5effbb7782552c75c73061006f283cf",
   "sourceInputs": {
-    "gradle/verification-metadata.xml": "5001c83ed973a5abd27a02bf05ca143825bcec29446f2104906f78cc0deda9f3",
-    "core/network/build.gradle.kts": "37caa5cb68e71d03ef64fcb61fa87628f778393c7e186541714ff6a2ea1853a0",
-    "build.gradle.kts": "2a7d3a0d4f5f2e7a2161ba9db48bed7033dab88601ad539cb5809dcdef7a26e8",
+    "build.gradle.kts": "51a86ee3e2bb774c8d3eceb0cb36af98cc6d2b80e2fc25e306f26b3bac3374f5",
     "core/runtime/build.gradle.kts": "6c0a95b7c5e3fda84dca2b8e743c22c49854ec097063ee52d216b96a950c7787",
-    "core/model/build.gradle.kts": "fc3fe8dc73fdc65871eeb5120ba2c96d0ee97205b1f11f170cc18a959aeb0a69",
-    "gradle/libs.versions.toml": "1e0762a98ed5a4b9921289551950c0bbc58ee5fa89b6ad5fe76c852cb1217572",
-    "app/build.gradle.kts": "bb3fc5290b204bb9dad942787ba64c7949cf19cf0e46876749238e6ba9cbfd31",
-    "gradle/sbom.gradle.kts": "5e89c506e72f2df04693bd7b45d8f6c93bff2f867ce913fd3148893dc422cf5e",
-    "core/importer/build.gradle.kts": "c99dd464e1135c2bc7942911d4908d06424e5a5790d65009397026e29d077de8",
-    "settings.gradle.kts": "1ed609b2ea8f4bc9aeb00aa84799d90a6d3abc08a072d5a8b5373515e645e363",
     "gradle.properties": "6e4df59398dc356f917839ee3b605c021f7089e6627e3f484597916c334b0a81",
+    "settings.gradle.kts": "1ed609b2ea8f4bc9aeb00aa84799d90a6d3abc08a072d5a8b5373515e645e363",
+    "app/build.gradle.kts": "b72d49a903c9ec2f0698771ab12f365fb7d453c5d0ed721da6df6e88ec615775",
+    "core/importer/build.gradle.kts": "c99dd464e1135c2bc7942911d4908d06424e5a5790d65009397026e29d077de8",
+    "core/sentinel/build.gradle.kts": "a74a2d6df5b3bc0d232a59dc4e7c78eda1a3b973e9d8b474f64bea8edff863b8",
+    "gradle/verification-metadata.xml": "5001c83ed973a5abd27a02bf05ca143825bcec29446f2104906f78cc0deda9f3",
+    "core/model/build.gradle.kts": "fc3fe8dc73fdc65871eeb5120ba2c96d0ee97205b1f11f170cc18a959aeb0a69",
     "core/profile/build.gradle.kts": "8c5544bf9f18b499b2f6a4976bc8fc21bfa72be94beb8d06288ffdfde0750f5c",
-    "core/sentinel/build.gradle.kts": "a74a2d6df5b3bc0d232a59dc4e7c78eda1a3b973e9d8b474f64bea8edff863b8"
+    "core/network/build.gradle.kts": "37caa5cb68e71d03ef64fcb61fa87628f778393c7e186541714ff6a2ea1853a0",
+    "gradle/libs.versions.toml": "1e0762a98ed5a4b9921289551950c0bbc58ee5fa89b6ad5fe76c852cb1217572",
+    "gradle/sbom.gradle.kts": "5e89c506e72f2df04693bd7b45d8f6c93bff2f867ce913fd3148893dc422cf5e"
   },
   "counts": {
     "components": 176,
@@ -29,7 +29,7 @@
   },
   "previousProducerRelabelled": false,
   "retainedProducerManifestSha256": "89476592db530b111b041d5b5795cbe186b3913ee9f363207d8ba4633682012f",
-  "previousCurrentManifestSha256": "a54573ee550981b63ff7a970bc99fdb1720de8326782059d3f110815457c4589",
+  "previousCurrentManifestSha256": "d1a7f5bd49ebfab976bbb7b5009ec3775e6c1aa89b6bae75fe243cf19de488ad",
   "retainedOriginalFiles": [
     {
       "path": "files/maven/androidx.activity/activity-compose/1.13.0/activity-compose-1.13.0.aar/META-INF/androidx/activity/activity-compose/LICENSE.txt",
@@ -1333,18 +1333,18 @@
     "kind": "newRootownedactualMCPmetadataCapture",
     "bytes": 1068951,
     "maxBytes": 2097152,
-    "sha256": "2ad52483c1f0fd26035daa304c4bc47b690e4f1dfe7a9b24a2d05dda3eee903b"
+    "sha256": "7afd0c6e265d0d020042722f3d982441df1dbac72db6e530a19f671122c664e6"
   },
-  "typedRawCapturePolicySha256": "044eea7bbbb8a85686ef7c8f470e40e4fb146cd77f794850bdceb9f45a558677",
-  "typedRawCaptureReaderSha256": "4cd9ec4b455cd70b6f5c0ef301b0ba00ca60d2f4a1620ded5ba0468c47a5284f",
-  "typedRawCaptureIntakeSha256": "2668b547e5a6253ba1aab379eaa62f7ddaf7e3d765b63828143a81e30e69df74",
-  "producerProgramSha256": "4cd9ec4b455cd70b6f5c0ef301b0ba00ca60d2f4a1620ded5ba0468c47a5284f",
-  "contractProgramSha256": "5288bd33afe45f97627ca20f2689caa935f49f98f71f8c93b8b1f636eed2c0ac",
-  "actualCollectorReportSha256": "bda858c332a4cf490ae8bb2f86ffc8630f0c5f68476d6f803dd9b9d2f65e8520",
+  "typedRawCapturePolicySha256": "c9fec5e9a7073daf3bc953174e977a6728c287840b25a04ef598e3e053fd6a71",
+  "typedRawCaptureReaderSha256": "e4785a17afb6ed44d36e8e32b8516707478a30255bc5cbc547dc9add35d7934e",
+  "typedRawCaptureIntakeSha256": "4c6f5790fd69776f2ea80a80bd0c5f57deced27830057569bbaa6ce3cdeaedd9",
+  "producerProgramSha256": "e4785a17afb6ed44d36e8e32b8516707478a30255bc5cbc547dc9add35d7934e",
+  "contractProgramSha256": "c4619291088199a4d0b4b03fa0c5092cc6a643675999b887ee6c15275ebaef12",
+  "actualCollectorReportSha256": "90268dfde72706cf3ce1f9a9f87ffe454466d8241179a53f3db478f6f3a07e66",
   "capture": {
-    "actualSha256": "2ad52483c1f0fd26035daa304c4bc47b690e4f1dfe7a9b24a2d05dda3eee903b",
-    "portableSha256": "960523348984859393ff87d91d6d85d34bf9a828280052ca0ce71bafefc2b6be",
-    "terminalSha256": "2668b547e5a6253ba1aab379eaa62f7ddaf7e3d765b63828143a81e30e69df74"
+    "actualSha256": "7afd0c6e265d0d020042722f3d982441df1dbac72db6e530a19f671122c664e6",
+    "portableSha256": "86a00fe8ff751923063dc8e7764b77940239e9d8df2188fe69ed5c2736bbf33f",
+    "terminalSha256": "4c6f5790fd69776f2ea80a80bd0c5f57deced27830057569bbaa6ce3cdeaedd9"
   },
   "scopes": {
     "runtime": {
@@ -1355,7 +1355,7 @@
         "pom_files": 169,
         "edges": 988
       },
-      "portableScopeViewSha256": "6cd071ea4124e8cb8f87177c2446dd9a601b9559f2527e8074d33dca8a98e843"
+      "portableScopeViewSha256": "dc543ed48de8de0b931540c3a012c7ffc9795b2b63dea6f4dbc85c1d83c995bb"
     },
     "desugaring": {
       "configuration": ":app:coreLibraryDesugaring",
@@ -1365,14 +1365,14 @@
         "pom_files": 2,
         "edges": 2
       },
-      "portableScopeViewSha256": "4c112d0a36ceb478dc2fc8585aaaa33dbdb2c6fe0484541d059a953e515fc871"
+      "portableScopeViewSha256": "bae42ba8947f44e9709589a754ecef5eeb06df0e17c1f185fb4db6885959cd17"
     }
   },
   "payloadFiles": [
     {
       "path": "L8-INPUTS.json",
       "bytes": 542,
-      "sha256": "fc88e94b455db7de1144713373ddc39fbe2aba242775062ef4ee437562088c4b"
+      "sha256": "44fb03301b459f9ad1ffb47a44a04fe954d8bfa4a88bce7787a7cdd490016401"
     },
     {
       "path": "NIO-CONFIGURATION.json",
@@ -1817,12 +1817,12 @@
     {
       "path": "maven-notice-report.json",
       "bytes": 235985,
-      "sha256": "c94e85946eee7734065c3093acd5a5e2ab2ff5ee01db633f48c7dd398cc91f99"
+      "sha256": "c3e505d8bb2692b90d9ab794d79fcc629dacbb76f897666b173c115a20681ffb"
     },
     {
       "path": "maven-runtime.cdx.json",
       "bytes": 194397,
-      "sha256": "c2f2f273f79866972d1341dda671647ca2e6bfe646cb6302e3b497f5462f3f7f"
+      "sha256": "01379f8fd7db7840e2a875d5309e6e9d5d1c9635d2fd7d8add2ace5b8fff26d4"
     },
     {
       "path": "poms/014b9497197f5177e39543d6785e7e4c37cacab647f17d476d4f6224fa6c2372.pom",
@@ -2682,14 +2682,14 @@
     {
       "path": "runtime-inventory.json",
       "bytes": 876601,
-      "sha256": "960523348984859393ff87d91d6d85d34bf9a828280052ca0ce71bafefc2b6be"
+      "sha256": "86a00fe8ff751923063dc8e7764b77940239e9d8df2188fe69ed5c2736bbf33f"
     }
   ],
   "metadataSuccessor": {
-    "kind": "actual-unchanged-graph-source-metadata-successor",
-    "previousProducerSHA256": "da5e5f2394c918a00a216646408a8a9e7a5e5eb837a2c90c9701d99c15b79005",
-    "previousManifestSHA256": "a54573ee550981b63ff7a970bc99fdb1720de8326782059d3f110815457c4589",
-    "actualMCPBuildId": "b-10",
+    "kind": "actual-versioned-consumer-unchanged-dependencies",
+    "previousProducerSHA256": "9a3dbea7b489d478d063288d9ba096ebe70263e021c9bddf6a501455e4d41c1d",
+    "previousManifestSHA256": "d1a7f5bd49ebfab976bbb7b5009ec3775e6c1aa89b6bae75fe243cf19de488ad",
+    "actualMCPBuildId": "b-2",
     "dependencyDelta": false,
     "MavenPGPVerificationClaimed": false
   }

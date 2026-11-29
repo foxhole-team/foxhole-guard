@@ -54,12 +54,11 @@ class CliHomeAdditionalInfoContractTest {
         assertTrue(home.contains("titleModifier = Modifier.cliHomeSectionHeaderPlacement()"))
         assertTrue(home.contains("titleColor = colors.accent"))
         assertTrue(home.contains("mapHorizontalInset = HOME_MAP_HORIZONTAL_INSET"))
-        assertTrue(home.contains("mapLegendTopSpacing = HOME_MAP_LEGEND_TOP_SPACING"))
-        assertTrue(home.contains("mapLegendCentered = true"))
-        assertTrue(home.contains("mapLegendOffsetY = HOME_MAP_LEGEND_OFFSET_Y"))
         assertTrue(home.contains("private val HOME_MAP_HORIZONTAL_INSET = 16.dp"))
-        assertTrue(home.contains("private val HOME_MAP_LEGEND_TOP_SPACING = 2.dp"))
-        assertTrue(home.contains("private val HOME_MAP_LEGEND_OFFSET_Y = 3.dp"))
+        val map = cli("map/CliMapScreen.kt")
+        assertFalse(map.contains("CliMapLegend("))
+        assertFalse(map.contains("cli_map_session_summary"))
+        assertFalse(map.contains("Settings.Global.DEVICE_NAME"))
         assertTrue(terminalColumn.contains("R.string.cli_home_section_console"))
         assertTrue(terminalColumn.contains("R.drawable.lin_terminal"))
         assertTrue(terminalColumn.contains("Modifier.cliHomeSectionHeaderPlacement()"))
@@ -67,7 +66,13 @@ class CliHomeAdditionalInfoContractTest {
         assertFalse(home.contains("CliMapCountriesPanel"))
 
         val app = cli("CliApp.kt")
-        assertTrue(app.contains("onOpenMap = { screen = CliScreen.MAP }"))
+        assertTrue(app.contains("screen = CliScreen.MAP"))
+        val homeRoute = app.substringAfter("CliScreen.HOME -> CliHomeScreen(").substringBefore("CliScreen.APPS ->")
+        assertTrue(homeRoute.contains("viewModel = viewModel"))
+        assertTrue(homeRoute.contains("onOpenMap = onOpenMap"))
+        assertFalse(home.contains("CliUserNetworkSummary("))
+        assertTrue(cli("home/CliUserHomeContent.kt").contains("CliUserNetworkSummary("))
+        assertTrue(cli("home/CliHomeFacts.kt").contains("CliRouteIdentityFacts("))
     }
 
     @Test

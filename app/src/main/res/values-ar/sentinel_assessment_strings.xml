@@ -35,7 +35,7 @@
     <string name="sentinel_assessment_copy">نسخ القيمة</string>
     <string name="sentinel_assessment_limitations">القيود</string>
     <string name="sentinel_assessment_coverage">النطاق المفحوص</string>
-    <string name="sentinel_report_title">تقرير فحص Sentinel</string>
+    <string name="sentinel_report_title">تقرير فحص FoxHole Sentinel</string>
     <string name="sentinel_report_open">عرض هذا التقرير</string>
     <string name="sentinel_report_history">سجل الفحوصات</string>
     <string name="sentinel_report_empty">لا تقارير محفوظة</string>

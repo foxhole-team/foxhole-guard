@@ -14,8 +14,14 @@ class InterfaceModeDefaultsTest {
         val actual = newInstallationSettings("https://example.com/ip")
 
         assertEquals(InterfaceMode.USER, actual.ui.interfaceMode)
-        assertEquals(Settings().connection.copy(ipInfoEndpoint = "https://example.com/ip",
-            componentAutoUpdateEnabled = true, geoIpAutoUpdate = true), actual.connection)
+        assertEquals(
+            Settings().connection.copy(
+                ipInfoEndpoint = "https://example.com/ip",
+                componentAutoUpdateEnabled = true,
+                geoIpAutoUpdate = true
+            ),
+            actual.connection
+        )
         assertTrue(actual.dns.autoUpdateFilters)
         assertTrue(actual.privacyRoute.bridgesAutoUpdate)
         assertEquals(Settings().expert, actual.expert)
@@ -24,7 +30,10 @@ class InterfaceModeDefaultsTest {
     @Test
     fun `existing database update opt out survives missing and explicit stored fields`() {
         val json = Json { ignoreUnknownKeys = true }
-        listOf("{}", """{"connection":{"componentAutoUpdateEnabled":false},"dns":{"autoUpdateFilters":false},"privacyRoute":{"bridgesAutoUpdate":false}}""").forEach { payload ->
+        listOf(
+            "{}",
+            """{"connection":{"componentAutoUpdateEnabled":false},"dns":{"autoUpdateFilters":false},"privacyRoute":{"bridgesAutoUpdate":false}}"""
+        ).forEach { payload ->
             val stored = decodeStoredSettingsPayload(payload, json)
             assertFalse(stored.connection.componentAutoUpdateEnabled)
             assertFalse(stored.connection.geoIpAutoUpdate)

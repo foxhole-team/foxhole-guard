@@ -1,6 +1,5 @@
 package com.foxhole.guard.router
 
-import java.util.Locale
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -8,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
+import java.util.Locale
 
 internal data class RouterRemoteClientStatus(val id: String, val online: Boolean?)
 
@@ -33,12 +33,15 @@ internal fun parseRouterClientStatuses(value: JsonObject, snapshot: RouterContro
         val id = (item["id"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull ?: invalidClientStatus()
         if (id !in expected || !seen.add(id)) invalidClientStatus()
         val field = item["online"]
-        val online = if (field == null || field == JsonNull) null else
+        val online = if (field == null || field == JsonNull) {
+            null
+        } else {
             (field as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull ?: invalidClientStatus()
+        }
         RouterRemoteClientStatus(id, online)
     }
     if (seen != expected) invalidClientStatus()
     return actual
 }
 
-private fun invalidClientStatus(): Nothing = throw RouterApiFailure(RouterApiError.INVALID_RESPONSE)
+private fun invalidClientStatus(): Nothing = invalidRouterResponse()

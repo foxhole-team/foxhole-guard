@@ -70,6 +70,7 @@ internal class ProfileSessionFactory(
         protocolTestTrafficFreeze: Boolean = false,
         preparedSnapshot: PreparedProfileSessionSnapshot? = null,
         presetOverride: RuntimePresetSnapshot? = null,
+        atomicPreview: Boolean = false,
     ): VpnSession {
         preparedSnapshot.requireMatchingRequest(profileId, protocolOptionIdOverride)
         val profile = preparedSnapshot?.profile ?: profileProvider(profileId)
@@ -110,7 +111,8 @@ internal class ProfileSessionFactory(
             } else {
                 null
             }
-        val i2pEndpoint = startI2pEndpointOrNull(runtimeSettings)
+        val i2pEndpoint =
+            prepareI2pEndpointOrNull(runtimeSettings, atomicPreview, runtimeSettings.traffic.mode == TrafficMode.TUNNEL)
         val assembled =
             dnsCategoryAttempt {
                 runtimeConfigAssembler.assemble(
@@ -123,25 +125,10 @@ internal class ProfileSessionFactory(
                     dnsFilterRuntimePaths = dnsFilterRuntimePaths,
                     vpnProtocolHint = selectedProtocolHint,
                     i2pSocksPort = i2pEndpoint?.socksPort,
+                    i2pSocksEndpoint = i2pEndpoint?.socksEndpoint(),
                     protocolTestTrafficFreeze = protocolTestTrafficFreeze,
                 )
-            }.onFailure { error ->
-
-                if (error is CancellationException) {
-                    diagnosticsLogger.record("profile", "session build cancelled sessionId=$correlationId")
-                    throw error
-                }
-                diagnosticsLogger.recordFailure(
-                    "profile",
-                    "session build failed sessionId=$correlationId error=${error.javaClass.simpleName}: ${error.message.orEmpty()}",
-                )
-                val logMessage = "session build failed sessionId=$correlationId error=${error.javaClass.simpleName}"
-                if (BuildConfig.DEBUG) {
-                    Log.e(LOG_TAG, "$logMessage\n${sanitizedDiagnosticStackTrace(error)}")
-                } else {
-                    Log.e(LOG_TAG, DiagnosticSanitizer.sanitizeForExport(logMessage))
-                }
-            }.getOrThrow()
+            }.onFailure { error -> reportSessionFailure(error, correlationId) }.getOrThrow()
         diagnosticsLogger.record("runtime", runtimeConfigAssembler.redactedRuntimeShape(assembled))
         val session = VpnSession(
             profileId = profile.id,
@@ -180,6 +167,7 @@ internal class ProfileSessionFactory(
         privateDnsState: PrivateDnsState? = null,
         settingsOverride: Settings? = null,
         presetOverride: RuntimePresetSnapshot? = null,
+        atomicPreview: Boolean = false,
     ): VpnSession {
         val settings = settingsOverride ?: settingsRepository.ensureNewAppQuarantineBaseline()
         require(settings.privacyRoute.permitted && settings.privacyRoute.enabled) { "TOR route is disabled" }
@@ -192,7 +180,7 @@ internal class ProfileSessionFactory(
         )
         val knownApplications = runtimeSettings.knownApplicationsForNativeQuarantine()
         val activePreset = if (presetOverride != null) presetOverride.preset else routingRepository.currentPresetForRuntime()
-        val i2pEndpoint = startI2pEndpointOrNull(runtimeSettings)
+        val i2pEndpoint = prepareI2pEndpointOrNull(runtimeSettings, atomicPreview, tunnelCarrier = true)
         val assembled =
             dnsCategoryAttempt {
                 val torRuntimePaths =
@@ -207,6 +195,7 @@ internal class ProfileSessionFactory(
                     torRuntimePaths = torRuntimePaths,
                     dnsFilterRuntimePaths = dnsFilterRuntimePaths,
                     i2pSocksPort = i2pEndpoint?.socksPort,
+                    i2pSocksEndpoint = i2pEndpoint?.socksEndpoint(),
                 )
             }.onFailure { error ->
 
@@ -256,12 +245,26 @@ internal class ProfileSessionFactory(
         )
     }
 
-    private suspend fun startI2pEndpointOrNull(settings: Settings): I2pdEndpoints? {
+    private suspend fun prepareI2pEndpointOrNull(
+        settings: Settings,
+        atomicPreview: Boolean,
+        tunnelCarrier: Boolean,
+    ): I2pdEndpoints? {
         if (!settings.i2pRuntimeActive()) {
-            i2pdManager.stop()
+            // A rejected preview must leave the current tunnel and its endpoint intact.
+            if (!atomicPreview) i2pdManager.stop()
             return null
         }
-        return dnsCategoryAttempt { i2pdManager.ensureStarted(settings.i2p) }
+        if (!tunnelCarrier && (!settings.i2p.allowOutsideTunnel || settings.expert.firewallEnabled)) return null
+        return dnsCategoryAttempt {
+            if (tunnelCarrier) {
+                i2pdManager.prepareTunnelEndpoint(
+                    settings.i2p
+                )
+            } else {
+                i2pdManager.ensureStarted(settings.i2p)
+            }
+        }
             .onFailure { error ->
                 if (error is CancellationException) throw error
                 diagnosticsLogger.recordFailure("i2pd", "i2pd start failed")
@@ -279,6 +282,23 @@ internal class ProfileSessionFactory(
             "I2P lane unavailable for packet-tunnel profile; VPN continues fail-closed",
         )
         return copy(i2p = i2p.copy(engaged = false))
+    }
+
+    private fun reportSessionFailure(error: Throwable, correlationId: String) {
+        if (error is CancellationException) {
+            diagnosticsLogger.record("profile", "session build cancelled sessionId=$correlationId")
+            throw error
+        }
+        diagnosticsLogger.recordFailure(
+            "profile",
+            "session build failed sessionId=$correlationId error=${error.javaClass.simpleName}: ${error.message.orEmpty()}",
+        )
+        val logMessage = "session build failed sessionId=$correlationId error=${error.javaClass.simpleName}"
+        if (BuildConfig.DEBUG) {
+            Log.e(LOG_TAG, "$logMessage\n${sanitizedDiagnosticStackTrace(error)}")
+        } else {
+            Log.e(LOG_TAG, DiagnosticSanitizer.sanitizeForExport(logMessage))
+        }
     }
 
     private fun Settings.shouldPrepareTorRuntime(selectedProtocolHint: ProtocolHint): Boolean =

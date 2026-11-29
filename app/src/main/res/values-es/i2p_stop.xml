@@ -1,0 +1,6 @@
+<resources>
+    <string name="i2p_reconnect_question">Para iniciar I2P hay que volver a conectar el túnel. ¿Quieres reconectarlo con los mismos ajustes de VPN y Tor?</string>
+    <string name="i2p_reconnect_title">¿Reconectar el túnel para iniciar I2P?</string>
+    <string name="i2p_stop_tunnel_question">El túnel activo no permite detener I2P por separado. Detén el túnel para desactivar I2P.</string>
+    <string name="i2p_stop_tunnel_title">¿Detener el túnel e I2P?</string>
+</resources>

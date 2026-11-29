@@ -124,6 +124,15 @@ internal class I2pCarrierPlanTest {
     }
 
     @Test
+    fun `I2P assembled into the successful tunnel stays up without auto reconnect`() {
+        assertTrue(plan(false, false, I2pAttachment.TUNNELLED, I2pTunnelTransition.TUNNEL_UP).isEmpty())
+        assertEquals(
+            listOf(I2pCarrierStep.STOP),
+            plan(false, true, I2pAttachment.TUNNELLED, I2pTunnelTransition.TUNNEL_STOPPED),
+        )
+    }
+
+    @Test
     fun `a stationary I2P is never moved into a tunnel`() {
         for (attachment in I2pAttachment.entries) {
             val steps = plan(false, true, attachment, I2pTunnelTransition.TUNNEL_UP)

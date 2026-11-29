@@ -514,11 +514,7 @@ internal fun FoxholeVpnService.onTunnelValidatedInternal(
     if (snapshot.state != ConnectionState.CONNECTED || snapshot.inPlaceRuntimeReload) {
         onConnectionStarted(session, TrafficMode.TUNNEL, refreshLastChangeAt = false)
     }
-    startI2pdReadinessProbe(
-        settings = container.settingsRepository.settings.value,
-        session = session,
-        vpnNetwork = vpnNetwork,
-    )
+    startProfileI2pAfterCarrierValidation(session, vpnNetwork)
     startGeoRefresh()
 
     scheduleDeferredTorRouteUpgrade(session)

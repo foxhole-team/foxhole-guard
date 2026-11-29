@@ -15,8 +15,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -38,6 +36,7 @@ import com.foxhole.guard.ui.cli.components.CliKeyValue
 import com.foxhole.guard.ui.dismissPendingRoutingScenario
 import com.foxhole.guard.ui.dismissTorTransitionPrompt
 import com.foxhole.guard.ui.onConnectModeSwitchRequested
+import com.foxhole.guard.ui.onExplicitHomeStop
 import com.foxhole.guard.ui.onI2pEngagedChanged
 import com.foxhole.guard.ui.onVpnTorStopRequested
 import com.foxhole.guard.ui.startRoutingMode
@@ -56,7 +55,6 @@ internal fun CliPrimaryButtonsRow(
     onInteraction: () -> Unit,
 ) {
     val colors = LocalCliColors.current
-    val haptics = LocalHapticFeedback.current
     val displayedMode = configuredConnectMode(home.settings)
     val onCycleMode = rememberCliModeCycleAction(
         viewModel = viewModel,
@@ -110,6 +108,7 @@ internal fun CliPrimaryButtonsRow(
                 CliButton(
                     label = stringResource(visibleMainAction.labelRes),
                     icon = visibleMainAction.iconRes,
+                    iconOffsetY = 0.dp,
                     filled = visibleMainAction.filled,
                     color =
                     when (mainAction.tone) {
@@ -125,7 +124,6 @@ internal fun CliPrimaryButtonsRow(
                     if (canRefreshSubscriptionOnStartHold && activeProfile != null) {
                         {
                             onInteraction()
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             terminal.command(CliCommands.refreshSubscription(activeProfile.name))
                             viewModel.onRefreshProfile()
                         }
@@ -140,6 +138,7 @@ internal fun CliPrimaryButtonsRow(
                 CliButton(
                     label = shownMode.label,
                     icon = if (shownMode == CliConnectMode.VPN) R.drawable.lin_shield else R.drawable.lin_tor,
+                    iconOffsetY = 0.dp,
                     color = if (shownMode == CliConnectMode.VPN) colors.accent else colors.tor,
                     modifier = buttonModifier
                         .testTag(CLI_HOME_MODE_ACTION_TAG)
@@ -167,7 +166,8 @@ internal fun rememberCliModeCycleAction(
     val displayedMode = configuredConnectMode(home.settings)
     val modePromptPending = atomicModePromptPending ||
         home.torTransitionPrompt is TorTransitionPrompt.LiveModeSwitch ||
-        home.torTransitionPrompt is TorTransitionPrompt.VpnTorModeChoice
+        home.torTransitionPrompt is TorTransitionPrompt.VpnTorModeChoice ||
+        home.torTransitionPrompt is TorTransitionPrompt.StartTorBesideUdpVpn
     LaunchedEffect(modePromptPending, displayedMode) {
         resetPendingModeCycle(modePromptPending, onPendingModeCycleChanged)
     }
@@ -197,7 +197,7 @@ internal fun performPrimaryAction(
     } else {
         if (connected && !busy && viewModel.onVpnTorStopRequested()) return
         terminal.command(command)
-        viewModel.onToggleConnection()
+        if (command == CliCommands.STOP) viewModel.onExplicitHomeStop() else viewModel.onToggleConnection()
     }
 }
 
@@ -261,14 +261,14 @@ internal fun mainButtonAction(
         command = CliCommands.STOP,
         filled = false,
         tone = CliMainActionTone.STOP,
-        iconRes = R.drawable.lin_power,
+        iconRes = R.drawable.lin_player_stop,
     )
     else -> CliMainButtonAction(
         labelRes = R.string.cli_home_btn_connect,
         command = null,
         filled = false,
         tone = CliMainActionTone.START,
-        iconRes = R.drawable.lin_power,
+        iconRes = R.drawable.lin_player_play,
     )
 }
 
@@ -312,7 +312,7 @@ private fun nextConnectMode(current: CliConnectMode): CliConnectMode =
 
 internal fun configuredConnectMode(settings: com.foxhole.core.model.Settings): CliConnectMode =
     when {
-        settings.privacyRoute.enabled && settings.privacyRoute.bypassVpnTunnel -> CliConnectMode.TOR
+        settings.privacyRoute.enabled && settings.privacyRoute.bypassVpnTunnel && !settings.ui.parallelTorWithVpn -> CliConnectMode.TOR
         settings.privacyRoute.enabled -> CliConnectMode.VPN_TOR
         else -> CliConnectMode.VPN
     }
@@ -383,11 +383,6 @@ internal fun CliSecondaryButtonsRow(
 ) {
     val colors = LocalCliColors.current
     val statusLabel = stringResource(R.string.cli_home_btn_status)
-    val haptics = LocalHapticFeedback.current
-    val statusHold: () -> Unit = {
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        onStatusHold()
-    }
     val statusButton: @Composable (Modifier, Boolean) -> Unit = { buttonModifier, interactive ->
         CliButton(
             label = statusLabel,
@@ -395,7 +390,7 @@ internal fun CliSecondaryButtonsRow(
             color = colors.accent,
             enabled = interactive && home.settingsHydrated,
             onClick = onStatus,
-            onLongClick = statusHold,
+            onLongClick = onStatusHold,
             modifier = buttonModifier,
         )
     }
@@ -404,7 +399,8 @@ internal fun CliSecondaryButtonsRow(
     val i2pButton: @Composable (Modifier, Boolean) -> Unit = { buttonModifier, interactive ->
         CliButton(
             label = if (home.settings.i2p.relayTransitTraffic) "I2P -R" else "I2P",
-            icon = R.drawable.lin_globe,
+            icon = if (i2pEngaged) R.drawable.lin_player_stop else R.drawable.lin_player_play,
+            iconOffsetY = 0.dp,
             color = if (i2pEngaged) colors.i2p else colors.dim,
             enabled = interactive,
             onClick = { performCliI2pToggle(viewModel, terminal, home.settings) },

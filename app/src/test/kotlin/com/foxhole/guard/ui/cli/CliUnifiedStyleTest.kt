@@ -128,7 +128,7 @@ class CliUnifiedStyleTest {
             .orEmpty()
 
         assertTrue(pixelAssets.toString(), pixelAssets.isEmpty())
-        assertEquals(45, outlineAssets.size)
+        assertEquals(48, outlineAssets.size)
         assertTrue(outlineAssets.all { it.readText().contains("<vector") })
     }
 

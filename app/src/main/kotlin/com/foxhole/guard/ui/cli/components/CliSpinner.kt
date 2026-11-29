@@ -71,7 +71,13 @@ internal fun CliSectionPreloader(
         modifier = modifier.fillMaxSize().testTag(CLI_SECTION_PRELOADER_TAG),
         contentAlignment = Alignment.Center,
     ) {
-        CliLoadingRow(text = text)
+        androidx.compose.foundation.layout.Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+        ) {
+            com.foxhole.guard.router.ui.RouterPixelLoader(Modifier.size(28.dp))
+            CliLoadingRow(text = text)
+        }
     }
 }
 
@@ -85,7 +91,7 @@ internal fun CliLoadingRow(
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         CliShimmerText(
-            text = text,
+            text = text.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
             style = if (small) CliType.small else CliType.body,
             maxLines = 1,
         )

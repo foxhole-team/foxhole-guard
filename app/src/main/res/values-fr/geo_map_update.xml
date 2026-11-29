@@ -1,0 +1,9 @@
+<resources>
+    <string name="geo_map_checking">Vérification du manifeste signé GeoIP</string>
+    <string name="geo_map_installing">Validation des plages IP et installation de GeoIP</string>
+    <string name="geo_map_network_failed">Impossible de télécharger GeoIP. Vérifiez la connexion et réessayez.</string>
+    <string name="geo_map_signature_failed">La signature du manifeste GeoIP n’a pas pu être vérifiée. La base n’a pas été installée.</string>
+    <string name="geo_map_manifest_failed">Le manifeste signé GeoIP est invalide, incompatible ou périmé.</string>
+    <string name="geo_map_integrity_failed">Les données GeoIP téléchargées ne correspondent pas au manifeste signé.</string>
+    <string name="geo_map_install_failed">Impossible de vérifier ou d’enregistrer la base GeoIP. Vérifiez l’espace disponible.</string>
+</resources>

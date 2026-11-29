@@ -1,6 +1,11 @@
 package com.foxhole.guard.runtime
 
+import com.foxhole.core.model.AppliedTorRoute
 import com.foxhole.core.model.I2pSettings
+import com.foxhole.core.model.LocalProxyUpstream
+import com.foxhole.core.model.PrivacyRouteScope
+import com.foxhole.core.model.ProtocolHint
+import com.foxhole.core.model.VpnSession
 import com.foxhole.core.runtime.I2pAttachment
 import com.foxhole.core.runtime.I2pCarrierState
 import com.foxhole.core.runtime.I2pCarrierStep
@@ -14,6 +19,35 @@ import org.junit.Test
 import java.io.File
 
 class FoxholeVpnServiceI2pCarrierWiringTest {
+    @Test
+    fun `validated carriers use tor only through vpn or with explicit parallel permission`() {
+        val vpn = VpnSession(
+            profileId = 1,
+            profileName = "VPN",
+            protocolHint = ProtocolHint.HYSTERIA2,
+            configJson = "{}",
+            correlationId = "test",
+        )
+        val throughVpn = vpn.copy(
+            torActive = true,
+            appliedTorRoute = AppliedTorRoute(PrivacyRouteScope.ALL_APPS, false)
+        )
+        val parallel = vpn.copy(
+            torActive = true,
+            appliedTorRoute = AppliedTorRoute(PrivacyRouteScope.SELECTED_APPS, true)
+        )
+        val torOnly = vpn.copy(
+            profileId = FoxholeVpnService.TOR_ONLY_PROFILE_ID,
+            protocolHint = ProtocolHint.TOR,
+            torActive = true
+        )
+
+        assertEquals(LocalProxyUpstream.PROFILE, validatedI2pdEgressUpstream(vpn, true))
+        assertEquals(LocalProxyUpstream.TOR, validatedI2pdEgressUpstream(throughVpn, false))
+        assertEquals(LocalProxyUpstream.PROFILE, validatedI2pdEgressUpstream(parallel, false))
+        assertEquals(LocalProxyUpstream.TOR, validatedI2pdEgressUpstream(parallel, true))
+        assertEquals(LocalProxyUpstream.TOR, validatedI2pdEgressUpstream(torOnly, false))
+    }
 
     @Test
     fun `the service asks the plan at every tunnel transition`() {

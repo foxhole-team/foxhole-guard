@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,9 +31,11 @@ import com.foxhole.guard.ui.cli.components.CliInfoSheet
 import com.foxhole.guard.ui.cli.components.CliInputRow
 import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.CliRowInfoGlyph
+import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
+import com.foxhole.guard.ui.cli.components.CliSheetFooterAction
 import com.foxhole.guard.ui.cli.components.CliSheetHeaderIconRole
-import com.foxhole.guard.ui.cli.components.CliTopBarSettingsButton
 import com.foxhole.guard.ui.cli.components.CliToggleRow
+import com.foxhole.guard.ui.cli.components.CliTopBarSettingsButton
 import com.foxhole.guard.ui.cli.components.LocalCliBottomSheetDismissAfter
 import com.foxhole.guard.ui.cli.components.cliModalHeaderIconSizeFor
 
@@ -81,14 +84,22 @@ private fun CliUpdateSourcesSheet(
     onDismiss: () -> Unit,
     onApply: (UpdateSourceSettings, Boolean, Boolean) -> Unit,
 ) {
-    var checkUpdates by rememberSaveable { mutableStateOf(updateChecksEnabled) }
-    var autoUpdate by rememberSaveable { mutableStateOf(autoUpdateEnabled) }
-    var database by rememberSaveable { mutableStateOf(sources.databaseBaseUrl) }
-    var releases by rememberSaveable { mutableStateOf(sources.appReleasesUrl) }
-    var token by rememberSaveable { mutableStateOf(sources.appReleasesToken) }
-    var databaseOpen by rememberSaveable { mutableStateOf(false) }
-    var releasesOpen by rememberSaveable { mutableStateOf(false) }
-    var noteOpen by rememberSaveable { mutableStateOf(false) }
+    val checkUpdatesBinding = rememberSaveable { mutableStateOf(updateChecksEnabled) }
+    var checkUpdates by checkUpdatesBinding
+    val autoUpdateBinding = rememberSaveable { mutableStateOf(autoUpdateEnabled) }
+    var autoUpdate by autoUpdateBinding
+    val databaseBinding = rememberSaveable { mutableStateOf(sources.databaseBaseUrl) }
+    var database by databaseBinding
+    val releasesBinding = rememberSaveable { mutableStateOf(sources.appReleasesUrl) }
+    var releases by releasesBinding
+    val tokenBinding = rememberSaveable { mutableStateOf(sources.appReleasesToken) }
+    var token by tokenBinding
+    val databaseOpenBinding = rememberSaveable { mutableStateOf(false) }
+    var databaseOpen by databaseOpenBinding
+    val releasesOpenBinding = rememberSaveable { mutableStateOf(false) }
+    var releasesOpen by releasesOpenBinding
+    val noteOpenBinding = rememberSaveable { mutableStateOf(false) }
+    var noteOpen by noteOpenBinding
     val officialLabel = stringResource(R.string.cli_updates_sources_official)
     val databaseRow = cliUpdateSourceRowPresentation(database)
     val releasesRow = cliUpdateSourceRowPresentation(releases)
@@ -98,36 +109,124 @@ private fun CliUpdateSourcesSheet(
             onDismiss = { noteOpen = false },
         )
     }
+    CliUpdateSourceList(appChannelEditable, onDismiss, onApply, checkUpdatesBinding, autoUpdateBinding, databaseBinding, releasesBinding, tokenBinding, databaseOpenBinding, releasesOpenBinding, noteOpenBinding, officialLabel, databaseRow, releasesRow)
+}
+
+@Composable
+private fun CliUpdateChannelRow(
+    label: String,
+    value: String,
+    official: Boolean,
+    officialLabel: String,
+    editing: Boolean,
+    onToggleEdit: () -> Unit,
+) {
+    val colors = LocalCliColors.current
+    Row(
+        modifier = Modifier.height(CHANNEL_ROW_HEIGHT),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, style = CliType.body, color = colors.dim, maxLines = 1)
+        Spacer(modifier = Modifier.width(CliSpacing.sm))
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.Top,
+        ) {
+            if (value.isNotBlank()) {
+                Text(
+                    text = value,
+                    style = CliType.body,
+                    color = colors.fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+            if (official) {
+                if (value.isNotBlank()) Spacer(modifier = Modifier.width(BADGE_GAP))
+                CliBadge(text = officialLabel, color = colors.ok)
+            }
+        }
+        Spacer(modifier = Modifier.width(CliSpacing.sm))
+        UpdateSourceIconButton(
+            icon = if (editing) R.drawable.lin_check else R.drawable.lin_edit,
+            description = stringResource(R.string.cli_updates_sources_change),
+            onClick = onToggleEdit,
+        )
+    }
+}
+
+internal data class CliUpdateSourceRowPresentation(
+    val value: String,
+    val official: Boolean,
+)
+
+internal fun cliUpdateSourceRowPresentation(configuredValue: String): CliUpdateSourceRowPresentation =
+    CliUpdateSourceRowPresentation(
+        value = configuredValue.takeUnless(String::isBlank).orEmpty(),
+        official = configuredValue.isBlank(),
+    )
+
+private val BADGE_GAP = 3.dp
+
+private val CHANNEL_ROW_HEIGHT = 48.dp
+
+@Composable
+private fun UpdateSourceIconButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        CliIcon(id = icon, contentDescription = description, tint = LocalCliColors.current.accent)
+    }
+}
+
+@Composable
+private fun CliUpdateSourceList(
+    appChannelEditable: Boolean,
+    onDismiss: () -> Unit,
+    onApply: (UpdateSourceSettings, Boolean, Boolean) -> Unit,
+    checkUpdatesBinding: MutableState<Boolean>,
+    autoUpdateBinding: MutableState<Boolean>,
+    databaseBinding: MutableState<String>,
+    releasesBinding: MutableState<String>,
+    tokenBinding: MutableState<String>,
+    databaseOpenBinding: MutableState<Boolean>,
+    releasesOpenBinding: MutableState<Boolean>,
+    noteOpenBinding: MutableState<Boolean>,
+    officialLabel: String,
+    databaseRow: CliUpdateSourceRowPresentation,
+    releasesRow: CliUpdateSourceRowPresentation,
+) {
+    var checkUpdates by checkUpdatesBinding
+    var autoUpdate by autoUpdateBinding
+    var database by databaseBinding
+    var releases by releasesBinding
+    var token by tokenBinding
+    var databaseOpen by databaseOpenBinding
+    var releasesOpen by releasesOpenBinding
+    var noteOpen by noteOpenBinding
     CliBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(R.string.cli_updates_sources_title),
         icon = R.drawable.lin_settings,
-        closeLabel = stringResource(R.string.cli_common_no_cancel),
-        footerTrailing = {
-            val dismissAfter = LocalCliBottomSheetDismissAfter.current
-            CliButton(
-                label = stringResource(R.string.cli_prof_config_save_action),
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    dismissAfter {
-                        onApply(
-                            UpdateSourceSettings(
-                                databaseBaseUrl = database,
-                                appReleasesUrl = releases,
-                                appReleasesToken = token,
-                            ),
-                            checkUpdates,
-                            autoUpdate,
-                        )
-                    }
-                },
-            )
-        },
-        trailing = {
-            CliRowInfoGlyph(
-                onTap = { noteOpen = true },
-                iconSize = cliModalHeaderIconSizeFor(CliSheetHeaderIconRole.DEFAULT),
-            )
+        closeAction = CliSheetCloseAction(label = stringResource(R.string.cli_common_no_cancel)),
+        footerAction = updateSourceFooter(
+            onApply,
+            checkUpdatesBinding,
+            autoUpdateBinding,
+            databaseBinding,
+            releasesBinding,
+            tokenBinding
+        ),
+        trailing = if (com.foxhole.guard.ui.cli.LocalHideHints.current) {
+            null
+        } else {
+            (
+                {
+                    CliRowInfoGlyph(
+                        onTap = { noteOpen = true },
+                        iconSize = cliModalHeaderIconSizeFor(CliSheetHeaderIconRole.DEFAULT),
+                    )
+                }
+                )
         },
     ) {
         CliToggleRow(
@@ -204,68 +303,37 @@ private fun CliUpdateSourcesSheet(
     }
 }
 
-@Composable
-private fun CliUpdateChannelRow(
-    label: String,
-    value: String,
-    official: Boolean,
-    officialLabel: String,
-    editing: Boolean,
-    onToggleEdit: () -> Unit,
-) {
-    val colors = LocalCliColors.current
-    Row(
-        modifier = Modifier.height(CHANNEL_ROW_HEIGHT),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = label, style = CliType.body, color = colors.dim, maxLines = 1)
-        Spacer(modifier = Modifier.width(CliSpacing.sm))
-        Row(
+private fun updateSourceFooter(
+    onApply: (UpdateSourceSettings, Boolean, Boolean) -> Unit,
+    checkUpdatesBinding: MutableState<Boolean>,
+    autoUpdateBinding: MutableState<Boolean>,
+    databaseBinding: MutableState<String>,
+    releasesBinding: MutableState<String>,
+    tokenBinding: MutableState<String>,
+): CliSheetFooterAction {
+    val checkUpdates by checkUpdatesBinding
+    val autoUpdate by autoUpdateBinding
+    val database by databaseBinding
+    val releases by releasesBinding
+    val token by tokenBinding
+    return CliSheetFooterAction.Trailing {
+        val dismissAfter = LocalCliBottomSheetDismissAfter.current
+        CliButton(
+            label = stringResource(R.string.cli_prof_config_save_action),
             modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.Top,
-        ) {
-            if (value.isNotBlank()) {
-                Text(
-                    text = value,
-                    style = CliType.body,
-                    color = colors.fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-            }
-            if (official) {
-                if (value.isNotBlank()) Spacer(modifier = Modifier.width(BADGE_GAP))
-                CliBadge(text = officialLabel, color = colors.ok)
-            }
-        }
-        Spacer(modifier = Modifier.width(CliSpacing.sm))
-        UpdateSourceIconButton(
-            icon = if (editing) R.drawable.lin_check else R.drawable.lin_edit,
-            description = stringResource(R.string.cli_updates_sources_change),
-            onClick = onToggleEdit,
+            onClick = {
+                dismissAfter {
+                    onApply(
+                        UpdateSourceSettings(
+                            databaseBaseUrl = database,
+                            appReleasesUrl = releases,
+                            appReleasesToken = token,
+                        ),
+                        checkUpdates,
+                        autoUpdate,
+                    )
+                }
+            },
         )
-    }
-}
-
-internal data class CliUpdateSourceRowPresentation(
-    val value: String,
-    val official: Boolean,
-)
-
-internal fun cliUpdateSourceRowPresentation(configuredValue: String): CliUpdateSourceRowPresentation =
-    CliUpdateSourceRowPresentation(
-        value = configuredValue.takeUnless(String::isBlank).orEmpty(),
-        official = configuredValue.isBlank(),
-    )
-
-private val BADGE_GAP = 3.dp
-
-private val CHANNEL_ROW_HEIGHT = 48.dp
-
-@Composable
-private fun UpdateSourceIconButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        CliIcon(id = icon, contentDescription = description, tint = LocalCliColors.current.accent)
     }
 }

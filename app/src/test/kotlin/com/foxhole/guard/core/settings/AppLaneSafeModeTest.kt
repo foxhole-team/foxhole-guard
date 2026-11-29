@@ -44,12 +44,12 @@ internal class AppLaneSafeModeTest {
     }
 
     @Test
-    fun `blocking an app from pristine defaults keeps arming the firewall`() {
+    fun `blocking an app from pristine defaults arms the rule without enabling the firewall`() {
         val result = updateAppLaneIn(pristine, "com.app.one", AppTunnelLane.BLOCK).normalized()
 
         assertFalse(result.connection.safeModeEnabled)
         assertEquals(AppTunnelLane.BLOCK, result.expert.appAssignments["com.app.one"])
-        assertTrue(result.expert.firewallEnabled)
+        assertFalse(result.expert.firewallEnabled)
         assertTrue(result.expert.blockedPackagesEnabled)
     }
 

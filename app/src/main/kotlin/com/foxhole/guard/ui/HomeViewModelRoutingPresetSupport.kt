@@ -12,7 +12,12 @@ import com.foxhole.guard.R
 import com.foxhole.guard.core.settings.applyRoutingModePreset
 import com.foxhole.guard.core.settings.applyRoutingModePresetTo
 import com.foxhole.guard.runtime.FoxholeVpnService
+import com.foxhole.guard.runtime.GeoIpFailure
+import com.foxhole.guard.runtime.RemoteDownloadProgress
 import com.foxhole.guard.userFacingErrorMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal fun HomeViewModel.onRoutingModePresetSelected(
@@ -38,6 +43,7 @@ internal fun HomeViewModel.startRoutingMode(
     scope: PrivacyRouteScope,
 ): Boolean {
     if (manualSubscriptionRefreshInProgressMutable.value) return false
+    if (preset == RoutingModePreset.VPN_TOR && requiresTorStartPrompt(preset, scope)) return false
     if (!routingModePresetSelectable(preset, scope)) {
         return false
     }
@@ -56,6 +62,13 @@ internal fun HomeViewModel.startRoutingMode(
             -> startVpnConnectionInternal()
         }
     }
+    return true
+}
+
+private fun HomeViewModel.requiresTorStartPrompt(preset: RoutingModePreset, scope: PrivacyRouteScope): Boolean {
+    val target = coldUdpVpnTarget() ?: return false
+    if (container.settingsRepository.settings.value.ui.parallelTorWithVpn && scope == PrivacyRouteScope.SELECTED_APPS) return false
+    if (routingModePresetSelectable(preset, PrivacyRouteScope.SELECTED_APPS)) torTransitionPromptMutable.value = target
     return true
 }
 
@@ -305,6 +318,8 @@ internal suspend fun HomeViewModel.exportPresetDocument(presetId: Long): String 
 data class GeoIpDatabaseUiState(
     val info: com.foxhole.core.runtime.GeoIpDatabaseInfo? = null,
     val phase: FoxholeUpdatePhase = FoxholeUpdatePhase.IDLE,
+    val downloadProgress: RemoteDownloadProgress? = null,
+    val failure: GeoIpFailure? = null,
 ) {
     val updating: Boolean get() = phase.isRunning
 }
@@ -312,40 +327,43 @@ data class GeoIpDatabaseUiState(
 internal fun HomeViewModel.refreshGeoIpDatabaseInfo() {
     viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
         val info = runCatching { container.geoIpUpdateRepository.currentInfo() }.getOrNull()
-        geoIpDatabaseUiStateMutable.value = geoIpDatabaseUiStateMutable.value.copy(info = info)
+        geoIpDatabaseUiStateMutable.update { it.copy(info = info) }
     }
 }
 
 private fun HomeViewModel.setGeoIpUpdatePhase(phase: FoxholeUpdatePhase) {
-    geoIpDatabaseUiStateMutable.value = geoIpDatabaseUiStateMutable.value.copy(phase = phase)
+    geoIpDatabaseUiStateMutable.update { it.copy(phase = phase, downloadProgress = null, failure = null) }
 }
 
 internal fun HomeViewModel.onGeoIpDatabaseUpdateRequested() {
-    if (geoIpDatabaseUiStateMutable.value.updating) {
-        return
-    }
+    if (geoIpDatabaseUiStateMutable.value.updating) return
+    geoIpDatabaseUpdateJob?.cancel()
     setGeoIpUpdatePhase(FoxholeUpdatePhase.CHECKING)
-    geoIpDatabaseUpdateJob =
-        viewModelScope.launch {
-            val result =
-                runCatching {
-                    container.geoIpUpdateRepository.refreshNow(
-                        onPhase = { phase -> setGeoIpUpdatePhase(phase.toFoxholeUpdatePhase()) },
+    val task = viewModelScope.launch(start = CoroutineStart.LAZY) {
+        val owner = coroutineContext[kotlinx.coroutines.Job] ?: return@launch
+        fun current() = owner.isActive && geoIpDatabaseUpdateJob === owner
+        val result = try {
+            container.geoIpUpdateRepository.refreshNow(
+                onPhase = { phase -> if (current()) setGeoIpUpdatePhase(phase.toFoxholeUpdatePhase()) },
+                onProgress = { bytes -> recordGeoIpProgress(bytes, ::current) },
+            )
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) {
+            if (current()) {
+                geoIpDatabaseUiStateMutable.update {
+                    it.copy(
+                        phase = FoxholeUpdatePhase.FAILED,
+                        failure = GeoIpFailure.INSTALL
                     )
-                }.getOrElse {
-                    settleUpdatePhase(::setGeoIpUpdatePhase, FoxholeUpdatePhase.FAILED)
-                    refreshGeoIpDatabaseInfo()
-                    return@launch
                 }
-            val terminalPhase =
-                when (result.status) {
-                    com.foxhole.guard.runtime.GeoIpUpdateStatus.UPDATED -> FoxholeUpdatePhase.DONE
-                    com.foxhole.guard.runtime.GeoIpUpdateStatus.UP_TO_DATE -> FoxholeUpdatePhase.NO_UPDATE
-                    com.foxhole.guard.runtime.GeoIpUpdateStatus.FAILED -> FoxholeUpdatePhase.FAILED
-                }
-            refreshGeoIpDatabaseInfo()
-            settleUpdatePhase(::setGeoIpUpdatePhase, terminalPhase)
+            }
+            return@launch
         }
+        if (!current()) return@launch
+        refreshGeoIpDatabaseInfo()
+        showGeoIpRefreshResult(result, ::current)
+    }
+    geoIpDatabaseUpdateJob = task
+    task.start()
 }
 
 internal fun HomeViewModel.onGeoIpDatabaseUpdateCancel() {
@@ -364,3 +382,40 @@ internal suspend fun HomeViewModel.settleUpdatePhase(
 }
 
 internal const val UPDATE_TERMINAL_STATUS_HOLD_MS = 2_200L
+
+private fun HomeViewModel.recordGeoIpProgress(bytes: com.foxhole.guard.runtime.RemoteDownloadProgress, current: () -> Boolean) {
+    if (current()) {
+        geoIpDatabaseUiStateMutable.update { state ->
+            if (current() && state.phase == FoxholeUpdatePhase.DOWNLOADING && state.shouldShowProgress(bytes)) {
+                state.copy(downloadProgress = bytes)
+            } else {
+                state
+            }
+        }
+    }
+}
+
+private fun GeoIpDatabaseUiState.shouldShowProgress(bytes: com.foxhole.guard.runtime.RemoteDownloadProgress): Boolean =
+    bytes.downloadedBytes >= bytes.totalBytes || downloadProgress?.let {
+        (it.fraction * 100).toInt()
+    } != (bytes.fraction * 100).toInt()
+
+private suspend fun HomeViewModel.showGeoIpRefreshResult(result: com.foxhole.guard.runtime.GeoIpUpdateResult, current: () -> Boolean) {
+    when (result.status) {
+        com.foxhole.guard.runtime.GeoIpUpdateStatus.FAILED ->
+            geoIpDatabaseUiStateMutable.update {
+                it.copy(
+                    phase = FoxholeUpdatePhase.FAILED,
+                    downloadProgress = null,
+                    failure = result.failure ?: GeoIpFailure.NETWORK
+                )
+            }
+        else -> {
+            setGeoIpUpdatePhase(
+                if (result.status == com.foxhole.guard.runtime.GeoIpUpdateStatus.UPDATED) FoxholeUpdatePhase.DONE else FoxholeUpdatePhase.NO_UPDATE
+            )
+            kotlinx.coroutines.delay(UPDATE_TERMINAL_STATUS_HOLD_MS)
+            if (current()) setGeoIpUpdatePhase(FoxholeUpdatePhase.IDLE)
+        }
+    }
+}

@@ -1,10 +1,10 @@
 package com.foxhole.guard.router
 
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.HttpUrl
-import java.security.MessageDigest
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
+import java.security.MessageDigest
 
 internal class RouterVerifiedInstallScript(bytes: ByteArray, expectedSha256: String) {
     private val contents = bytes.copyOf()
@@ -44,34 +44,55 @@ internal class RouterInstallCommand(
     protocols: Set<RouterInstallProtocol>,
     includeServer: Boolean = false,
     licenseAccepted: Boolean = false,
+    initialAutoUpdateEnabled: Boolean = true,
 ) {
-    constructor(baseUrl: String, manifestSha256: String, mode: RouterStorageMode, protocols: Set<RouterInstallProtocol>,
-        includeServer: Boolean = false, licenseAccepted: Boolean = false) :
-        this(RouterInstallCommandSource.github(baseUrl), manifestSha256, mode, protocols, includeServer, licenseAccepted)
+    constructor(
+        baseUrl: String,
+        manifestSha256: String,
+        mode: RouterStorageMode,
+        protocols: Set<RouterInstallProtocol>,
+        includeServer: Boolean = false,
+        licenseAccepted: Boolean = false
+    ) :
+        this(
+            RouterInstallCommandSource.github(baseUrl),
+            manifestSha256,
+            mode,
+            protocols,
+            includeServer,
+            licenseAccepted
+        )
 
     val command: String
     init {
         requireRouterSetupLicense(licenseAccepted)
         require(manifestSha256.matches(Regex("[a-f0-9]{64}")) && protocols.isNotEmpty())
         val origin = source.arguments()
-        require(origin.size == 2 && origin[0] in setOf("--base-url", "--bundle") && origin[1].isNotEmpty() && origin[1].none(Char::isISOControl))
-        val arguments = origin + listOf("--manifest-sha256", manifestSha256,
-            if (mode == RouterStorageMode.FLASH) "--flash" else "--ram") +
+        require(
+            origin.size == 2 && origin[0] in setOf("--base-url", "--bundle") && origin[1].isNotEmpty() && origin[1].none(Char::isISOControl)
+        )
+        val arguments = origin + listOf(
+            "--manifest-sha256", manifestSha256,
+            if (mode == RouterStorageMode.FLASH) "--flash" else "--ram"
+        ) +
             RouterInstallProtocol.entries.filter { it in protocols }.map {
                 when (it) {
                     RouterInstallProtocol.HYSTERIA2 -> "--hy2"
                     RouterInstallProtocol.WIREGUARD -> "--wg"
                     else -> "--${it.canonical}"
                 }
-            } + (if (includeServer) listOf("--server") else emptyList()) + listOf("--apply", "--accept-license")
+            } + (if (includeServer) listOf("--server") else emptyList()) +
+            (if (initialAutoUpdateEnabled) emptyList() else listOf("--no-auto-update")) + listOf("--apply", "--accept-license")
         command = "sh -s -- " + arguments.joinToString(" ") { "'" + it.replace("'", "'\\''") + "'" }
     }
 }
 
 internal fun routerReleaseBaseUrl(value: String): HttpUrl {
     val url = requireNotNull(value.toHttpUrlOrNull())
-    require(url.isHttps && url.host == "github.com" && url.port == 443 &&
-        url.username.isEmpty() && url.password.isEmpty() && url.query == null && url.fragment == null)
+    require(
+        url.isHttps && url.host == "github.com" && url.port == 443 &&
+            url.username.isEmpty() && url.password.isEmpty() && url.query == null && url.fragment == null
+    )
     require(url.encodedPath.matches(Regex("/foxhole-team/foxhole-openwrt-client/releases/download/[A-Za-z0-9._-]+/?")))
     return url
 }

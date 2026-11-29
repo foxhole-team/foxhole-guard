@@ -1,0 +1,6 @@
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromDegrees="0" android:toDegrees="360" android:pivotX="50%" android:pivotY="50%">
+    <shape android:shape="ring" android:innerRadius="22dp" android:thickness="2dp" android:useLevel="false">
+        <gradient android:type="sweep" android:startColor="#00777777" android:endColor="#FF999999" android:useLevel="false" />
+    </shape>
+</rotate>

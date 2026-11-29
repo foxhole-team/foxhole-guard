@@ -1,0 +1,6 @@
+<resources>
+    <string name="i2p_reconnect_question">启动 I2P 需要重新连接当前隧道。要保留现有 VPN 和 Tor 设置并重新连接吗？</string>
+    <string name="i2p_reconnect_title">重新连接隧道以启动 I2P？</string>
+    <string name="i2p_stop_tunnel_question">当前隧道不支持单独停止 I2P。请停止隧道以关闭 I2P。</string>
+    <string name="i2p_stop_tunnel_title">停止隧道和 I2P？</string>
+</resources>

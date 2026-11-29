@@ -1,0 +1,7 @@
+<resources>
+    <string name="rule_firewall_confirm_title">Se requiere confirmación</string>
+    <string name="rule_firewall_block_message">Activa el cortafuegos para bloquear siempre el tráfico de las aplicaciones elegidas. Si sigue desactivado, la regla se aplica mientras Guard usa TOR, VPN, I2P o el filtrado DNS.</string>
+    <string name="rule_firewall_exclude_message">Activa el cortafuegos para excluir siempre las aplicaciones elegidas. Si sigue desactivado, la regla se aplica mientras Guard usa TOR, VPN, I2P o el filtrado DNS.</string>
+    <string name="rule_firewall_keep_off">Dejar desactivado</string>
+    <string name="rule_firewall_enable_now">Activar ahora</string>
+</resources>

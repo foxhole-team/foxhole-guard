@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_games_direct">Spiele ohne VPN</string>
+    <string name="router_games_direct_help">Wenn das Router-VPN verbunden ist und der Direktzugriff für das eigene Land im gesamten LAN gilt, wird unterstützter Verkehr über Steam-Relays für Dota 2 und CS2 und über Riot Direct für League of Legends und VALORANT direkt geleitet. Bei Fortnite laufen nur regionale Ping-Tests direkt. Explizite VPN-Regeln für Geräte und Websites bleiben wirksam.</string>
+</resources>

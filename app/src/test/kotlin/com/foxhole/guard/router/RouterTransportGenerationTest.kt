@@ -24,9 +24,12 @@ class RouterTransportGenerationTest {
         }
 
     private fun reply(call: Call, callback: Callback) {
-        callback.onResponse(call, Response.Builder().request(call.request()).protocol(Protocol.HTTP_1_1)
-            .code(200).message("Synthetic state")
-            .body("{}".toResponseBody("application/json".toMediaType())).build())
+        callback.onResponse(
+            call,
+            Response.Builder().request(call.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("Synthetic state")
+                .body("{}".toResponseBody("application/json".toMediaType())).build()
+        )
     }
 
     @Test fun aLateReplyCannotPublishStateAfterTheVpnGenerationChanges() = runTest {
@@ -44,8 +47,14 @@ class RouterTransportGenerationTest {
             val (call, callback) = pending.await()
             current = false
             reply(call, callback)
-            assertTrue("The expired transport must be reported explicitly", result.await().exceptionOrNull() is RouterHomeVpnRequired)
-        } finally { session.close(); api.close() }
+            assertTrue(
+                "The expired transport must be reported explicitly",
+                result.await().exceptionOrNull() is RouterHomeVpnRequired
+            )
+        } finally {
+            session.close()
+            api.close()
+        }
     }
 
     @Test fun anExpiredTransportDoesNotStartAnotherRequest() = runTest {
@@ -62,6 +71,9 @@ class RouterTransportGenerationTest {
             val result = runCatching { api.state(session) }
             assertTrue(result.exceptionOrNull() is RouterHomeVpnRequired)
             assertEquals(0, requests)
-        } finally { session.close(); api.close() }
+        } finally {
+            session.close()
+            api.close()
+        }
     }
 }

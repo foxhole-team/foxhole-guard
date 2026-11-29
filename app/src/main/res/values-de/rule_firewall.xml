@@ -1,0 +1,7 @@
+<resources>
+    <string name="rule_firewall_confirm_title">Bestätigung erforderlich</string>
+    <string name="rule_firewall_block_message">Aktiviere die Firewall, um den Datenverkehr der gewählten Apps dauerhaft zu blockieren. Andernfalls gilt die Regel nur, solange TOR, VPN, I2P oder der DNS-Filter in Guard aktiv ist.</string>
+    <string name="rule_firewall_exclude_message">Aktiviere die Firewall, um die gewählten Apps dauerhaft auszunehmen. Andernfalls gilt die Regel nur, solange TOR, VPN, I2P oder der DNS-Filter in Guard aktiv ist.</string>
+    <string name="rule_firewall_keep_off">Ausgeschaltet lassen</string>
+    <string name="rule_firewall_enable_now">Jetzt aktivieren</string>
+</resources>

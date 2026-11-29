@@ -3,10 +3,14 @@ package com.foxhole.guard.router.ui
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
@@ -48,8 +52,13 @@ class GuardRouterCompactWizardAndroidTest {
                 emptyList(), false, false, catalog, actions)
         } }
         val toggle = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))
-        toggle.assertIsOff().performClick().assertIsOn()
-        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_continue)).performClick()
+        toggle.assertIsOff().performClick()
+        val confirm = hasAnyAncestor(isDialog())
+        compose.onNode(confirm and hasText(context.getString(R.string.router_server_enable_title), ignoreCase = true)).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(null, includeServer); assertEquals(0, confirmed) }
+        compose.onNode(confirm and hasText(context.getString(R.string.guard_router_vpn_continue), ignoreCase = true)).performClick()
+        toggle.assertIsOn()
+        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_continue), ignoreCase = true).performClick()
         compose.runOnIdle {
             assertEquals(setOf(RouterInstallProtocol.HYSTERIA2), selected)
             assertEquals(true, includeServer)
@@ -65,12 +74,12 @@ class GuardRouterCompactWizardAndroidTest {
         compose.setContent { GuardRouterTestTheme {
             GuardRouterWizardSheet(RouterWizardState(stage = RouterWizardStage.PROTOCOLS), emptyList(), false, false, catalog, actions)
         } }
-        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_continue)).assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_router_choose_protocols)).performClick()
+        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_continue), ignoreCase = true).assertIsNotEnabled()
+        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_router_choose_protocols), ignoreCase = true).performClick()
         compose.onNodeWithText("VLESS").performClick()
         compose.onNodeWithText("Hysteria2").assertDoesNotExist()
         Espresso.pressBack()
-        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_continue)).performClick()
+        compose.onNodeWithText(context.getString(R.string.guard_router_vpn_continue), ignoreCase = true).performClick()
         compose.runOnIdle {
             assertEquals(setOf(RouterInstallProtocol.VLESS), selected)
             assertEquals(false, includeServer)

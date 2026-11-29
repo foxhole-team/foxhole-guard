@@ -374,6 +374,7 @@ private object RefusingRuntimeDependency : I2pdManager {
     override suspend fun ensureStarted(settings: I2pSettings): I2pdEndpoints = unexpected()
     override suspend fun awaitReady(timeoutMs: Long): Boolean = unexpected()
     override fun confirmCarrierReady(expectedGeneration: Long): Boolean = unexpected()
+    override fun markCarrierReadinessDelayed(expectedGeneration: Long): Boolean = unexpected()
     override fun markCarrierUnavailable(): Unit = unexpected()
     override suspend fun stop(policy: I2pdStopPolicy): Unit = unexpected()
     override fun kill(reason: String): Unit = unexpected()

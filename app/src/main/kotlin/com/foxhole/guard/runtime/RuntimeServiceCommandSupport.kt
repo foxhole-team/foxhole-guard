@@ -60,9 +60,12 @@ internal fun Service.handleForegroundRuntimeCommand(
     handlers: RuntimeServiceCommandHandlers,
 ): Int {
     val action = intent?.action
-    if (isMalformedRouterOwnedRuntimeCommand(action,
+    if (isMalformedRouterOwnedRuntimeCommand(
+            action,
             resumeOwner = { intent?.let(FoxholeConnectionServiceContract::routerOwnedConnect) },
-            disconnectOwner = { intent?.let(FoxholeConnectionServiceContract::routerOwnedDisconnect) })) {
+            disconnectOwner = { intent?.let(FoxholeConnectionServiceContract::routerOwnedDisconnect) }
+        )
+    ) {
         // A malformed private receipt must not start/stop the foreground service or
         // publish an error over an unrelated active runtime.
         return Service.START_NOT_STICKY
@@ -168,9 +171,16 @@ internal fun handleRuntimeServiceCommand(
     handlers: RuntimeServiceCommandHandlers,
 ) {
     val commandIntent = intent ?: return
-    if (dispatchRouterOwnedRuntimeCommand(commandIntent.action, startId, handlers,
+    if (dispatchRouterOwnedRuntimeCommand(
+            commandIntent.action,
+            startId,
+            handlers,
             resumeOwner = { FoxholeConnectionServiceContract.routerOwnedConnect(commandIntent) },
-            disconnectOwner = { FoxholeConnectionServiceContract.routerOwnedDisconnect(commandIntent) })) return
+            disconnectOwner = { FoxholeConnectionServiceContract.routerOwnedDisconnect(commandIntent) }
+        )
+    ) {
+        return
+    }
     when (commandIntent.action) {
         FoxholeConnectionServiceContract.ACTION_CONNECT ->
             dispatchConnectCommand(commandIntent, startId, trafficMode, handlers)
@@ -190,8 +200,11 @@ internal fun handleRuntimeServiceCommand(
     }
 }
 
-internal fun isMalformedRouterOwnedRuntimeCommand(action: String?, resumeOwner: () -> RouterOwnedResume?,
-    disconnectOwner: () -> RouterOwnedDisconnect?): Boolean = when (action) {
+internal fun isMalformedRouterOwnedRuntimeCommand(
+    action: String?,
+    resumeOwner: () -> RouterOwnedResume?,
+    disconnectOwner: () -> RouterOwnedDisconnect?
+): Boolean = when (action) {
     FoxholeConnectionServiceContract.ACTION_ROUTER_OWNED_CONNECT -> resumeOwner() == null
     FoxholeConnectionServiceContract.ACTION_ROUTER_OWNED_DISCONNECT ->
         disconnectOwner()?.smartToken?.let(::validRouterSmartToken) != true
@@ -200,10 +213,19 @@ internal fun isMalformedRouterOwnedRuntimeCommand(action: String?, resumeOwner: 
 
 // Return true even for malformed known owned commands: missing receipts must be
 // scoped drops, never generic fail-closed Kill commands against another session.
-internal fun dispatchRouterOwnedRuntimeCommand(action: String?, startId: Int, handlers: RuntimeServiceCommandHandlers,
-    resumeOwner: () -> RouterOwnedResume?, disconnectOwner: () -> RouterOwnedDisconnect?): Boolean = when (action) {
+internal fun dispatchRouterOwnedRuntimeCommand(
+    action: String?,
+    startId: Int,
+    handlers: RuntimeServiceCommandHandlers,
+    resumeOwner: () -> RouterOwnedResume?,
+    disconnectOwner: () -> RouterOwnedDisconnect?
+): Boolean = when (action) {
     FoxholeConnectionServiceContract.ACTION_ROUTER_OWNED_CONNECT -> {
-        resumeOwner()?.let { owner -> handlers.dispatch(routerOwnedResumeCommand()) { handlers.connectOwned(owner, startId) } }
+        resumeOwner()?.let { owner ->
+            handlers.dispatch(
+                routerOwnedResumeCommand()
+            ) { handlers.connectOwned(owner, startId) }
+        }
         true
     }
     FoxholeConnectionServiceContract.ACTION_ROUTER_OWNED_DISCONNECT -> {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,6 +67,17 @@ internal fun CliPixelProgressBar(
         totalSegments = safeTotal,
         color = if (color == Color.Unspecified) colors.accent else color,
         modifier = modifier.testTag(CLI_PIXEL_PROGRESS_TAG),
+    )
+}
+
+@Composable
+internal fun CliPixelProgressBar(percent: Int, modifier: Modifier = Modifier) {
+    val completed = percent.coerceIn(0, 100)
+    CliPixelProgressSegments(
+        completed,
+        100,
+        LocalCliColors.current.accent,
+        modifier.progressSemantics(completed / 100f).testTag(CLI_PIXEL_PROGRESS_TAG)
     )
 }
 

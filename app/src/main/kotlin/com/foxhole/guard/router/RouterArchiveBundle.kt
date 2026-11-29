@@ -40,8 +40,11 @@ internal fun parseRouterArchiveBundle(bytes: ByteArray, manifest: Map<String, St
     var minimum = 1024L
     for ((name, element) in declared) {
         require(name.matches(Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,159}")))
-        require(folded.add(name.lowercase()) && name.lowercase() !in setOf(
-            "sha256sums", "sha256sums.asc", "bundle-transport.json", "native-install.tar"))
+        require(
+            folded.add(name.lowercase()) && name.lowercase() !in setOf(
+                "sha256sums", "sha256sums.asc", "bundle-transport.json", "native-install.tar"
+            )
+        )
         val row = element as? JsonObject ?: error("router_archive_entry")
         row.compactExact("sha256", "bytes")
         val entry = RouterArchivedBundleEntry(row.compactHash("sha256"), row.compactLong("bytes", 0L..134217728L))
@@ -69,5 +72,8 @@ internal fun routerInstallBundleRequiredRam(workingRamBytes: Long, plan: RouterI
 internal fun routerInstallBundleRequiredTmp(workingRamBytes: Long, plan: RouterInstallBundlePlan): Long {
     require(workingRamBytes > 0L && plan.residentRuntimeBytes in 0L..workingRamBytes)
     // Resident execution memory is not a tmpfs file; keep staging, backup and reserves in both budgets.
-    return Math.addExact(Math.addExact(workingRamBytes - plan.residentRuntimeBytes, plan.stagingBytes), plan.transportWorkingRamBytes)
+    return Math.addExact(
+        Math.addExact(workingRamBytes - plan.residentRuntimeBytes, plan.stagingBytes),
+        plan.transportWorkingRamBytes
+    )
 }

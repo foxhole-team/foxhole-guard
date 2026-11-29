@@ -13,6 +13,8 @@ internal fun routerModuleReleaseOrigin(indexUrl: String): RouterModuleReleaseOri
 internal fun requireRouterCoreModuleOrigin(indexUrl: String, packageName: String, packageVersion: String) {
     val origin = routerModuleReleaseOrigin(indexUrl)
     if (origin.repository != "foxhole-core") return
-    require(packageName.matches(Regex("foxcore-engine-(hysteria2|vless|wireguard)-(flash|ram)-[a-f0-9]{64}")) &&
-        packageVersion.matches(Regex(Regex.escape(origin.version) + "-r[1-9][0-9]*")))
+    require(
+        packageName.matches(Regex("foxcore-engine-(hysteria2|vless|wireguard)-(flash|ram)-[a-f0-9]{64}")) &&
+            packageVersion.matches(Regex(Regex.escape(origin.version) + "-r[1-9][0-9]*"))
+    )
 }

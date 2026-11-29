@@ -12,7 +12,9 @@ internal data class RouterInstallProgress(
 ) {
     init {
         require(completedBytes >= 0)
-        require(stage == RouterInstallProgressStage.DOWNLOAD || stage == RouterInstallProgressStage.UPLOAD || totalBytes == null)
+        require(
+            stage == RouterInstallProgressStage.DOWNLOAD || stage == RouterInstallProgressStage.UPLOAD || totalBytes == null
+        )
         require(totalBytes == null || totalBytes > 0 && completedBytes <= totalBytes)
     }
     val percent: Int? get() = totalBytes?.let { (completedBytes.toDouble() * 100 / it).toInt().coerceIn(0, 100) }
@@ -24,6 +26,7 @@ internal class RouterInstallInputStream(
     private val onProgress: (RouterInstallProgress) -> Unit,
 ) : InputStream() {
     private var completed = 0L
+
     @Volatile private var closed = false
     private var eofReported = false
     init {
@@ -48,5 +51,8 @@ internal class RouterInstallInputStream(
             onProgress(RouterInstallProgress(RouterInstallProgressStage.INSTALL))
         }
     }
-    override fun close() { closed = true; source.close() }
+    override fun close() {
+        closed = true
+        source.close()
+    }
 }

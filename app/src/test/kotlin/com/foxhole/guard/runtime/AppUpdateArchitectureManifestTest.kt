@@ -48,7 +48,9 @@ internal class AppUpdateArchitectureManifestTest {
         for (abi in universal.keys) {
             assertTrue(appUpdateNativeProfileCompatible(abi, universal, false))
             assertFalse(appUpdateNativeProfileCompatible(abi, universal - abi, false))
-            assertFalse(appUpdateNativeProfileCompatible(abi, universal + ("mips" to appUpdateRequiredNativeLibraries), false))
+            assertFalse(
+                appUpdateNativeProfileCompatible(abi, universal + ("mips" to appUpdateRequiredNativeLibraries), false)
+            )
         }
         val arm64 = appUpdateRunningAbi(setOf("arm64-v8a"), listOf("arm64-v8a", "x86_64"))
         val x64 = appUpdateRunningAbi(setOf("x86_64"), listOf("x86_64", "arm64-v8a"))
@@ -60,8 +62,14 @@ internal class AppUpdateArchitectureManifestTest {
         assertFalse(appUpdateNativeProfileCompatible("armeabi-v7a", complete("arm64-v8a"), true))
         assertTrue(appUpdateNativeProfileCompatible("armeabi-v7a", complete("armeabi-v7a"), true))
         assertFalse(appUpdateNativeProfileCompatible("armeabi-v7a", complete("armeabi-v7a", "x86_64"), true))
-        assertFalse(appUpdateNativeProfileCompatible(arm64, complete("arm64-v8a", "x86_64") +
-            ("x86_64" to setOf("libfoxhole_native.so")), false))
+        assertFalse(
+            appUpdateNativeProfileCompatible(
+                arm64,
+                complete("arm64-v8a", "x86_64") +
+                    ("x86_64" to setOf("libfoxhole_native.so")),
+                false
+            )
+        )
         assertFalse(appUpdateNativeProfileCompatible(null, complete("arm64-v8a"), false))
     }
 
@@ -70,12 +78,12 @@ internal class AppUpdateArchitectureManifestTest {
         val apk = File.createTempFile("update-native-", ".apk")
         try {
             ZipOutputStream(apk.outputStream()).use { zip ->
-                listOf("lib/armeabi-v7a/libfoxhole_native.so", "assets/arm64-v8a/libfoxhole_native.so", "lib/x86/libother.so").forEach { name ->
-                    zip.putNextEntry(ZipEntry(name))
-                    val header = byteArrayOf(127, 69, 76, 70, 1, 1, 1).copyOf(20)
-                    header[18] = if (name.contains("/x86/")) 3 else 40
-                    zip.write(header)
-                    zip.closeEntry()
+                listOf(
+                    "lib/armeabi-v7a/libfoxhole_native.so",
+                    "assets/arm64-v8a/libfoxhole_native.so",
+                    "lib/x86/libother.so"
+                ).forEach { name ->
+                    zip.writeNativeTestEntry(name)
                 }
             }
             val libraries = appUpdateApkNativeLibraries(apk)
@@ -98,8 +106,11 @@ internal class AppUpdateArchitectureManifestTest {
             val entries = (0 until count).asSequence().map { index -> "lib/armeabi-v7a/libfixture$index.so" to armHeader() }
             withNativeArchive(entries) { apk ->
                 val result = runCatching { appUpdateApkNativeLibraries(apk) }
-                if (count == 256) assertEquals(256, result.getOrThrow()["armeabi-v7a"]?.size)
-                else assertTrue(result.exceptionOrNull() is AppUpdateVerificationException)
+                if (count == 256) {
+                    assertEquals(256, result.getOrThrow()["armeabi-v7a"]?.size)
+                } else {
+                    assertTrue(result.exceptionOrNull() is AppUpdateVerificationException)
+                }
             }
         }
     }
@@ -110,8 +121,11 @@ internal class AppUpdateArchitectureManifestTest {
             val entries = (0 until count).asSequence().map { index -> "assets/fixture$index" to byteArrayOf() }
             withNativeArchive(entries) { apk ->
                 val result = runCatching { appUpdateApkNativeLibraries(apk) }
-                if (count == 50_000) assertTrue(result.getOrThrow().isEmpty())
-                else assertTrue(result.exceptionOrNull() is AppUpdateVerificationException)
+                if (count == 50_000) {
+                    assertTrue(result.getOrThrow().isEmpty())
+                } else {
+                    assertTrue(result.exceptionOrNull() is AppUpdateVerificationException)
+                }
             }
         }
     }
@@ -123,25 +137,39 @@ internal class AppUpdateArchitectureManifestTest {
             val nativeName = prefix + "x".repeat(length - prefix.length - 3) + ".so"
             withNativeArchive(sequenceOf(nativeName to armHeader())) { apk ->
                 val result = runCatching { appUpdateApkNativeLibraries(apk) }
-                if (length == 512) assertEquals(setOf(nativeName.substringAfterLast('/')), result.getOrThrow()["armeabi-v7a"])
-                else assertTrue(result.exceptionOrNull() is AppUpdateVerificationException)
+                if (length == 512) {
+                    assertEquals(
+                        setOf(nativeName.substringAfterLast('/')),
+                        result.getOrThrow()["armeabi-v7a"]
+                    )
+                } else {
+                    assertTrue(result.exceptionOrNull() is AppUpdateVerificationException)
+                }
             }
         }
         withNativeArchive(sequenceOf("assets/" + "x".repeat(506) to byteArrayOf())) { apk ->
-            assertTrue(runCatching { appUpdateApkNativeLibraries(apk) }.exceptionOrNull() is AppUpdateVerificationException)
+            assertTrue(
+                runCatching { appUpdateApkNativeLibraries(apk) }.exceptionOrNull() is AppUpdateVerificationException
+            )
         }
     }
 
     @Test
     fun `native directories nested paths foreign ABIs and invalid ELF versions are refused`() {
-        val entries = listOf("lib/armeabi-v7a/libfixture.so/" to byteArrayOf(),
-            "lib/armeabi-v7a/nested/libfixture.so" to armHeader(), "lib/mips/libfixture.so" to armHeader(),
+        val entries = listOf(
+            "lib/armeabi-v7a/libfixture.so/" to byteArrayOf(),
+            "lib/armeabi-v7a/nested/libfixture.so" to armHeader(),
+            "lib/mips/libfixture.so" to armHeader(),
             "lib/armeabi-v7a/libfixture.so" to armHeader().also { it[6] = 0 },
-            "lib/armeabi-v7a/libfixture.so" to armHeader().copyOf(19), "lib/armeabi-v7a/libbad\n.so" to armHeader())
+            "lib/armeabi-v7a/libfixture.so" to armHeader().copyOf(19),
+            "lib/armeabi-v7a/libbad\n.so" to armHeader()
+        )
         for (entry in entries) {
             withNativeArchive(sequenceOf(entry)) { apk ->
-                assertTrue("expected native verification failure for ${entry.first}",
-                    runCatching { appUpdateApkNativeLibraries(apk) }.exceptionOrNull() is AppUpdateVerificationException)
+                assertTrue(
+                    "expected native verification failure for ${entry.first}",
+                    runCatching { appUpdateApkNativeLibraries(apk) }.exceptionOrNull() is AppUpdateVerificationException
+                )
             }
         }
     }
@@ -194,4 +222,12 @@ internal class AppUpdateArchitectureManifestTest {
 
     private fun manifest(apk: String): String =
         """{"versionCode":2,"versionName":"2.0.0","apkName":"$apk","apkSha256":"${"a".repeat(64)}"}"""
+
+    private fun ZipOutputStream.writeNativeTestEntry(name: String) {
+        putNextEntry(ZipEntry(name))
+        val header = byteArrayOf(127, 69, 76, 70, 1, 1, 1).copyOf(20)
+        header[18] = if (name.contains("/x86/")) 3 else 40
+        write(header)
+        closeEntry()
+    }
 }

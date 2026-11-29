@@ -11,6 +11,7 @@ import com.foxhole.core.model.Settings
 import com.foxhole.core.model.TrafficMode
 import com.foxhole.core.model.TrafficSnapshot
 import com.foxhole.core.model.VpnSession
+import com.foxhole.core.model.blockedLanePackages
 import com.foxhole.core.model.dnsRuleSetFilteringEnabled
 import com.foxhole.core.runtime.DnsFilterRuntimePaths
 import com.foxhole.core.runtime.FoxCoreConfigTranslator
@@ -531,11 +532,12 @@ internal suspend fun FoxholeVpnService.buildLocalGuardSession(
     val dnsFilterRuntimePaths = prepareLocalGuardDnsFilterRuntimePaths(baselineSettings)
     val runtimeSettings = baselineSettings
 
-    val dnsGuardFullCapture = mode == LocalGuardMode.DNS && isSystemVpnLockdownActive()
+    val hasAppBlocks = runtimeSettings.expert.blockedPackagesEnabled && runtimeSettings.expert.blockedLanePackages().isNotEmpty()
+    val dnsGuardFullCapture = mode == LocalGuardMode.DNS && (isSystemVpnLockdownActive() || hasAppBlocks)
     if (dnsGuardFullCapture) {
         container.diagnosticsLogger.record(
             "dns",
-            "dns guard full capture: system vpn lockdown active",
+            "dns guard full capture: lockdown or active application blocks",
         )
     }
     val i2pCapableTun = mode != LocalGuardMode.DNS || dnsGuardFullCapture
@@ -594,7 +596,7 @@ private suspend fun FoxholeVpnService.startLocalGuardI2pEndpointOrNull(
     dnsGuardFullCapture: Boolean,
 ): I2pdEndpoints? {
     val i2pCapableTun = mode != LocalGuardMode.DNS || dnsGuardFullCapture
-    if (!settings.i2pRuntimeActive() || !i2pCapableTun) {
+    if (!settings.i2pRuntimeActive() || !settings.i2p.allowOutsideTunnel || !i2pCapableTun) {
         container.i2pdManager.stop()
         return null
     }

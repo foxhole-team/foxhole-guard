@@ -1,6 +1,5 @@
 package com.foxhole.guard.router
 
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -23,5 +22,12 @@ internal fun routerStatusPresentation(state: RouterControlState): RouterStatusPr
     val rulesEnabled = (current.settings["localRules"] as? JsonPrimitive)?.booleanOrNull
     val localTraffic = rulesEnabled?.let { direct.checked }
     val country = direct.disableCode.takeIf { localTraffic == true }
-    return RouterStatusPresentation(current.connected, name, localTraffic, country)
+    return RouterStatusPresentation(
+        current.connected.takeIf {
+            state.vpnChange == null && !state.vpnStatusUnknown
+        },
+        name,
+        localTraffic,
+        country
+    )
 }

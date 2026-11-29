@@ -13,27 +13,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
-import com.foxhole.guard.ui.cli.help.GuardHelpBlocks
-import com.foxhole.guard.ui.cli.help.guardHelpTopicForResource
 import com.foxhole.guard.ui.cli.CLI_ICON_OPTICAL_OFFSET
 import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliSpacing
@@ -41,6 +43,8 @@ import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.LocalCliPixelArtEnabled
 import com.foxhole.guard.ui.cli.cliHeadingGlyphOpticalOffsetFor
+import com.foxhole.guard.ui.cli.help.GuardHelpBlocks
+import com.foxhole.guard.ui.cli.help.guardHelpTopicForResource
 
 @Composable
 internal fun CliContextHelpButton(
@@ -53,6 +57,7 @@ internal fun CliContextHelpButton(
     CliHeaderHelpButton(
         contentDescription = helpDescription,
         modifier = modifier,
+        topBar = true,
         onClick = {
             onOpen()
             open = true
@@ -66,8 +71,11 @@ internal fun CliContextHelpButton(
             headerIconRole = CliSheetHeaderIconRole.INFORMATION,
         ) {
             val topic = guardHelpTopicForResource(bodyRes)
-            if (topic != null) GuardHelpBlocks(topic.blocks, scope = topic.id)
-            else CliHelpNote(text = stringResource(bodyRes))
+            if (topic != null) {
+                GuardHelpBlocks(topic.blocks, scope = topic.id)
+            } else {
+                CliHelpNote(text = stringResource(bodyRes))
+            }
         }
     }
 }
@@ -178,17 +186,19 @@ internal fun CliHeaderHelpButton(
 ) {
     val colors = LocalCliColors.current
     val pixelArtEnabled = LocalCliPixelArtEnabled.current
+    if (com.foxhole.guard.ui.cli.LocalHideHints.current) return
     val topBarIconSize = iconSize ?: CLI_TOP_BAR_ACTION_ICON_SIZE
     CliHeaderIconButton(
         icon = R.drawable.lin_help,
         contentDescription = contentDescription,
         onClick = onClick,
         modifier = modifier,
-        controlSize = 48.dp,
+        controlSize = CliTopBarControlSize,
+        toolbar = topBar,
         iconSize = if (topBar) {
             topBarIconSize
         } else {
-            iconSize ?: CLI_TOP_BAR_ACTION_ICON_SIZE
+            iconSize ?: CLI_SECTION_HEADER_ICON_SIZE
         },
         tint = colors.info,
         contentAlignment = when {
@@ -217,6 +227,7 @@ internal fun CliTopBarIconButton(
     iconSize: Dp = CLI_TOP_BAR_ACTION_ICON_SIZE,
     alignIconToFirstLine: Boolean = false,
     firstLineText: String? = null,
+    iconOffsetY: Dp? = null,
 ) {
     val pixelArtEnabled = LocalCliPixelArtEnabled.current
     CliHeaderIconButton(
@@ -225,14 +236,15 @@ internal fun CliTopBarIconButton(
         onClick = onClick,
         modifier = modifier,
         controlSize = CliTopBarControlSize,
+        toolbar = true,
         iconSize = iconSize,
         tint = tint,
         enabled = enabled,
         contentAlignment = if (alignIconToFirstLine) Alignment.TopEnd else Alignment.CenterEnd,
-        iconOffsetY = if (alignIconToFirstLine) {
+        iconOffsetY = iconOffsetY ?: if (alignIconToFirstLine) {
             cliHeaderHelpIconOffsetFor(true, true, firstLineText, pixelArtEnabled)
         } else {
-            cliTopBarIconLiftFor(pixelArtEnabled)
+            0.dp
         },
     )
 }
@@ -245,18 +257,17 @@ internal fun CliTopBarSettingsButton(
     tint: Color = Color.Unspecified,
     enabled: Boolean = true,
 ) {
-    val pixelArtEnabled = LocalCliPixelArtEnabled.current
     CliHeaderIconButton(
         icon = R.drawable.lin_settings,
         contentDescription = contentDescription,
         onClick = onClick,
         modifier = modifier,
         controlSize = CliTopBarControlSize,
+        toolbar = true,
         iconSize = CLI_TOP_BAR_ACTION_ICON_SIZE,
         tint = tint,
         enabled = enabled,
         contentAlignment = Alignment.CenterEnd,
-        iconOffsetY = cliTopBarIconLiftFor(pixelArtEnabled),
     )
 }
 
@@ -269,21 +280,33 @@ private fun CliHeaderIconButton(
     controlSize: Dp,
     iconSize: Dp,
     tint: Color,
+    toolbar: Boolean,
     enabled: Boolean = true,
     contentAlignment: Alignment,
     iconOffsetY: Dp = 0.dp,
 ) {
-    CliHeaderIcon(
-        icon = icon,
-        contentDescription = contentDescription,
-        modifier = modifier
-            .requiredSize(controlSize)
-            .cliPressable(enabled = enabled, role = Role.Button, onClick = onClick),
-        iconSize = iconSize,
-        tint = tint,
-        contentAlignment = contentAlignment,
-        iconOffsetY = iconOffsetY,
-    )
+    val halfFreeSpace = (controlSize - iconSize) / 2
+    val topLimit = if (toolbar && contentAlignment == Alignment.TopEnd) 0.dp else -halfFreeSpace
+    val lift = if (toolbar) CliTrailingGlyphLift else 0.dp
+    val glyphOffset = (iconOffsetY + LocalCliHeaderActionOffset.current - lift).coerceIn(topLimit, halfFreeSpace)
+    val target = modifier.requiredSize(controlSize)
+        .cliPressable(
+            enabled = enabled,
+            role = Role.Button,
+            onClick = if (enabled) cliButtonClick(onClick) else onClick
+        )
+    if (toolbar) {
+        Box(target, contentAlignment = contentAlignment) {
+            Icon(
+                painterResource(icon),
+                contentDescription,
+                Modifier.offset(y = glyphOffset).size(iconSize),
+                tint = if (tint == Color.Unspecified) LocalCliColors.current.fg else tint,
+            )
+        }
+    } else {
+        CliHeaderIcon(icon, contentDescription, target, iconSize, tint, contentAlignment, glyphOffset)
+    }
 }
 
 @Composable
@@ -342,19 +365,15 @@ internal fun cliHeaderHelpIconOffsetFor(
         cliHeaderIconFirstLineOffsetFor(firstLineText, pixelArtEnabled) +
             if (topBar) CLI_HEADER_ICON_LIFT else 0.dp
     !topBar && alignIconToFirstLine -> CLI_SECTION_HEADER_ICON_OFFSET
-    topBar -> cliTopBarIconLiftFor(pixelArtEnabled)
     else -> 0.dp
 }
 
-internal fun cliTopBarIconLiftFor(pixelArtEnabled: Boolean = true): Dp =
-    CLI_TOP_BAR_ICON_LIFT + cliTopBarModeIconLiftFor("", pixelArtEnabled)
-
 internal val CliSectionHeaderControlSize = 21.dp
+internal val LocalCliHeaderActionOffset = staticCompositionLocalOf { 0.dp }
 internal val CliTopBarControlSize = 48.dp
-internal val CLI_TOP_BAR_ACTION_ICON_SIZE = 28.dp
-internal val CliTrailingIconInset = (CliTopBarControlSize - CLI_TOP_BAR_ACTION_ICON_SIZE) / 2
-internal val CliTopBarIconSize = CLI_TOP_BAR_ACTION_ICON_SIZE
-internal val CLI_TOP_BAR_ICON_LIFT = (-7).dp
+internal val CLI_TOP_BAR_ACTION_ICON_SIZE = com.foxhole.guard.router.ui.GuardRouterHeaderIconSize
+internal val CliTrailingGlyphLift = 3.dp
+internal val CliTrailingIconInset = 10.dp
 internal val CLI_SECTION_HEADER_ICON_SIZE = 18.dp
 internal val CLI_SECTION_HEADER_ICON_OFFSET = 0.dp
 private val CLI_HELP_NOTE_ICON_SIZE = 16.dp

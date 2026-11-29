@@ -79,12 +79,12 @@ class RouterBuiltinBaseUpdateLabTest {
                 control.preparePairedOpen()
                 control.open()
                 assertEquals(RouterControlStage.CONNECTED, control.state.value.stage)
-                control.refreshUpdates()
+                control.packageUpdates.refresh()
                 if (control.state.value.updates.plan == null && control.state.value.updates.canCheck)
-                    control.checkUpdates()
+                    control.packageUpdates.check()
                 withTimeout(180_000) {
                     while (control.state.value.updates.plan == null) {
-                        control.refreshUpdates()
+                        control.packageUpdates.refresh()
                         val current = control.state.value.updates
                         require(current.job?.progress?.state !in setOf(RouterEngineJobState.FAILED, RouterEngineJobState.RECOVERY_REQUIRED)) {
                             "Actual updater CHECK failed"
@@ -103,11 +103,11 @@ class RouterBuiltinBaseUpdateLabTest {
                     "DIRECT" -> assertFalse("Direct-only fixture unexpectedly used relay", relayObserved)
                     else -> error("Unsupported fixture delivery mode")
                 }
-                control.applyUpdate(prepared.planId, prepared.planSha256)
+                control.packageUpdates.applyPlan(prepared.planId, prepared.planSha256)
                 withTimeout(180_000) {
                     while (!applySucceeded || control.state.value.updates.status?.currentVersion != TARGET) {
                         // Recovery only reads/reopens; APPLY is deliberately never replayed.
-                        control.refreshUpdates(statusOnly = true)
+                        control.packageUpdates.refresh(statusOnly = true)
                         val observed = control.state.value.updates.job
                         if (observed?.progress?.operation == RouterUpdateOperation.APPLY &&
                             observed.progress.state == RouterEngineJobState.SUCCEEDED) applySucceeded = true

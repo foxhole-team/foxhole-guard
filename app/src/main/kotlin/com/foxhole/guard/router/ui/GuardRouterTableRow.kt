@@ -13,10 +13,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun GuardRouterTableRow(
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        modifier = modifier.heightIn(min = 56.dp).padding(vertical = 8.dp),
+        modifier = modifier
+            .heightIn(min = if (compact) com.foxhole.guard.ui.cli.components.CLI_MENU_ROW_MIN_HEIGHT else 56.dp)
+            .padding(vertical = if (compact) 0.dp else 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,

@@ -12,8 +12,14 @@ internal class SubscriptionSessionCookieJarTest {
     @Test
     fun `challenge cookie survives a same host redirect but stays out of other hosts and sessions`() {
         val jar = SubscriptionSessionCookieJar()
-        jar.saveFromResponse(origin, listOf(requireNotNull(Cookie.parse(origin, "challenge=synthetic; Path=/; Secure; HttpOnly"))))
-        assertEquals(listOf("synthetic"), jar.loadForRequest("https://subscription.example/next".toHttpUrl()).map { it.value })
+        jar.saveFromResponse(
+            origin,
+            listOf(requireNotNull(Cookie.parse(origin, "challenge=synthetic; Path=/; Secure; HttpOnly")))
+        )
+        assertEquals(
+            listOf("synthetic"),
+            jar.loadForRequest("https://subscription.example/next".toHttpUrl()).map { it.value }
+        )
         assertTrue(jar.loadForRequest("https://other.example/next".toHttpUrl()).isEmpty())
         assertTrue(jar.loadForRequest("http://subscription.example/next".toHttpUrl()).isEmpty())
         assertTrue(SubscriptionSessionCookieJar().loadForRequest(origin).isEmpty())
@@ -30,10 +36,20 @@ internal class SubscriptionSessionCookieJarTest {
         assertEquals("new", jar.loadForRequest(later).single().value)
         jar.saveFromResponse(origin, listOf(requireNotNull(Cookie.parse(origin, "token=gone; Path=/later; Max-Age=0"))))
         assertTrue(jar.loadForRequest(later).isEmpty())
-        repeat(40) { index -> jar.saveFromResponse(origin, listOf(Cookie.Builder().name("n$index").value("v".repeat(1000)).hostOnlyDomain(origin.host).build())) }
+        repeat(
+            40
+        ) { index ->
+            jar.saveFromResponse(
+                origin,
+                listOf(Cookie.Builder().name("n$index").value("v".repeat(1000)).hostOnlyDomain(origin.host).build())
+            )
+        }
         assertTrue(jar.loadForRequest(origin).size <= 32)
         assertTrue(jar.loadForRequest(origin).sumOf { it.toString().toByteArray(Charsets.UTF_8).size } <= 16 * 1024)
-        jar.saveFromResponse(origin, listOf(Cookie.Builder().name("huge").value("x".repeat(4097)).hostOnlyDomain(origin.host).build()))
+        jar.saveFromResponse(
+            origin,
+            listOf(Cookie.Builder().name("huge").value("x".repeat(4097)).hostOnlyDomain(origin.host).build())
+        )
         assertTrue(jar.loadForRequest(origin).none { it.name == "huge" })
     }
 }

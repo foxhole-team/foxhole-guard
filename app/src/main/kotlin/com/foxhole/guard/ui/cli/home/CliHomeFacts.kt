@@ -1,5 +1,6 @@
 package com.foxhole.guard.ui.cli.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -35,14 +36,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.ConnectionSnapshot
 import com.foxhole.core.model.ConnectionState
+import com.foxhole.core.model.I2pNetworkPhase
 import com.foxhole.core.model.LOCAL_GUARD_PROFILE_ID
 import com.foxhole.core.model.TOR_ONLY_PROFILE_ID
 import com.foxhole.core.model.TorNetworkPhase
+import com.foxhole.core.model.networkUp
 import com.foxhole.guard.R
+import com.foxhole.guard.runtime.i2pPresentationPhase
 import com.foxhole.guard.ui.DashboardTrafficCardUiState
+import com.foxhole.guard.ui.HomeRouteUiState
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.PublicDnsIdentityPhase
 import com.foxhole.guard.ui.TorIdentityProbeState
+import com.foxhole.guard.ui.cli.CliColors
 import com.foxhole.guard.ui.cli.CliFormat
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliTypography
@@ -166,10 +172,7 @@ private fun ColumnScope.CliConnectionFactsRows(
     CliRowDivider()
     CliProfileProtocolFact(profile = home.activeProfile)
     CliRowDivider()
-    CliConnectionStatusFact(
-        home = home,
-        torOnlyLive = isTorOnlyLive(home),
-    )
+    CliExpertConnectionStatusFact(home)
     CliRowDivider()
     val identityLoading = cliHomeIdentityLoading(home)
     Column(
@@ -185,6 +188,15 @@ private fun ColumnScope.CliConnectionFactsRows(
         CliDnsServerFact(home = home)
     }
     CliRowDivider()
+    val phase = home.connection.homeFactState()
+    val waiting = cliHomeTransitionLabel(phase)
+    if (waiting != null || !connected && !isTorOnlyLive(home)) {
+        val loading = !home.settingsHydrated || !home.profilesLoaded
+        CliUnavailableConnectionMetrics(
+            waiting ?: R.string.cli_common_loading_data.takeIf { loading && phase == ConnectionState.IDLE }
+        )
+        return
+    }
     val latencyMs = cliHomeLatencyMs(home, connected)
     val latencySpinnerVisible = cliHomeLatencyLoading(home)
     val latencyDetermining = cliHomeLatencyDetermining(home, connected, latencyMs)
@@ -203,6 +215,26 @@ private fun ColumnScope.CliConnectionFactsRows(
         }
         else -> null
     }
+    ConnectionLatencyRow(latencySpinnerVisible, latencyDetermining, connected, latencyMs, colors, latencyValueContent)
+    CliRowDivider()
+    CliSpeedFact(
+        available = trafficCard.traffic.available,
+        rxBytesPerSec = trafficCard.traffic.rxBytesPerSec,
+        txBytesPerSec = trafficCard.traffic.txBytesPerSec,
+    )
+    CliRowDivider()
+    CliUptimeFact(startedAtMs = connection.lastChangeAt.takeIf { connected })
+}
+
+@Composable
+private fun ConnectionLatencyRow(
+    latencySpinnerVisible: Boolean,
+    latencyDetermining: Boolean,
+    connected: Boolean,
+    latencyMs: Long?,
+    colors: CliColors,
+    latencyValueContent: (@Composable () -> Unit)?,
+) {
     CliKeyValue(
         key = stringResource(R.string.cli_home_key_latency),
         value = when {
@@ -218,14 +250,6 @@ private fun ColumnScope.CliConnectionFactsRows(
         icon = R.drawable.lin_up,
         valueContent = latencyValueContent,
     )
-    CliRowDivider()
-    CliSpeedFact(
-        available = trafficCard.traffic.available,
-        rxBytesPerSec = trafficCard.traffic.rxBytesPerSec,
-        txBytesPerSec = trafficCard.traffic.txBytesPerSec,
-    )
-    CliRowDivider()
-    CliUptimeFact(startedAtMs = connection.lastChangeAt.takeIf { connected })
 }
 
 @Composable
@@ -373,6 +397,173 @@ internal fun cliHomeLatencyUnavailable(
 private fun com.foxhole.guard.ui.HomeRouteUiState.hasTorOnlyRoute(): Boolean =
     connection.profileId == TOR_ONLY_PROFILE_ID
 
+internal data class CliExpertConnectionStatus(
+    val label: Int,
+    val networks: List<String> = emptyList(),
+    val pending: Boolean = false,
+)
+
+internal fun visibleI2pPhase(home: com.foxhole.guard.ui.HomeRouteUiState): I2pNetworkPhase =
+    if (home.settingsHydrated && home.settings.i2p.enabled && home.settings.i2p.engaged) {
+        i2pPresentationPhase(
+            child = home.i2pPhase.phase,
+            carrier = home.connection.state,
+            outsideTunnelAllowed = home.settings.i2p.allowOutsideTunnel,
+            inPlaceRuntimeReload = home.connection.inPlaceRuntimeReload,
+        )
+    } else {
+        I2pNetworkPhase.OFFLINE
+    }
+
+internal fun i2pConnecting(home: com.foxhole.guard.ui.HomeRouteUiState): Boolean =
+    visibleI2pPhase(home).let { it != I2pNetworkPhase.OFFLINE && !it.networkUp }
+
+internal fun i2pReadinessDelayed(home: com.foxhole.guard.ui.HomeRouteUiState): Boolean =
+    visibleI2pPhase(home) == I2pNetworkPhase.WAITING_FOR_TUNNELS
+
+internal fun cliExpertConnectionStatus(home: com.foxhole.guard.ui.HomeRouteUiState): CliExpertConnectionStatus {
+    val phase = home.connection.homeFactState()
+    if (phase == ConnectionState.ERROR) return CliExpertConnectionStatus(R.string.notification_status_error)
+    cliHomeTransitionLabel(phase)?.let { return CliExpertConnectionStatus(it, pending = true) }
+
+    pendingNetworkStatus(home)?.let { return it }
+    val runtimes = activeRuntimes(home, home.torPhase.phase == TorNetworkPhase.CONNECTED)
+    val torStarting = home.torPhase.phase == TorNetworkPhase.CONNECTING || home.torPhase.phase == TorNetworkPhase.BUILDING_CIRCUITS
+    val networks = connectedNetworkLabels(runtimes, torStarting, home)
+    return when {
+        networks.isNotEmpty() -> CliExpertConnectionStatus(R.string.guard_expert_connected_to, networks)
+        home.torOperation.kind == com.foxhole.guard.ui.HomeTorOperationKind.CHANGING_LOCATION ->
+            CliExpertConnectionStatus(R.string.status_reconnecting, pending = true)
+        home.torOperation.active || torStarting -> CliExpertConnectionStatus(R.string.status_connecting, pending = true)
+        !home.profilesLoaded || !home.settingsHydrated -> CliExpertConnectionStatus(
+            R.string.cli_common_loading_data,
+            pending = true
+        )
+        else -> CliExpertConnectionStatus(R.string.guard_expert_disconnected)
+    }
+}
+
+private fun pendingNetworkStatus(home: HomeRouteUiState): CliExpertConnectionStatus? = when {
+    home.reconnectInProgress -> CliExpertConnectionStatus(R.string.status_reconnecting, pending = true)
+    i2pReadinessDelayed(home) -> CliExpertConnectionStatus(R.string.i2p_readiness_waiting)
+    i2pConnecting(home) -> CliExpertConnectionStatus(R.string.cli_home_status_i2p_starting, pending = true)
+    else -> null
+}
+
+private fun connectedNetworkLabels(runtimes: CliActiveRuntimes, torStarting: Boolean, home: HomeRouteUiState): List<String> =
+    buildList {
+        if (runtimes.vpn) add("VPN")
+        if (runtimes.tor && !torStarting && !home.torOperation.active) add("TOR")
+        if (runtimes.i2p && visibleI2pPhase(home).networkUp) add("I2P")
+    }
+
+@Composable
+internal fun CliExpertConnectionStatusFact(home: com.foxhole.guard.ui.HomeRouteUiState) {
+    val status = cliExpertConnectionStatus(home)
+    val connected = status.networks.isNotEmpty()
+    val label = if (connected) {
+        stringResource(
+            status.label,
+            status.networks.joinToString(" | ")
+        )
+    } else {
+        stringResource(status.label)
+    }
+    val colors = LocalCliColors.current
+    val color = when {
+        status.pending -> colors.dim
+        status.label == R.string.i2p_readiness_waiting -> colors.warn
+        connected -> colors.ok
+        else -> colors.err
+    }
+    CliKeyValue(
+        key = stringResource(R.string.cli_home_key_status),
+        value = label,
+        icon = R.drawable.lin_status,
+        valueColor = color,
+        valueMaxLines = 2,
+        modifier = Modifier.testTag("guard_expert_connection_status"),
+        valueContent = if (status.pending) {
+            (
+                {
+                    CliShimmerText(
+                        label,
+                        style = cliRowTextStyle(),
+                        baseColor = color
+                    )
+                }
+                )
+        } else {
+            null
+        }
+    )
+}
+
+internal fun ConnectionSnapshot.homeFactState(): ConnectionState =
+    if (state == ConnectionState.ERROR) state else routeState()
+
+internal fun cliHomeTransitionLabel(state: ConnectionState): Int? = when (state) {
+    ConnectionState.CONNECTING -> R.string.status_connecting
+    ConnectionState.RECONNECTING -> R.string.status_reconnecting
+    ConnectionState.DISCONNECTING -> R.string.cli_home_state_disconnecting
+    else -> null
+}
+
+@Composable
+internal fun CliUnavailableConnectionMetrics(transition: Int?) {
+    val label = stringResource(transition ?: R.string.cli_home_metric_no_connection)
+    val colors = LocalCliColors.current
+    val text: (@Composable () -> Unit)? = if (transition == null) {
+        null
+    } else {
+        (
+            {
+                CliShimmerText(label, style = cliRowTextStyle(), baseColor = colors.dim)
+            }
+            )
+    }
+    CliKeyValue(
+        key = stringResource(R.string.cli_home_key_latency),
+        value = label,
+        icon = R.drawable.lin_up,
+        valueContent = if (transition == null) {
+            null
+        } else {
+            (
+                {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        CliShimmerText(
+                            label,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = cliRowTextStyle(),
+                            baseColor = colors.dim
+                        )
+                        CliMetricSpinner()
+                    }
+                }
+                )
+        }
+    )
+    CliRowDivider()
+    CliKeyValue(
+        key = stringResource(R.string.cli_common_key_traffic),
+        value = label,
+        icon = R.drawable.lin_stats,
+        valueContent = text,
+        modifier = Modifier.testTag(CLI_HOME_TRAFFIC_TAG)
+    )
+    CliRowDivider()
+    CliKeyValue(
+        key = stringResource(R.string.cli_home_key_uptime),
+        value = label,
+        icon = R.drawable.lin_clock,
+        valueContent = text
+    )
+}
+
 @Composable
 private fun CliSpeedFact(
     available: Boolean,
@@ -511,20 +702,6 @@ private fun CliUptimeSegment(
     }
 }
 
-@Composable
-private fun CliConnectionStatusFact(
-    home: com.foxhole.guard.ui.HomeRouteUiState,
-    torOnlyLive: Boolean,
-) {
-    CliKeyValue(
-        key = stringResource(R.string.cli_home_key_status),
-        value = connectionStatusLabel(home, torOnlyLive),
-        valueColor = LocalCliColors.current.vpn,
-        icon = R.drawable.lin_status,
-        modifier = Modifier.fillMaxWidth(),
-    )
-}
-
 private fun ConnectionSnapshot.isLocalGuard(): Boolean = profileId == LOCAL_GUARD_PROFILE_ID
 
 internal fun ConnectionSnapshot.isLocalGuardLive(): Boolean =
@@ -543,18 +720,3 @@ internal fun ConnectionSnapshot.isRouteTransition(): Boolean =
 internal fun isTorOnlyLive(home: com.foxhole.guard.ui.HomeRouteUiState): Boolean =
     home.connection.state == ConnectionState.IDLE &&
         home.torPhase.phase == TorNetworkPhase.CONNECTED
-
-@Composable
-private fun connectionStatusLabel(
-    home: com.foxhole.guard.ui.HomeRouteUiState,
-    torOnlyLive: Boolean,
-): String {
-    val connection = home.connection
-    val state = connection.routeState()
-    val routeLive = state == ConnectionState.CONNECTED || torOnlyLive
-    if (!routeLive) return stateLabel(state)
-    val runtimes = activeRuntimes(home = home, torOnlyLive = torOnlyLive)
-    val compactStatus = cliCompactRouteStatus(settings = home.settings, runtimes = runtimes)
-        ?: return stateLabel(state)
-    return stringResource(compactStatus.labelRes)
-}

@@ -54,26 +54,13 @@ internal fun HomeViewModel.onTorRuntimeToggledInternal(enabled: Boolean) {
     }
     val snapshot = container.connectionController.snapshot.value
     val settings = container.settingsRepository.settings.value
-    if (refusesTorEnable(snapshot, settings)) {
-        return
-    }
-    val activeProtocolIsUdp =
-        (
-            snapshot.protocolHint
-                ?: controlUiState.value.activeProfile?.protocolOptionOrDefault(null)?.protocolHint
-            )?.isUdpTransport() == true
-    if (
-        snapshot.isPrimaryConnectionRuntime() &&
-        !settings.privacyRoute.bypassVpnTunnel &&
-        activeProtocolIsUdp
+    if (snapshot.isPrimaryConnectionRuntime() &&
+        shouldBlockTorOverUdpVpnEnable(bypassVpnTunnel = false)
     ) {
-        if (settings.privacyRoute.scope == PrivacyRouteScope.ALL_APPS) {
-            snackbars.tryEmit(errorBanner(R.string.privacy_route_all_apps_requires_no_vpn))
-        } else {
-            torTransitionPromptMutable.value = TorTransitionPrompt.StartTorBesideUdpVpn
-        }
+        offerTorBesideUdpVpn(snapshot)
         return
     }
+    if (refusesTorEnable(snapshot, settings)) return
     if (snapshot.isPrimaryConnectionRuntime()) {
         onPrivacyRouteModeSelected(PrivacyRouteMode.TOR_OVER_VPN)
     } else if (shouldWarnStartTorFromDeviceWithoutVpn()) {
@@ -83,7 +70,7 @@ internal fun HomeViewModel.onTorRuntimeToggledInternal(enabled: Boolean) {
     }
 }
 
-private fun HomeViewModel.refusesTorEnable(
+internal fun HomeViewModel.refusesTorEnable(
     snapshot: com.foxhole.core.model.ConnectionSnapshot,
     settings: com.foxhole.core.model.Settings,
 ): Boolean {
@@ -110,24 +97,14 @@ private fun HomeViewModel.refusesTorEnable(
     return false
 }
 
-internal fun HomeViewModel.confirmStartTorBesideUdpVpn() {
-    torTransitionPromptMutable.value = null
-    val settings = container.settingsRepository.settings.value
-    val besideVpnSettings =
-        settings.copy(
-            privacyRoute = settings.privacyRoute.copy(bypassVpnTunnel = true),
-        )
-    if (refusesTorEnable(container.connectionController.snapshot.value, besideVpnSettings)) {
-        return
+internal suspend fun applyParallelTorWhileConnected(allowReconnect: Boolean, save: suspend () -> Unit): Boolean =
+    try {
+        save()
+        true
+    } catch (failure: com.foxhole.core.runtime.RuntimePolicyUpdateException) {
+        if (!allowReconnect || failure.reason != com.foxhole.core.runtime.RuntimePolicyUpdateException.Reason.UNSUPPORTED) throw failure
+        false
     }
-    markTorOperation(HomeTorOperationKind.CONNECTING)
-    updateRuntimeSettingAndMaybeReload(forceRuntimeApply = true) {
-        container.settingsRepository.updatePrivacyRouteModeAndBypassVpnTunnel(
-            mode = PrivacyRouteMode.TOR_OVER_VPN,
-            bypassVpnTunnel = true,
-        )
-    }
-}
 
 private fun HomeViewModel.shouldWarnStartTorFromDeviceWithoutVpn(): Boolean =
     !container.settingsRepository.settings.value.privacyRoute.bypassVpnTunnel &&
@@ -487,15 +464,15 @@ internal fun HomeViewModel.onConnectModeSwitchRequested(
     scope: PrivacyRouteScope,
 ): ConnectModeSwitchRequestResult {
     val snapshot = container.connectionController.snapshot.value
+    if (target == com.foxhole.core.model.RoutingModePreset.VPN_TOR && snapshot.isPrimaryConnectionRuntime() &&
+        shouldBlockTorOverUdpVpnEnable(bypassVpnTunnel = false)
+    ) {
+        return offerTorBesideUdpVpn(snapshot)
+    }
     if (!routingModePresetSelectable(target, scope)) return ConnectModeSwitchRequestResult.REJECTED
     val current = container.settingsRepository.settings.value.activeRoutingModePreset()
     return when {
         !snapshot.isPrimaryConnectionRuntime() -> requestOrApplyOperatingModeChange(target, scope)
-        target == com.foxhole.core.model.RoutingModePreset.VPN_TOR &&
-            shouldBlockTorOverUdpVpnEnable(bypassVpnTunnel = false) -> {
-            refuseUdpVpnTorModeSwitch(snapshot)
-            ConnectModeSwitchRequestResult.REJECTED
-        }
         shouldOfferVpnTorModeChoice(target, snapshot) -> {
             startVpnTorModeChoicePrompt(checkNotNull(snapshot.appliedVpnTorRouteOrNull()).scope)
             ConnectModeSwitchRequestResult.DEFERRED
@@ -504,13 +481,20 @@ internal fun HomeViewModel.onConnectModeSwitchRequested(
     }
 }
 
-private fun HomeViewModel.refuseUdpVpnTorModeSwitch(snapshot: ConnectionSnapshot) {
-    val protocolName =
-        controlUiState.value.activeProfile
-            ?.protocolOptionOrDefault(snapshot.protocolOptionId)
-            ?.displayName
-    torTransitionPromptMutable.value =
-        TorTransitionPrompt.UdpVpnProtocolNotSupported(protocolName = protocolName)
+internal fun HomeViewModel.offerTorBesideUdpVpn(snapshot: ConnectionSnapshot): ConnectModeSwitchRequestResult {
+    val id = snapshot.profileId ?: return ConnectModeSwitchRequestResult.REJECTED
+    if (!routingModePresetSelectable(
+            com.foxhole.core.model.RoutingModePreset.VPN_TOR,
+            PrivacyRouteScope.SELECTED_APPS
+        )
+    ) {
+        return ConnectModeSwitchRequestResult.REJECTED
+    }
+    torTransitionPromptMutable.value = TorTransitionPrompt.StartTorBesideUdpVpn(
+        id, snapshot.protocolOptionId,
+        allowReconnect = container.settingsRepository.settings.value.connection.atomicConnection
+    )
+    return ConnectModeSwitchRequestResult.DEFERRED
 }
 
 private fun HomeViewModel.startVpnTorModeChoicePrompt(scope: PrivacyRouteScope) {
@@ -630,12 +614,7 @@ internal fun HomeViewModel.applyConfirmedConnectModeSwitch(
         target == com.foxhole.core.model.RoutingModePreset.VPN_TOR &&
         shouldBlockTorOverUdpVpnEnable(bypassVpnTunnel = false)
     ) {
-        val protocolName =
-            controlUiState.value.activeProfile
-                ?.protocolOptionOrDefault(snapshot.protocolOptionId)
-                ?.displayName
-        torTransitionPromptMutable.value =
-            TorTransitionPrompt.UdpVpnProtocolNotSupported(protocolName = protocolName)
+        offerTorBesideUdpVpn(snapshot)
         return
     }
     if (kind == null) {

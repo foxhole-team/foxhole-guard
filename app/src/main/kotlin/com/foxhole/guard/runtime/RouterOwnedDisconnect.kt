@@ -20,18 +20,33 @@ internal data class RouterOwnedDisconnect(
     val authorityRevision: Long,
     val smartToken: String? = null,
 ) {
-    fun matches(snapshot: ConnectionSnapshot, activeProfileId: Long?, activeOptionId: String?,
-        currentNativeGeneration: Long?, currentNetworkHandle: Long?, currentRequestGeneration: Long,
-        currentWifiNetworkHandle: Long?, nowElapsedMs: Long, currentAuthorityRevision: Long): Boolean =
-        profileId > 0 && nativeGeneration > 0 && networkHandle > 0 && requestGeneration >= 0 &&
-            snapshot.state == ConnectionState.CONNECTED && snapshot.trafficMode == TrafficMode.TUNNEL &&
-            snapshot.profileId == profileId && snapshot.protocolOptionId == protocolOptionId &&
-            activeProfileId == profileId && activeOptionId == protocolOptionId &&
+    fun matches(
+        snapshot: ConnectionSnapshot,
+        activeProfileId: Long?,
+        activeOptionId: String?,
+        currentNativeGeneration: Long?,
+        currentNetworkHandle: Long?,
+        currentRequestGeneration: Long,
+        currentWifiNetworkHandle: Long?,
+        nowElapsedMs: Long,
+        currentAuthorityRevision: Long
+    ): Boolean =
+        validSessionIdentifiers() && matchesTunnel(snapshot, activeProfileId, activeOptionId) &&
             currentNativeGeneration == nativeGeneration && currentNetworkHandle == networkHandle &&
-            currentRequestGeneration == requestGeneration && wifiNetworkHandle > 0 &&
-            currentWifiNetworkHandle == wifiNetworkHandle && verifiedAtElapsedMs >= 0 &&
-            nowElapsedMs >= verifiedAtElapsedMs && nowElapsedMs - verifiedAtElapsedMs <= 5000L &&
+            currentRequestGeneration == requestGeneration && matchesWifi(currentWifiNetworkHandle, nowElapsedMs) &&
             authorityRevision >= 0 && currentAuthorityRevision == authorityRevision
+
+    private fun validSessionIdentifiers(): Boolean =
+        profileId > 0 && nativeGeneration > 0 && networkHandle > 0 && requestGeneration >= 0
+
+    private fun matchesTunnel(snapshot: ConnectionSnapshot, activeProfileId: Long?, activeOptionId: String?): Boolean =
+        snapshot.state == ConnectionState.CONNECTED && snapshot.trafficMode == TrafficMode.TUNNEL &&
+            snapshot.profileId == profileId && snapshot.protocolOptionId == protocolOptionId &&
+            activeProfileId == profileId && activeOptionId == protocolOptionId
+
+    private fun matchesWifi(currentHandle: Long?, now: Long): Boolean =
+        wifiNetworkHandle > 0 && currentHandle == wifiNetworkHandle && verifiedAtElapsedMs >= 0 &&
+            now >= verifiedAtElapsedMs && now - verifiedAtElapsedMs <= 5000L
 
     override fun toString(): String = "RouterOwnedDisconnect"
 }

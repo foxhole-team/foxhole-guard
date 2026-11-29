@@ -1,0 +1,5 @@
+<resources>
+    <string name="router_status_connected">已连接 VPN</string>
+    <string name="router_status_disconnected">已断开 VPN</string>
+    <string name="router_vpn_updating_status">正在更新状态</string>
+</resources>

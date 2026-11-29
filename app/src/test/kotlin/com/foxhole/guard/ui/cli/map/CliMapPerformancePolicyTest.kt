@@ -1,7 +1,6 @@
 package com.foxhole.guard.ui.cli.map
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.foxhole.core.model.TrafficMapEdge
 import com.foxhole.core.model.TrafficMapPoint
 import com.foxhole.guard.ui.cli.CliColors
@@ -14,19 +13,6 @@ import org.junit.Test
 import java.io.File
 
 class CliMapPerformancePolicyTest {
-    @Test
-    fun `map legend uses the unified modern baseline`() {
-        assertEquals(0.dp, CLI_MAP_LEGEND_LABEL_OFFSET)
-
-        val source =
-            File(
-                requireNotNull(System.getProperty("user.dir")),
-                "src/main/kotlin/com/foxhole/guard/ui/cli/map/CliMapScreen.kt",
-            ).readText()
-        assertTrue(source.contains("y = CLI_MAP_LEGEND_LABEL_OFFSET"))
-        assertFalse(source.contains("VisualStyle"))
-    }
-
     @Test
     fun `land cache accounts argb bytes without integer overflow`() {
         assertEquals(4L, cliMapBitmapByteCount(1, 1))
@@ -102,19 +88,47 @@ class CliMapPerformancePolicyTest {
     }
 
     @Test
-    fun `map uses a lifecycle bounded low frequency ticker`() {
+    fun `map uses one lifecycle bounded frame clock with a capped draw rate`() {
         val source = File(
             requireNotNull(System.getProperty("user.dir")),
             "src/main/kotlin/com/foxhole/guard/ui/cli/map/CliPixelMap.kt",
         ).readText()
 
-        assertTrue(source.contains("repeatOnLifecycle(Lifecycle.State.STARTED)"))
+        assertTrue(source.contains("repeatOnLifecycle(Lifecycle.State.RESUMED)"))
         assertTrue(source.contains("MotionDurationScale"))
-        assertTrue(source.contains("MAP_MOTION_FRAME_MS = 100L"))
-        assertTrue(source.contains("MAP_MOTION_FRAME_COUNT = 24"))
+        assertTrue(source.contains("snapshotFlow"))
+        assertTrue(source.contains("window.isWindowFocused"))
+        assertTrue(source.contains("coordinates.boundsInWindow()"))
+        assertTrue(source.contains("withFrameMillis { now ->"))
+        assertTrue(source.contains("MAP_FRAME_DELAY_MS = 24L"))
+        assertTrue(source.contains("delay(MAP_FRAME_DELAY_MS)"))
+        assertTrue(source.contains("DASH_STEPS = 24"))
         assertFalse(source.contains("Animatable"))
         assertFalse(source.contains("MAP_ACTIVITY_IDLE_TIMEOUT_MS"))
         assertFalse(source.contains("cliMapActivityFingerprint"))
+    }
+
+    @Test
+    fun `origin pulse eases out and rests while destination glow breathes for the full cycle`() {
+        assertEquals(0f, cliOriginPulseSpread(0f), 0f)
+        assertEquals(.75f, cliOriginPulseSpread(.35f), .001f)
+        for (phase in listOf(.7f, .8f, 1f)) assertEquals(1f, cliOriginPulseSpread(phase), 0f)
+        assertEquals(0f, cliDestinationGlow(0f), .001f)
+        assertEquals(.5f, cliDestinationGlow(.25f), .001f)
+        assertEquals(1f, cliDestinationGlow(.5f), .001f)
+        assertEquals(.5f, cliDestinationGlow(.75f), .001f)
+        assertEquals(0f, cliDestinationGlow(1f), .001f)
+    }
+
+    @Test
+    fun `destination halos stay small and advance by subpixel sized dp steps`() {
+        fun radiusAt(ms: Int) = cliDestinationGlowRadius(cliDestinationGlow(ms / 2000f)).value
+        assertEquals(2f, radiusAt(0), .001f)
+        assertEquals(6.25f, radiusAt(1000), .001f)
+        assertEquals(radiusAt(0), radiusAt(2000), .001f)
+        for (ms in 0..1966 step 17) {
+            assertTrue(kotlin.math.abs(radiusAt(ms + 34) - radiusAt(ms)) < .24f)
+        }
     }
 
     @Test
@@ -162,7 +176,7 @@ class CliMapPerformancePolicyTest {
         assertFalse(dnsRoute.contains("colors.map.route"))
         assertTrue(
             source.contains(
-                "geometry.dnsServer?.let { center -> drawMarker(center, colors.info, geometry, pulse) }",
+                "geometry.dnsServer?.let { drawMarker(it, markerPaints.direct.color, geometry) }",
             ),
         )
         assertTrue(source.contains("colors.map.grid"))

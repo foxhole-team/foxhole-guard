@@ -113,7 +113,7 @@ class RouterDefaultSetupLabTest {
                         assertEquals(setOf(RouterInstallProtocol.HYSTERIA2), wizard.state.value.installSelection?.protocols)
                         assertFalse(wizard.state.value.installSelection!!.includeServer)
                         if (!fixture.initialAutoUpdate) wizard.options(wizard.state.value.options.copy(autoUpdateEnabled = false))
-                        wizard.confirmInstallProtocols()
+                        wizard.installation.confirmInstallProtocols()
                         val actualKey = network.ssh(fixture.logicalAddress, null).use { client ->
                             try { client.connectForDiscovery(); error("Expected SSH key review") }
                             catch (review: RouterSshTrustRequired) { review.key }

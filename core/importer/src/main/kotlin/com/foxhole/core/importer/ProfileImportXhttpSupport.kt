@@ -37,7 +37,9 @@ internal object ProfileImportXhttpSupport {
             "invalid XHTTP path"
         }
         val authority = host?.takeIf(String::isNotEmpty)
-        require(authority == null || authority.length <= 255 && authority.all { it.code in 0x21..0x7e && it !in "/?#@" }) {
+        require(
+            authority == null || authority.length <= 255 && authority.all { it.code in 0x21..0x7e && it !in "/?#@" }
+        ) {
             "invalid XHTTP authority"
         }
         return buildJsonObject {

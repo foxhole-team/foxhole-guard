@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="router_models_title">Unterstützte Router</string>
+    <string name="router_models_model">Modell</string>
+    <string name="router_models_storage">Installation</string>
+    <string name="router_models_megabytes">%1$d MB</string>
+    <string name="router_models_ram_only">Nur RAM</string>
+    <string name="router_authorizing">Anmeldung läuft</string>
+</resources>

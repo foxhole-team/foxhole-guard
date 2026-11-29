@@ -4,14 +4,20 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 internal enum class RouterManagementAccess {
-    LOCAL, REMOTE, VPN_ACTIVE, UNAVAILABLE;
+    LOCAL, REMOTE, VPN_ACTIVE, UNAVAILABLE, MOBILE;
     val canDiscover: Boolean get() = this == LOCAL || this == REMOTE
 }
 
-internal fun routerManagementAccess(wifi: Boolean, homeCandidate: Boolean, vpn: Boolean,
-    pairedRemoteVpn: Boolean): RouterManagementAccess = when {
-    wifi && homeCandidate -> if (vpn) RouterManagementAccess.VPN_ACTIVE else RouterManagementAccess.LOCAL
+internal fun routerManagementAccess(
+    wifi: Boolean,
+    homeCandidate: Boolean,
+    vpn: Boolean,
+    pairedRemoteVpn: Boolean,
+    cellular: Boolean = false
+): RouterManagementAccess = when {
+    wifi && homeCandidate -> RouterManagementAccess.LOCAL
     pairedRemoteVpn -> RouterManagementAccess.REMOTE
+    cellular && !vpn -> RouterManagementAccess.MOBILE
     vpn -> RouterManagementAccess.VPN_ACTIVE
     else -> RouterManagementAccess.UNAVAILABLE
 }

@@ -3,15 +3,17 @@ package com.foxhole.guard.router.profile
 import com.foxhole.core.importer.exportPortableConfigs
 import com.foxhole.core.model.ProtocolHint
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 
 private fun hasInsecureTls(element: JsonElement): Boolean = when (element) {
     is JsonObject -> element.any { (key, value) ->
-        (key.lowercase() in setOf("insecure", "allowinsecure", "allow_insecure") &&
-            (value as? JsonPrimitive)?.content?.lowercase() in setOf("true", "1")) || hasInsecureTls(value)
+        (
+            key.lowercase() in setOf("insecure", "allowinsecure", "allow_insecure") &&
+                (value as? JsonPrimitive)?.content?.lowercase() in setOf("true", "1")
+            ) || hasInsecureTls(value)
     }
     is JsonArray -> element.any(::hasInsecureTls)
     else -> false

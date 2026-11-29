@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.foxhole.core.model.PanelAppearance
 import com.foxhole.guard.ui.cli.CliSpacing
-import com.foxhole.guard.ui.cli.CliTopContentGap
 import com.foxhole.guard.ui.cli.CliTopBarLift
+import com.foxhole.guard.ui.cli.CliTopContentGap
 import com.foxhole.guard.ui.cli.LocalCliBottomChromeClearance
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.LocalCliPanelAppearance

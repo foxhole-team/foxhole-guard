@@ -22,62 +22,105 @@ internal data class GuardRouterProfileSummary(
 internal data class GuardRouterProtocolSummary(val id: String, val name: String, val protocol: String)
 
 internal fun Profile.routerSummary() = GuardRouterProfileSummary(
-    id = id.toString(), name = name, protocol = protocolHint.name,
+    id = id.toString(),
+    name = name,
+    protocol = protocolHint.name,
     refreshable = sourceType == ProfileSourceType.SUBSCRIPTION_URL,
-    protocolOptions = protocolOptions.filter { it.enabled }.map { GuardRouterProtocolSummary(it.id, it.displayName, it.protocolHint.name) },
-    selectedProtocolOptionId = selectedProtocolOptionId, subscriptionExpiresAt = subscriptionExpiresAt,
+    protocolOptions = protocolOptions.filter {
+        it.enabled
+    }.map { GuardRouterProtocolSummary(it.id, it.displayName, it.protocolHint.name) },
+    selectedProtocolOptionId = selectedProtocolOptionId,
+    subscriptionExpiresAt = subscriptionExpiresAt,
 )
 
 internal class GuardRouterProfiles(private val access: GuardRouterProfileAccess, private val pairings: EncryptedRouterPairingStore? = null) {
-    constructor(repository: ProfileRepository, pairings: EncryptedRouterPairingStore? = null) : this(GuardRouterRepositoryProfileAccess(repository), pairings)
+    constructor(repository: ProfileRepository, pairings: EncryptedRouterPairingStore? = null) : this(
+        GuardRouterRepositoryProfileAccess(repository),
+        pairings
+    )
     suspend fun selected(profileId: String): RouterProfileSelection = export(profileId, null, false)
-    suspend fun requested(request: RouterPhoneTransferRequest): RouterProfileSelection = export(request.profileId, request.optionId, true)
+    suspend fun requested(request: RouterPhoneTransferRequest): RouterProfileSelection = export(
+        request.profileId,
+        request.optionId,
+        true
+    )
 
-    private suspend fun export(profileId: String, optionId: String?, specific: Boolean): RouterProfileSelection = withContext(Dispatchers.IO) {
+    private suspend fun export(profileId: String, optionId: String?, specific: Boolean): RouterProfileSelection = withContext(
+        Dispatchers.IO
+    ) {
         val id = profileId.toLongOrNull()?.takeIf { it > 0 } ?: unsupported()
-        val capture = if (specific) access.captureOption(id, optionId) else access.capture(id)
+        val capture = if (specific && optionId != null) access.captureOption(id, optionId) else access.capture(id)
+        if (specific && optionId == null && capture.secret.protocolOptions.size > 1) unsupported()
         val before = capture.profile
         val secret = capture.secret
         val option = capture.selected
         val config = access.resolve(capture)
         val selected = exportPortableConfigs(before.name, listOf(config))
-        if (!access.isCurrent(capture)) throw RouterApiFailure(RouterApiError.CONFLICT)
+        if (!access.isCurrent(capture)) conflictingRouterState()
         val source = secret.subscriptionUrl?.takeIf { before.sourceType == ProfileSourceType.SUBSCRIPTION_URL }
             ?.also { it.ensurePublicSubscriptionUrl(resolveHost = false) }
         val protocol = (option?.protocolHint ?: before.protocolHint).name.let {
             if (it == "OUTLINE") "shadowsocks" else it.lowercase(java.util.Locale.ROOT)
         }
-        RouterProfileSelection(profileId, before.name, protocol, option?.displayName ?: before.name, option?.id, source, selected)
+        RouterProfileSelection(
+            profileId,
+            before.name,
+            protocol,
+            option?.displayName ?: before.name,
+            option?.id,
+            source,
+            selected
+        )
     }
 
     suspend fun importProfile(value: String): Boolean = withContext(Dispatchers.IO) {
         val importer = VpnProfileImporter()
         // Router imports do not grant TLS consent or change Guard's existing import policy.
-        if (importer.subscriptionUrlOrNull(value, allowInsecureTls = false) == null) importer.import(value, allowInsecureTls = false)
+        if (importer.subscriptionUrlOrNull(value) == null) {
+            importer.import(
+                value,
+                allowInsecureTls = false
+            )
+        }
         access.importProfile(value)
         true
     }
 
     suspend fun importAuthenticated(value: RouterAuthenticatedProfileImport): Boolean = withContext(Dispatchers.IO) {
         val store = pairings ?: throw RouterApiFailure(RouterApiError.UNAVAILABLE)
-        val saved = store.read() ?: throw RouterApiFailure(RouterApiError.CONFLICT)
+        val saved = store.read() ?: conflictingRouterState()
         try {
-            if (saved.id != value.marker.pairingId || saved.identity != value.identity || !saved.active ||
-                !value.marker.matches(value.sourceUri, saved.id)) throw RouterApiFailure(RouterApiError.CONFLICT)
+            val paired = saved.id == value.marker.pairingId && saved.identity == value.identity && saved.active
+            if (!paired || !value.marker.matches(value.sourceUri, saved.id)) {
+                conflictingRouterState()
+            }
         } finally { saved.clear() }
         VpnProfileImporter().import(value.content, allowInsecureTls = false)
         val capture = access.importProfileCapture(value.content) ?: throw RouterApiFailure(RouterApiError.UNAVAILABLE)
-        if (!access.isCurrent(capture)) throw RouterApiFailure(RouterApiError.CONFLICT)
-        store.trustProfile(value.identity, RouterTrustedProfile(capture.profile.id.toString(), routerProfileDigest(capture.rawConfig),
-            value.identity.certificateSha256, value.marker))
+        if (!access.isCurrent(capture)) conflictingRouterState()
+        store.trustProfile(
+            value.identity,
+            RouterTrustedProfile(
+                capture.profile.id.toString(),
+                routerProfileDigest(capture.rawConfig),
+                value.identity.certificateSha256,
+                value.marker
+            )
+        )
         access.isCurrent(capture)
     }
 
     suspend fun connectedProfile(profileId: Long, optionId: String?, generation: String, networkHandle: Long): RouterConnectedProfile? {
         val capture = access.capture(profileId)
         if (optionId != null && optionId != capture.selected?.id || !access.isCurrent(capture)) return null
-        return RouterConnectedProfile(profileId.toString(), routerProfileDigest(capture.rawConfig), generation, networkHandle, capture.materialGeneration)
+        return RouterConnectedProfile(
+            profileId.toString(),
+            routerProfileDigest(capture.rawConfig),
+            generation,
+            networkHandle,
+            capture.materialGeneration
+        )
     }
 
-    private fun unsupported(): Nothing = throw RouterApiFailure(RouterApiError.UNSUPPORTED)
+    private fun unsupported(): Nothing = unsupportedRouterAction()
 }

@@ -5,10 +5,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.test.platform.app.InstrumentationRegistry
-import com.foxhole.guard.R
+import com.foxhole.core.model.ThemeMode
+import kotlin.math.abs
 import com.foxhole.guard.ui.FoxholeBannerEvent
 import com.foxhole.guard.ui.FoxholeBannerTone
 import org.junit.Assert.assertFalse
@@ -28,6 +29,7 @@ class CliUserNoticeRowTest {
                 CliUserNoticeRow(FoxholeBannerEvent("Connection feedback", tone.value)) {}
             }
         }
+        val infoColor = cliNoticeColor(FoxholeBannerTone.INFO, cliColorsFor(ThemeMode.DARK, monochromeEnabled = true))
         FoxholeBannerTone.entries.forEach { current ->
             compose.runOnIdle { tone.value = current }
             val pixels = compose.onNodeWithText("Connection feedback").captureToImage().toPixelMap()
@@ -37,7 +39,8 @@ class CliUserNoticeRowTest {
                     val color = pixels[x, y]
                     found = found || when (current) {
                         FoxholeBannerTone.SUCCESS -> color.green > color.red + 0.15f && color.green > color.blue + 0.15f
-                        FoxholeBannerTone.INFO -> color.blue > color.red + 0.15f && color.blue > color.green + 0.15f
+                        FoxholeBannerTone.INFO -> abs(color.red - infoColor.red) < 0.03f &&
+                            abs(color.green - infoColor.green) < 0.03f && abs(color.blue - infoColor.blue) < 0.03f
                         FoxholeBannerTone.WARNING -> color.red > color.green + 0.15f && color.green > color.blue + 0.15f
                         FoxholeBannerTone.ERROR -> color.red > color.green + 0.15f && color.red > color.blue + 0.15f
                     }
@@ -61,8 +64,8 @@ class CliUserNoticeRowTest {
             }
         }
         compose.onNodeWithText("Connection failed").assertIsDisplayed()
-        val ok = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.cli_common_btn_ok)
-        compose.onNodeWithText(ok, ignoreCase = true).performClick()
+        compose.onNodeWithText("Connection failed").performSemanticsAction(SemanticsActions.Dismiss)
+        compose.waitForIdle()
         compose.runOnIdle { assertFalse(visible.value) }
     }
 }

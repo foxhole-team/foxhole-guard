@@ -58,7 +58,11 @@ internal class RouterDelayedHttpBodyFixture : Call.Factory, Closeable {
                 check(length in 0..300_000)
                 repeat(length) { check(input.read() >= 0) }
                 socket.getOutputStream().apply {
-                    write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 64\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                    write(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 64\r\nConnection: close\r\n\r\n".toByteArray(
+                            Charsets.US_ASCII
+                        )
+                    )
                     flush()
                 }
                 check(releaseServer.await(10, TimeUnit.SECONDS))
@@ -71,7 +75,10 @@ internal class RouterDelayedHttpBodyFixture : Call.Factory, Closeable {
     override fun newCall(request: Request): Call {
         val call = client.newCall(request.newBuilder().url("http://127.0.0.1:${server.localPort}/fixture").build())
         return object : Call by call {
-            override fun cancel() { callCancelled.set(true); call.cancel() }
+            override fun cancel() {
+                callCancelled.set(true)
+                call.cancel()
+            }
 
             override fun enqueue(responseCallback: Callback) {
                 call.enqueue(object : Callback {

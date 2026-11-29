@@ -2,46 +2,59 @@ package com.foxhole.guard.router
 
 import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.ChannelSftp
-import com.jcraft.jsch.SftpProgressMonitor
-import java.io.FileInputStream
-import java.util.UUID
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.Session
+import com.jcraft.jsch.SftpProgressMonitor
 import com.jcraft.jsch.SocketFactory
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
+import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.io.ByteArrayOutputStream
-import java.io.ByteArrayInputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.CharBuffer
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 internal class RouterSshTrustRequired(val key: ByteArray) : IOException("router_host_key_required")
-internal class RouterSshFailure(val remoteExitStatus: Int? = null,
-    val codes: Set<RouterSshFailureCode> = emptySet()) : IOException("router_ssh_failed")
+internal class RouterSshFailure(
+    val remoteExitStatus: Int? = null,
+    val codes: Set<RouterSshFailureCode> = emptySet()
+) : IOException("router_ssh_failed")
 internal class RouterSshAuthenticationFailed : IOException("router_ssh_authentication_failed")
 
-internal fun interface RouterSocketProvider { fun createSocket(): Socket; fun requireCurrent() = Unit }
+internal fun interface RouterSocketProvider { fun createSocket(): Socket
+    fun requireCurrent() = Unit }
 
 internal interface RouterSshClient : Closeable {
     fun requireCurrent() = Unit
     fun connect(password: CharArray?)
     fun connectForDiscovery() = connect(null)
     fun connectWithKey(privateKey: ByteArray, passphrase: CharArray) {
-        privateKey.fill(0); passphrase.fill('\u0000')
+        privateKey.fill(0)
+        passphrase.fill('\u0000')
         throw RouterSshAuthenticationFailed()
     }
     fun read(command: RouterReadCommand): ByteArray
     fun internetAccess(): RouterInternetAccess = RouterInternetAccess.UNKNOWN
-    fun stageInstallBundle(bundle: RouterDeviceInstallBundle, facts: RouterBundleTransferFacts, requiredRam: Long, requiredTmp: Long,
-        onProgress: (RouterInstallProgress) -> Unit): RouterRemoteInstallBundle = throw RouterSshFailure()
+    fun stageInstallBundle(
+        bundle: RouterDeviceInstallBundle,
+        facts: RouterBundleTransferFacts,
+        requiredRam: Long,
+        requiredTmp: Long,
+        onProgress: (RouterInstallProgress) -> Unit
+    ): RouterRemoteInstallBundle = throw RouterSshFailure()
     fun readCompactBackupBytes(): ByteArray = throw RouterInspectionFailure()
     fun install(script: RouterVerifiedInstallScript, command: RouterInstallCommand)
-    fun install(script: RouterVerifiedInstallScript, command: RouterInstallCommand, onProgress: (RouterInstallProgress) -> Unit) {
+    fun install(
+        script: RouterVerifiedInstallScript,
+        command: RouterInstallCommand,
+        onProgress: (RouterInstallProgress) -> Unit
+    ) {
         onProgress(RouterInstallProgress(RouterInstallProgressStage.INSTALL))
         install(script, command)
     }
@@ -49,7 +62,8 @@ internal interface RouterSshClient : Closeable {
 }
 
 internal enum class RouterReadCommand(val script: String, val maximumOutputBytes: Int = 262144) {
-    INTERNET_PROBE("""
+    INTERNET_PROBE(
+        """
         v4=${'$'}(ip -4 route show default 2>/dev/null) || { printf 'UNKNOWN\n'; exit 0; }
         v6=${'$'}(ip -6 route show default 2>/dev/null) || { printf 'UNKNOWN\n'; exit 0; }
         if [ -z "${'$'}v4${'$'}v6" ]; then printf 'NO_INTERNET\n'; exit 0; fi
@@ -62,21 +76,45 @@ internal enum class RouterReadCommand(val script: String, val maximumOutputBytes
             case "${'$'}reply" in *'Connection error: Connection failed'*|*'Connection error: Connection timed out'*) printf 'NO_INTERNET\n'; exit 0 ;; esac
         fi
         printf 'UNKNOWN\n'
-    """.trimIndent(), 16384),
-    BUNDLE_TRANSFER_FACTS("""
+        """.trimIndent(),
+        16384
+    ),
+    BUNDLE_TRANSFER_FACTS(
+        """
         [ "${'$'}(id -u)" = 0 ] && [ -d /tmp ] && [ ! -L /tmp ] || exit 1
         awk '${'$'}2=="/tmp"&&${'$'}3=="tmpfs" {found=1} END {exit !found}' /proc/mounts || exit 1
         cat /proc/sys/kernel/random/boot_id
         awk '/^MemAvailable:/ {print ${'$'}2}' /proc/meminfo
         df -Pk /tmp | awk 'NR==2 {print ${'$'}4}'
-    """.trimIndent(), 256),
-    BUNDLE_UPLOAD_CAPABILITY("""
+        """.trimIndent(),
+        256
+    ),
+    BUNDLE_UPLOAD_CAPABILITY(
+        """
         if [ -x /usr/libexec/sftp-server ] || [ -x /usr/lib/openssh/sftp-server ] || [ -x /usr/lib/sftp-server ]; then printf 'SFTP\n'; exit 0; fi
         for path in /usr/libexec/sftp-server /usr/lib/openssh/sftp-server /usr/lib/sftp-server; do
             if [ -e "${'$'}path" ] || [ -L "${'$'}path" ]; then printf 'UNKNOWN\n'; exit 0; fi
         done
         printf 'EXEC\n'
-    """.trimIndent(), 256),
+        """.trimIndent(),
+        256
+    ),
+    INSTALLED_PACKAGE_DATABASE(
+        """
+        ucode -e '
+            import * as fs from "fs";
+            let path="/lib/apk/db/installed", p=fs.lstat("/lib/apk/db"), s=fs.lstat(path);
+            if (p?.type!="directory" || p.uid!=0 || (p.mode & 0022) ||
+                s?.type!="file" || s.uid!=0 || s.nlink!=1 || (s.mode & 0022) || s.size<1 || s.size>1048576) exit(1);
+            let h=fs.open(path,"r"), held=h ? fs.stat("/proc/self/fd/"+h.fileno()) : null, raw=h?.read(s.size+1), after=fs.lstat(path);
+            function same(a,b) { return a && b && a.dev.major==b.dev.major && a.dev.minor==b.dev.minor &&
+                a.inode==b.inode && a.uid==b.uid && a.mode==b.mode && a.nlink==b.nlink && a.size==b.size; };
+            if (!same(s,held) || !same(held,after) || length(raw)!=s.size) exit(1);
+            print(raw);
+        '
+        """.trimIndent(),
+        1048576
+    ),
     BOARD("ubus call system board"),
     ARCHITECTURE("if [ -r /etc/apk/arch ]; then cat /etc/apk/arch; else opkg print-architecture; fi"),
     KERNEL_PACKAGE("apk query --from installed --installed --match name --fields name,version --format json kernel"),
@@ -85,7 +123,8 @@ internal enum class RouterReadCommand(val script: String, val maximumOutputBytes
     CONFIGURATION("uci changes"),
     MOBILE_CERTIFICATE("cat /etc/foxhole/mobile.crt"),
     PACKAGE_MANIFEST("cat /usr/share/foxhole/package-manifest.json", 524288),
-    RELEASE_BUNDLE_FACTS("""
+    RELEASE_BUNDLE_FACTS(
+        """
         set -eu
         file_info() {
             ucode -e '
@@ -114,7 +153,8 @@ internal enum class RouterReadCommand(val script: String, val maximumOutputBytes
         case "${'$'}boot" in ''|*[!a-f0-9-]*) exit 1 ;; esac
         hash="${'$'}(sha256sum "${'$'}manifest" | cut -d ' ' -f1)"
         printf '{"schema":1,"bootId":"%s","mountDevice":"%s","manifestSha256":"%s","rootOwned":true,"readOnly":true}\n' "${'$'}boot" "${'$'}mount" "${'$'}hash"
-    """.trimIndent()),
+        """.trimIndent()
+    ),
 }
 
 internal class RouterSshConnection(
@@ -142,8 +182,7 @@ internal class RouterSshConnection(
     }
 
     override fun connect(password: CharArray?) {
-        try { connectInternal(password) }
-        finally { password?.fill('\u0000') }
+        try { connectInternal(password) } finally { password?.fill('\u0000') }
     }
 
     override fun connectForDiscovery() = connectInternal(null, timeoutMillis = 2000)
@@ -152,74 +191,98 @@ internal class RouterSshConnection(
         try {
             require(privateKey.size in 1..65536 && passphrase.size <= 1024)
             connectInternal(null, privateKey, passphrase)
-        } finally { privateKey.fill(0); passphrase.fill('\u0000') }
+        } finally {
+            privateKey.fill(0)
+            passphrase.fill('\u0000')
+        }
     }
 
-    private fun connectInternal(password: CharArray?, privateKey: ByteArray? = null, passphrase: CharArray? = null,
-        timeoutMillis: Int = 15000) {
-        check(session.get() == null && !closed.get())
-        require(trusted || password == null && privateKey == null)
-        val client = JSch().apply { hostKeyRepository = repository }
-        val connection = client.getSession("root", endpoint.address.hostAddress, endpoint.port)
-        session.set(connection)
+    private fun configureConnection(connection: Session, hasKey: Boolean) {
         connection.setHostKeyAlias(alias)
         connection.setConfig("StrictHostKeyChecking", "yes")
-        connection.setConfig("PreferredAuthentications", when { privateKey != null -> "publickey"; trusted -> "password"; else -> "none" })
+        connection.setConfig(
+            "PreferredAuthentications",
+            when { hasKey -> "publickey"
+                trusted -> "password"
+                else -> "none" }
+        )
         connection.setConfig("MaxAuthTries", "1")
         connection.setServerAliveInterval(15000)
         connection.setServerAliveCountMax(3)
         connection.setConfig("compression.s2c", "none")
         connection.setConfig("compression.c2s", "none")
-        connection.setSocketFactory(object : SocketFactory {
+    }
+
+    private fun boundSocketFactory(timeoutMillis: Int): SocketFactory =
+        object : SocketFactory {
             override fun createSocket(host: String, port: Int): Socket {
                 if (closed.get()) throw RouterSshFailure()
                 val created = socketProvider.createSocket()
                 socket.set(created)
-                if (closed.get()) { created.close(); throw RouterSshFailure() }
+                if (closed.get()) {
+                    created.close()
+                    throw RouterSshFailure()
+                }
                 created.connect(endpoint, timeoutMillis)
                 created.soTimeout = timeoutMillis
                 return created
             }
             override fun getInputStream(socket: Socket): InputStream = socket.getInputStream()
             override fun getOutputStream(socket: Socket): OutputStream = socket.getOutputStream()
-        })
+        }
+
+    private fun connectInternal(
+        password: CharArray?,
+        privateKey: ByteArray? = null,
+        passphrase: CharArray? = null,
+        timeoutMillis: Int = 15000
+    ) {
+        check(session.get() == null && !closed.get())
+        require(trusted || password == null && privateKey == null)
+        val client = JSch().apply { hostKeyRepository = repository }
+        val connection = client.getSession("root", endpoint.address.hostAddress, endpoint.port)
+        session.set(connection)
+        configureConnection(connection, privateKey != null)
+        connection.setSocketFactory(boundSocketFactory(timeoutMillis))
         try {
-            if (privateKey != null) {
-                val encoded = Charsets.UTF_8.newEncoder().encode(CharBuffer.wrap(requireNotNull(passphrase)))
-                val bytes = ByteArray(encoded.remaining())
-                encoded.get(bytes)
-                try { client.addIdentity(alias, privateKey, null, bytes) }
-                catch (_: com.jcraft.jsch.JSchException) { throw RouterSshAuthenticationFailed() }
-                finally {
-                    bytes.fill(0)
-                    if (encoded.hasArray()) encoded.array().fill(0)
-                }
-            }
-            if (password != null) {
-                val encoded = Charsets.UTF_8.newEncoder().encode(CharBuffer.wrap(password))
-                val bytes = ByteArray(encoded.remaining())
-                encoded.get(bytes)
-                try { connection.setPassword(bytes) }
-                finally {
-                    bytes.fill(0)
-                    if (encoded.hasArray()) encoded.array().fill(0)
-                }
-            }
+            if (privateKey != null) installSshIdentity(client, privateKey, requireNotNull(passphrase))
+            if (password != null) withEncodedSshSecret(password, connection::setPassword)
             connection.connect(timeoutMillis)
             if (closed.get()) throw RouterSshFailure()
         } catch (failure: Exception) {
-            val candidate = repository.observedKey()
-            close()
-            if (!trusted && candidate != null) throw RouterSshTrustRequired(candidate)
-            if (candidate != null && expectedIdentity != null && !java.security.MessageDigest.isEqual(candidate, expectedIdentity)) {
-                throw RouterIdentityChanged()
-            }
-            if (failure is RouterSshAuthenticationFailed) throw failure
-            if (failure is com.jcraft.jsch.JSchException && failure.message.orEmpty().startsWith("Auth fail")) {
+            throw closeFailedConnection(failure)
+        } finally { client.removeAllIdentity() }
+    }
+
+    private fun installSshIdentity(client: JSch, privateKey: ByteArray, passphrase: CharArray) {
+        withEncodedSshSecret(passphrase) { bytes ->
+            try {
+                client.addIdentity(alias, privateKey, null, bytes)
+            } catch (_: com.jcraft.jsch.JSchException) {
                 throw RouterSshAuthenticationFailed()
             }
-            throw RouterSshFailure()
-        } finally { client.removeAllIdentity() }
+        }
+    }
+
+    private fun closeFailedConnection(failure: Exception): Exception {
+        val candidate = repository.observedKey()
+        close()
+        if (!trusted && candidate != null) return RouterSshTrustRequired(candidate)
+        if (candidate != null && expectedIdentity != null && !java.security.MessageDigest.isEqual(candidate, expectedIdentity)) {
+            return RouterIdentityChanged()
+        }
+        return when (failure) {
+            is RouterSshAuthenticationFailed -> failure
+            is com.jcraft.jsch.JSchException -> if (failure.message.orEmpty().startsWith(
+                    "Auth fail"
+                )
+            ) {
+                RouterSshAuthenticationFailed()
+            } else {
+                RouterSshFailure()
+            }
+            else -> RouterSshFailure()
+        }
     }
 
     override fun read(command: RouterReadCommand): ByteArray {
@@ -233,10 +296,19 @@ internal class RouterSshConnection(
         return RouterInternetAccess.entries.singleOrNull { it.name == value } ?: RouterInternetAccess.UNKNOWN
     }
 
-    override fun stageInstallBundle(bundle: RouterDeviceInstallBundle, facts: RouterBundleTransferFacts, requiredRam: Long, requiredTmp: Long,
-        onProgress: (RouterInstallProgress) -> Unit): RouterRemoteInstallBundle {
+    override fun stageInstallBundle(
+        bundle: RouterDeviceInstallBundle,
+        facts: RouterBundleTransferFacts,
+        requiredRam: Long,
+        requiredTmp: Long,
+        onProgress: (RouterInstallProgress) -> Unit
+    ): RouterRemoteInstallBundle {
         require(trusted && requiredRam > 0 && requiredTmp > 0)
-        if (requiredRam > facts.availableRamBytes || requiredTmp > facts.availableTmpBytes) throw RouterSetupFailure(RouterWizardError.STORAGE)
+        if (requiredRam > facts.availableRamBytes || requiredTmp > facts.availableTmpBytes) {
+            throw RouterSetupFailure(
+                RouterWizardError.STORAGE
+            )
+        }
         bundle.plan.assets.forEach { verifyRouterBundleAsset(bundle.file(it), it) }
         val capability = read(RouterReadCommand.BUNDLE_UPLOAD_CAPABILITY).toString(Charsets.US_ASCII).trim()
         if (capability !in setOf("SFTP", "EXEC")) throw RouterSshFailure()
@@ -246,7 +318,10 @@ internal class RouterSshConnection(
         val ownerHash = routerReleaseSha256(owner)
         var sftp: ChannelSftp? = null
         val timeout = java.util.Timer("router-bundle-timeout", true)
-        timeout.schedule(object : java.util.TimerTask() { override fun run() { this@RouterSshConnection.close() } }, 600000L)
+        timeout.schedule(
+            object : java.util.TimerTask() { override fun run() { this@RouterSshConnection.close() } },
+            600000L
+        )
         var created = false
         val cleanup = routerBundleActionCommand(path, nonce, facts.bootId, ownerHash, "cleanup")
         try {
@@ -256,30 +331,22 @@ internal class RouterSshConnection(
                 sftp = opened
                 opened.connect(10000)
             }
-            execute(routerBundleCreateCommand(path, nonce, facts.bootId, ownerHash, requiredRam, requiredTmp), ByteArrayInputStream(owner), 15_000_000_000L, 1024)
+            execute(
+                routerBundleCreateCommand(path, nonce, facts.bootId, ownerHash, requiredRam, requiredTmp),
+                ByteArrayInputStream(owner),
+                15_000_000_000L,
+                1024
+            )
             created = true
-            var completed = 0L
-            val deadline = System.nanoTime() + 600_000_000_000L
-            for (asset in bundle.plan.assets) {
-                val start = completed
-                RouterBundleInputStream(FileInputStream(bundle.file(asset)), asset.bytes) { count ->
-                    if (closed.get() || System.nanoTime() >= deadline) throw RouterSshFailure()
-                    onProgress(RouterInstallProgress(RouterInstallProgressStage.UPLOAD, start + count, bundle.plan.bytes))
-                }.use { input ->
-                    val channel = sftp
-                    if (channel == null) execute(routerBundleUploadCommand(path, asset), input,
-                        (deadline - System.nanoTime()).coerceAtLeast(1), 1024)
-                    else {
-                        val info = channel.lstat("$path/${asset.name}")
-                        require(info.isReg() && info.getUId() == 0 && (info.getPermissions() and 4095) == 384 && info.getSize() == 0L)
-                        channel.put(input, "$path/${asset.name}", null as SftpProgressMonitor?, ChannelSftp.OVERWRITE)
-                    }
-                }
-                completed = Math.addExact(completed, asset.bytes)
-            }
-            execute(routerBundleActionCommand(path, nonce, facts.bootId, ownerHash, "verify"), null, 120_000_000_000L, 1024)
+            uploadBundleFiles(bundle, path, sftp, onProgress)
+            execute(
+                routerBundleActionCommand(path, nonce, facts.bootId, ownerHash, "verify"),
+                null,
+                120_000_000_000L,
+                1024
+            )
             return RouterRemoteInstallBundle(path) { execute(cleanup, null, 30_000_000_000L, 1024) }
-        } catch (failure: Exception) {
+        } catch (_: Exception) {
             if (created && !closed.get()) try { execute(cleanup, null, 30_000_000_000L, 1024) } catch (_: Exception) { }
             throw RouterSshFailure()
         } finally {
@@ -290,9 +357,48 @@ internal class RouterSshConnection(
         }
     }
 
+    private fun uploadBundleFiles(
+        bundle: RouterDeviceInstallBundle,
+        path: String,
+        sftp: ChannelSftp?,
+        onProgress: (RouterInstallProgress) -> Unit,
+    ) {
+        var completed = 0L
+        val deadline = System.nanoTime() + 600_000_000_000L
+        for (asset in bundle.plan.assets) {
+            val start = completed
+            RouterBundleInputStream(FileInputStream(bundle.file(asset)), asset.bytes) { count ->
+                if (closed.get() || System.nanoTime() >= deadline) throw RouterSshFailure()
+                onProgress(
+                    RouterInstallProgress(RouterInstallProgressStage.UPLOAD, start + count, bundle.plan.bytes)
+                )
+            }.use { input ->
+                val channel = sftp
+                if (channel == null) {
+                    execute(
+                        routerBundleUploadCommand(path, asset),
+                        input,
+                        (deadline - System.nanoTime()).coerceAtLeast(1),
+                        1024
+                    )
+                } else {
+                    val info = channel.lstat("$path/${asset.name}")
+                    require(
+                        info.isReg() && info.getUId() == 0 && (info.getPermissions() and 4095) == 384 && info.getSize() == 0L
+                    )
+                    channel.put(input, "$path/${asset.name}", null as SftpProgressMonitor?, ChannelSftp.OVERWRITE)
+                }
+            }
+            completed = Math.addExact(completed, asset.bytes)
+        }
+    }
+
     override fun readCompactBackupBytes(): ByteArray = execute(ROUTER_COMPACT_BACKUP_BYTES, null, 30_000_000_000L)
 
-    override fun install(script: RouterVerifiedInstallScript, command: RouterInstallCommand) = install(script, command) {}
+    override fun install(script: RouterVerifiedInstallScript, command: RouterInstallCommand) = install(
+        script,
+        command
+    ) {}
 
     override fun install(script: RouterVerifiedInstallScript, command: RouterInstallCommand, onProgress: (RouterInstallProgress) -> Unit) {
         val bytes = script.bytes()
@@ -301,41 +407,63 @@ internal class RouterSshConnection(
         }
     }
 
-    override fun bootstrapEnrollment(): ByteArray = execute("/usr/libexec/foxhole-bootstrap-enroll", null, 30_000_000_000L)
+    override fun bootstrapEnrollment(): ByteArray = execute(
+        "/usr/libexec/foxhole-bootstrap-enroll",
+        null,
+        30_000_000_000L
+    )
 
     private fun execute(command: String, input: InputStream?, timeoutNs: Long, maximumOutputBytes: Int = 262144): ByteArray {
-        val connection = session.get()?.takeIf { it.isConnected && !closed.get() } ?: throw RouterSshFailure()
-        val channel = connection.openChannel("exec") as ChannelExec
+        val channel = openCommandChannel()
         val output = BoundedRouterOutput(maximumOutputBytes)
         val error = BoundedRouterOutput(16384)
-        if (!activeChannel.compareAndSet(null, channel)) { channel.disconnect(); throw RouterSshFailure() }
+        claimCommandChannel(channel)
         try {
             channel.setCommand(command)
             channel.setInputStream(input)
             channel.setOutputStream(output, true)
             channel.setErrStream(error, true)
             channel.connect(10000)
-            val deadline = System.nanoTime() + timeoutNs
-            while (!channel.isClosed) {
-                if (output.overflowed || error.overflowed) throw RouterSshFailure(codes = setOf(RouterSshFailureCode.OUTPUT_LIMIT))
-                if (closed.get()) throw RouterSshFailure(codes = setOf(RouterSshFailureCode.CONNECTION_CLOSED))
-                if (System.nanoTime() >= deadline) throw RouterSshFailure(codes = setOf(RouterSshFailureCode.TIMEOUT))
-                Thread.sleep(20)
-            }
-            if (channel.exitStatus != 0 || output.overflowed || error.overflowed) {
-                val detail = error.bytes()
-                val codes = try { routerSshFailureCodes(detail) } finally { detail.fill(0) }
-                val limits = if (output.overflowed || error.overflowed) setOf(RouterSshFailureCode.OUTPUT_LIMIT) else emptySet()
-                throw RouterSshFailure(channel.exitStatus, codes + limits)
-            }
+            awaitCommandExit(channel, output, error, timeoutNs)
             return output.bytes()
         } catch (failure: Exception) {
             close()
-            if (failure is RouterSshFailure) throw failure
-            throw RouterSshFailure()
+            throw (failure as? RouterSshFailure ?: RouterSshFailure())
         } finally {
             channel.disconnect()
             activeChannel.compareAndSet(channel, null)
+        }
+    }
+
+    private fun openCommandChannel(): ChannelExec {
+        val connection = session.get()?.takeIf { it.isConnected && !closed.get() } ?: throw RouterSshFailure()
+        return connection.openChannel("exec") as ChannelExec
+    }
+
+    private fun claimCommandChannel(channel: ChannelExec) {
+        if (!activeChannel.compareAndSet(null, channel)) {
+            channel.disconnect()
+            throw RouterSshFailure()
+        }
+    }
+
+    private fun awaitCommandExit(channel: ChannelExec, output: BoundedRouterOutput, error: BoundedRouterOutput, timeoutNs: Long) {
+        val deadline = System.nanoTime() + timeoutNs
+        while (!channel.isClosed) {
+            val failure = when {
+                output.overflowed || error.overflowed -> RouterSshFailureCode.OUTPUT_LIMIT
+                closed.get() -> RouterSshFailureCode.CONNECTION_CLOSED
+                System.nanoTime() >= deadline -> RouterSshFailureCode.TIMEOUT
+                else -> null
+            }
+            if (failure != null) throw RouterSshFailure(codes = setOf(failure))
+            Thread.sleep(20)
+        }
+        if (channel.exitStatus != 0 || output.overflowed || error.overflowed) {
+            val detail = error.bytes()
+            val codes = try { routerSshFailureCodes(detail) } finally { detail.fill(0) }
+            val failures = if (output.overflowed || error.overflowed) codes + RouterSshFailureCode.OUTPUT_LIMIT else codes
+            throw RouterSshFailure(channel.exitStatus, failures)
         }
     }
 
@@ -351,16 +479,28 @@ internal class RouterSshConnection(
 
 internal class BoundedRouterOutput(private val limit: Int) : OutputStream() {
     private val contents = ByteArrayOutputStream()
+
     @Volatile var overflowed: Boolean = false
         private set
+
     @Synchronized override fun write(value: Int) {
-        if (contents.size() >= limit) { overflowed = true; throw IOException("router_output_limit") }
+        if (contents.size() >= limit) {
+            overflowed = true
+            throw IOException("router_output_limit")
+        }
         contents.write(value)
     }
+
     @Synchronized override fun write(bytes: ByteArray, offset: Int, length: Int) {
-        if (length < 0 || length > limit - contents.size()) { overflowed = true; throw IOException("router_output_limit") }
+        if (length < 0 || length > limit - contents.size()) {
+            overflowed = true
+            throw IOException(
+                "router_output_limit"
+            )
+        }
         contents.write(bytes, offset, length)
     }
+
     @Synchronized fun bytes(): ByteArray = contents.toByteArray()
 }
 
@@ -388,3 +528,15 @@ private val ROUTER_COMPACT_BACKUP_BYTES = """
     EOF
     printf '%s\n' "${'$'}total"
 """.trimIndent()
+
+private inline fun <T> withEncodedSshSecret(secret: CharArray, useBytes: (ByteArray) -> T): T {
+    val encoded = Charsets.UTF_8.newEncoder().encode(CharBuffer.wrap(secret))
+    val bytes = ByteArray(encoded.remaining())
+    return try {
+        encoded.get(bytes)
+        useBytes(bytes)
+    } finally {
+        bytes.fill(0)
+        if (encoded.hasArray()) encoded.array().fill(0)
+    }
+}

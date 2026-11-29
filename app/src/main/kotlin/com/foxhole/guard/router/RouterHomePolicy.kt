@@ -49,81 +49,149 @@ internal class RouterHomePolicy {
         confirmedOff: RouterHomeOffEvidence? = null,
     ): RouterHomeAction {
         if (!enabled || pairedId == null || nowElapsedMs < 0) {
-            clear(); manualOverride = false; observedPairingId = null
+            clear()
+            manualOverride = false
+            observedPairingId = null
             return RouterHomeAction.None
         }
-        if (observedPairingId != null && observedPairingId != pairedId) { clear(); manualOverride = false }
-        observedPairingId = pairedId
-        if (manualOverride) {
-            if (wifiIsPaired) return RouterHomeAction.None
-            manualOverride = false
-        }
-        val fresh = proof != null && proof.pairingId == pairedId && proof.serverId.isNotBlank() && proof.generation.isNotBlank() &&
-            proof.tunnelValidated && proof.thisPhoneRouted && nowElapsedMs >= proof.verifiedAtElapsedMs &&
-            nowElapsedMs - proof.verifiedAtElapsedMs <= FRESH_PROOF_MS
+        observePairing(pairedId)
+        if (manualOverride && wifiIsPaired) return RouterHomeAction.None
+        manualOverride = false
+        val healthy = proof?.takeIf { it.isHealthyFor(pairedId, nowElapsedMs) }
         val paused = pause
         if (paused != null) {
-            if (paused.pairingId != pairedId || paused.owner.profileId != selectedProfileId ||
-                paused.owner.profileRevision != profileRevision || connectedPhone != null && connectedPhone != paused.owner) {
+            return if (paused.stillOwns(pairedId, connectedPhone, selectedProfileId, profileRevision)) {
+                evaluatePaused(paused, wifiIsPaired, healthy, confirmedOff, nowElapsedMs, phoneIdle)
+            } else {
                 clear()
-                return RouterHomeAction.None
+                RouterHomeAction.None
             }
-            if (!wifiIsPaired && phoneIdle) {
-                clear()
-                return RouterHomeAction.Resume(paused)
-            }
-            if (fresh) {
-                lastHealthyAtElapsedMs = maxOf(lastHealthyAtElapsedMs ?: 0, requireNotNull(proof).verifiedAtElapsedMs)
-                offSinceElapsedMs = null
-                offSinceRouterUptimeMs = null
-                return RouterHomeAction.None
-            }
-            val freshOff = confirmedOff != null && confirmedOff.pairingId == pairedId &&
-                confirmedOff.verifiedAtElapsedMs >= (lastHealthyAtElapsedMs ?: 0) &&
-                nowElapsedMs >= confirmedOff.verifiedAtElapsedMs && nowElapsedMs - confirmedOff.verifiedAtElapsedMs <= FRESH_PROOF_MS
-            if (freshOff) {
-                val observed = requireNotNull(confirmedOff).verifiedAtElapsedMs
-                val uptime = confirmedOff.observedRouterUptimeMs
-                if (uptime != null && offSinceRouterUptimeMs?.let { uptime < it } == true) {
-                    offSinceElapsedMs = null; offSinceRouterUptimeMs = null
-                }
-                if (offSinceElapsedMs == null) offSinceRouterUptimeMs = uptime
-                val since = offSinceElapsedMs ?: observed.also { offSinceElapsedMs = it }
-                val routerSpaced = uptime == null || offSinceRouterUptimeMs == null || uptime - requireNotNull(offSinceRouterUptimeMs) >= CONFIRMED_LOSS_MS
-                if (observed >= since && observed - since >= CONFIRMED_LOSS_MS && routerSpaced && phoneIdle) {
-                    clear()
-                    return RouterHomeAction.Resume(paused)
-                }
-            } else { offSinceElapsedMs = null; offSinceRouterUptimeMs = null }
-            val healthy = lastHealthyAtElapsedMs
-            if (healthy != null && nowElapsedMs >= healthy && nowElapsedMs - healthy >= MISSING_PROOF_GRACE_MS && phoneIdle) {
-                clear()
-                return RouterHomeAction.Resume(paused)
-            }
-            return RouterHomeAction.None
         }
-        if (wifiIsPaired && fresh && connectedPhone != null && connectedPhone.profileId == selectedProfileId &&
-            connectedPhone.profileRevision == profileRevision) {
-            val ownership = RouterAutomaticPause(connectedPhone, pairedId)
-            pause = ownership
-            lastHealthyAtElapsedMs = requireNotNull(proof).verifiedAtElapsedMs
-            offSinceElapsedMs = null
-            offSinceRouterUptimeMs = null
-            return RouterHomeAction.Pause(ownership)
+        return if (!wifiIsPaired || healthy == null || connectedPhone == null) {
+            RouterHomeAction.None
+        } else if (connectedPhone.matches(selectedProfileId, profileRevision)) {
+            beginPause(connectedPhone, pairedId, healthy)
+        } else {
+            RouterHomeAction.None
         }
-        return RouterHomeAction.None
     }
 
-    fun manualPhoneAction() { clear(); manualOverride = true }
+    private fun beginPause(connectedPhone: RouterPhoneSession, pairedId: String, healthy: RouterHomeProof): RouterHomeAction {
+        val ownership = RouterAutomaticPause(connectedPhone, pairedId)
+        pause = ownership
+        lastHealthyAtElapsedMs = healthy.verifiedAtElapsedMs
+        resetLossWindow()
+        return RouterHomeAction.Pause(ownership)
+    }
+
+    private fun RouterAutomaticPause.stillOwns(
+        pairedId: String,
+        connectedPhone: RouterPhoneSession?,
+        selectedProfileId: String?,
+        profileRevision: Long,
+    ): Boolean = pairingId == pairedId && owner.matches(selectedProfileId, profileRevision) &&
+        (connectedPhone == null || connectedPhone == owner)
+
+    private fun observePairing(pairedId: String) {
+        if (observedPairingId != null && observedPairingId != pairedId) {
+            clear()
+            manualOverride = false
+        }
+        observedPairingId = pairedId
+    }
+
+    private fun evaluatePaused(
+        paused: RouterAutomaticPause,
+        wifiIsPaired: Boolean,
+        healthy: RouterHomeProof?,
+        confirmedOff: RouterHomeOffEvidence?,
+        now: Long,
+        phoneIdle: Boolean,
+    ): RouterHomeAction = when {
+        !wifiIsPaired && phoneIdle -> resume(paused)
+        healthy != null -> {
+            recordHealthy(healthy.verifiedAtElapsedMs)
+            RouterHomeAction.None
+        }
+        else -> evaluateLoss(paused, confirmedOff, now, phoneIdle)
+    }
+
+    private fun RouterPhoneSession.matches(profile: String?, revision: Long): Boolean =
+        profileId == profile && profileRevision == revision
+
+    private fun RouterHomeProof.isHealthyFor(pairedId: String, now: Long): Boolean {
+        val knownServer = pairingId == pairedId && serverId.isNotBlank() && generation.isNotBlank()
+        return knownServer && tunnelValidated && thisPhoneRouted && freshAt(verifiedAtElapsedMs, now)
+    }
+
+    private fun freshAt(observed: Long, now: Long): Boolean =
+        now >= observed && now - observed <= FRESH_PROOF_MS
+
+    private fun recordHealthy(observed: Long) {
+        lastHealthyAtElapsedMs = maxOf(lastHealthyAtElapsedMs ?: 0L, observed)
+        resetLossWindow()
+    }
+
+    private fun evaluateLoss(
+        paused: RouterAutomaticPause,
+        off: RouterHomeOffEvidence?,
+        now: Long,
+        phoneIdle: Boolean,
+    ): RouterHomeAction {
+        val healthy = lastHealthyAtElapsedMs
+        val confirmed = off?.takeIf {
+            it.pairingId == paused.pairingId && it.verifiedAtElapsedMs >= (healthy ?: 0L) && freshAt(it.verifiedAtElapsedMs, now)
+        }
+        val lost = if (confirmed != null) {
+            observeLoss(confirmed)
+        } else {
+            resetLossWindow()
+            false
+        }
+        val expired = healthy != null && now >= healthy && now - healthy >= MISSING_PROOF_GRACE_MS
+        return if (phoneIdle && (lost || expired)) resume(paused) else RouterHomeAction.None
+    }
+
+    private fun observeLoss(off: RouterHomeOffEvidence): Boolean {
+        val observed = off.verifiedAtElapsedMs
+        val uptime = off.observedRouterUptimeMs
+        val previousUptime = offSinceRouterUptimeMs
+        if (uptime != null && previousUptime != null && uptime < previousUptime) resetLossWindow()
+        if (offSinceElapsedMs == null) offSinceRouterUptimeMs = uptime
+        val since = offSinceElapsedMs ?: observed.also { offSinceElapsedMs = it }
+        val startedAt = offSinceRouterUptimeMs
+        val routerSpaced = uptime == null || startedAt == null || uptime - startedAt >= CONFIRMED_LOSS_MS
+        return observed >= since && observed - since >= CONFIRMED_LOSS_MS && routerSpaced
+    }
+
+    private fun resume(paused: RouterAutomaticPause): RouterHomeAction.Resume {
+        clear()
+        return RouterHomeAction.Resume(paused)
+    }
+
+    private fun resetLossWindow() {
+        offSinceElapsedMs = null
+        offSinceRouterUptimeMs = null
+    }
+
+    fun manualPhoneAction() {
+        clear()
+        manualOverride = true
+    }
     fun pauseFailed(owner: RouterAutomaticPause) { if (pause == owner) clear() }
     fun resumeFailed(owner: RouterAutomaticPause, nowElapsedMs: Long) {
-        if (pause == null && !manualOverride && observedPairingId == owner.pairingId && nowElapsedMs >= 0) {
+        val stillSelected = !manualOverride && observedPairingId == owner.pairingId
+        if (pause == null && stillSelected && nowElapsedMs >= 0) {
             pause = owner
             lastHealthyAtElapsedMs = (nowElapsedMs - MISSING_PROOF_GRACE_MS).coerceAtLeast(0)
         }
     }
 
-    private fun clear() { pause = null; lastHealthyAtElapsedMs = null; offSinceElapsedMs = null; offSinceRouterUptimeMs = null }
+    private fun clear() {
+        pause = null
+        lastHealthyAtElapsedMs = null
+        resetLossWindow()
+    }
     private companion object {
         const val FRESH_PROOF_MS = 5000L
         const val CONFIRMED_LOSS_MS = 2000L

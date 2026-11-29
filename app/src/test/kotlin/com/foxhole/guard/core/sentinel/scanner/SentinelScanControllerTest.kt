@@ -323,11 +323,13 @@ class SentinelScanControllerTest {
         withTimeout(3000) { f.entered.await() }
         val clearing = CompletableDeferred<Unit>()
         val releaseClear = CompletableDeferred<Unit>()
-        val clear = async { f.controller.clearReports {
-            f.reports.clear()
-            clearing.complete(Unit)
-            releaseClear.await()
-        } }
+        val clear = async {
+            f.controller.clearReports {
+                f.reports.clear()
+                clearing.complete(Unit)
+                releaseClear.await()
+            }
+        }
         withTimeout(3000) { clearing.await() }
         f.controller.requestPackage("org.owned.second")
         f.controller.recordUnavailableRequest("org.owned.second", "SCAN_POLICY_UNAVAILABLE")
@@ -404,7 +406,12 @@ class SentinelScanControllerTest {
             policyCurrent = { policyCurrent },
             now = { clock },
             persistReport = { report ->
-                if (reportBlocked) false else { reports += report; true }
+                if (reportBlocked) {
+                    false
+                } else {
+                    reports += report
+                    true
+                }
             },
             capture = { packageName ->
                 captures++

@@ -11,8 +11,11 @@ internal data class NoticeLifetime(
     }
 
     fun remainingMillis(nowElapsedMs: Long): Long =
-        if (nowElapsedMs < startedAtElapsedMs) 0L
-        else (durationMillis - (nowElapsedMs - startedAtElapsedMs)).coerceAtLeast(0L)
+        if (nowElapsedMs < startedAtElapsedMs) {
+            0L
+        } else {
+            (durationMillis - (nowElapsedMs - startedAtElapsedMs)).coerceAtLeast(0L)
+        }
 
     fun remainingFraction(nowElapsedMs: Long): Float =
         (remainingMillis(nowElapsedMs).toFloat() / durationMillis).coerceIn(0f, 1f)

@@ -68,9 +68,11 @@ internal object AndroidLegacyProcessPlatform : LegacyProcessPlatform {
     override fun pause(nanos: Long) = TimeUnit.NANOSECONDS.sleep(nanos)
 
     override fun identity(pid: Int): OwnedProcessIdentity? = try {
-        parseOwnedProcessIdentity(pid,
+        parseOwnedProcessIdentity(
+            pid,
             readKernelText(File("/proc/$pid/stat"), 4096),
-            readKernelText(File("/proc/$pid/status"), 16384))
+            readKernelText(File("/proc/$pid/status"), 16384)
+        )
     } catch (_: IOException) {
         null
     } catch (_: SecurityException) {
@@ -93,13 +95,26 @@ private fun readKernelText(file: File, limit: Int): String = file.inputStream().
 
 internal fun parseOwnedProcessIdentity(pid: Int, stat: String, status: String): OwnedProcessIdentity? {
     if (pid <= 0 || !stat.startsWith("$pid (")) return null
+    val statFields = parseChildStat(stat) ?: return null
+    val statusFields = processStatusFields(status) ?: return null
+    val uid = matchingStatusUid(statusFields, pid, statFields.parent) ?: return null
+    return OwnedProcessIdentity(pid, statFields.parent, uid, statFields.ticks, statFields.state)
+}
+
+private data class ChildStat(val parent: Int, val ticks: Long, val state: Char)
+
+private fun parseChildStat(stat: String): ChildStat? {
     val closing = stat.lastIndexOf(')')
     if (closing < 0) return null
     val fields = stat.substring(closing + 1).trim().split(Regex("\\s+"))
     if (fields.size < 20) return null
-    val state = fields[0].singleOrNull() ?: return null
-    val parent = fields[1].toIntOrNull()?.takeIf { it > 0 } ?: return null
-    val ticks = fields[19].toLongOrNull()?.takeIf { it > 0 } ?: return null
+    val state = fields[0].singleOrNull()
+    val parent = fields[1].toIntOrNull()?.takeIf { it > 0 }
+    val ticks = fields[19].toLongOrNull()?.takeIf { it > 0 }
+    return if (state != null && parent != null && ticks != null) ChildStat(parent, ticks, state) else null
+}
+
+private fun processStatusFields(status: String): Map<String, List<String>>? {
     val metadata = mutableMapOf<String, List<String>>()
     status.lineSequence().forEach { line ->
         val key = line.substringBefore(':')
@@ -108,10 +123,15 @@ internal fun parseOwnedProcessIdentity(pid: Int, stat: String, status: String): 
             metadata[key] = line.substringAfter(':').trim().split(Regex("\\s+"))
         }
     }
+    return metadata
+}
+
+private fun matchingStatusUid(metadata: Map<String, List<String>>, pid: Int, parent: Int): Int? {
     if (metadata["Pid"] != listOf(pid.toString()) || metadata["PPid"] != listOf(parent.toString())) return null
-    val uids = metadata["Uid"]?.map { it.toIntOrNull() ?: return null } ?: return null
-    if (uids.size != 4 || uids.first() < 0 || uids.any { it != uids.first() }) return null
-    return OwnedProcessIdentity(pid, parent, uids.first(), ticks, state)
+    val uids = metadata["Uid"]?.map(String::toIntOrNull) ?: return null
+    val uid = uids.firstOrNull() ?: return null
+    if (uids.size != 4 || uid < 0 || uids.any { it != uid }) return null
+    return uid
 }
 
 internal object LegacyProcessRecovery {
@@ -204,38 +224,69 @@ internal class OwnedLegacyProcess internal constructor(
         synchronized(delegate) {
             check(!acknowledged && !ready && !aborted && receipt == null) { "owned runtime startup is not fresh" }
         }
-        val line = readStartupLine(control)
-        val pid = line.removePrefix("$nonce:").toIntOrNull()
-        if (!Regex("$nonce:[1-9][0-9]{0,9}").matches(line) || pid == null || pid <= 0) throw IOException("invalid owned runtime startup response")
-        val identity = platform.identity(pid) ?: throw IOException("owned runtime process identity is unavailable")
+        recordSpawn(readStartupLine(control), control)
+        authorizeStartup(control)
+        if (!synchronized(delegate) { acknowledged }) throw IOException("owned runtime startup was not authorized")
+        if (readStartupLine(control) != "$nonce:READY") throw IOException("invalid owned runtime ready response")
         control.checkStartup()
-        if (identity.pid != pid || pid == platform.selfPid || identity.uid != platform.selfUid || identity.parentPid != platform.selfPid || identity.exited) {
-            throw IOException("owned runtime process identity differs")
-        }
         synchronized(delegate) {
-            if (aborted || !delegate.isAliveCompat(24)) throw IOException("owned runtime startup was stopped")
-            receipt = identity
+            requireStartupPending()
+            // A short-lived target may already have exited after its exact READY frame.
+            if (!delegate.isAliveCompat(24)) retire()
+            ready = true
         }
+    }
+
+    private fun authorizeStartup(control: RuntimeProcessLaunchControl) {
         control.authorizeExec {
             synchronized(delegate) {
                 control.checkStartup()
                 verifyLiveOwner()
-                if (aborted) throw IOException("owned runtime startup was stopped")
+                requireStartupPending()
                 if (acknowledged) throw IOException("owned runtime startup was already authorized")
                 stdin.write("$nonce:ACK\n".toByteArray(Charsets.US_ASCII))
                 stdin.flush()
                 acknowledged = true
             }
         }
-        if (!synchronized(delegate) { acknowledged }) throw IOException("owned runtime startup was not authorized")
-        if (readStartupLine(control) != "$nonce:READY") throw IOException("invalid owned runtime ready response")
+    }
+
+    private fun recordSpawn(line: String, control: RuntimeProcessLaunchControl) {
+        val pid = startupPid(line)
+        val identity = processIdentity(pid)
         control.checkStartup()
-        synchronized(delegate) {
-            if (aborted) throw IOException("owned runtime startup was stopped")
-            // A short-lived target may already have exited after its exact READY frame.
-            if (!delegate.isAliveCompat(24)) retire()
-            ready = true
+        if (identity.pid != pid || pid == platform.selfPid || !identity.isLiveChild()) {
+            throw IOException("owned runtime process identity differs")
         }
+        synchronized(delegate) {
+            if (aborted || !delegate.isAliveCompat(24)) throw IOException("owned runtime startup was stopped")
+            receipt = identity
+        }
+    }
+
+    private fun startupPid(line: String): Int {
+        val pid = line.removePrefix("$nonce:").toIntOrNull()
+        if (!Regex("$nonce:[1-9][0-9]{0,9}").matches(line) || pid == null || pid <= 0) {
+            throw IOException("invalid owned runtime startup response")
+        }
+        return pid
+    }
+
+    private fun processIdentity(pid: Int): OwnedProcessIdentity =
+        platform.identity(pid) ?: throw IOException("owned runtime process identity is unavailable")
+
+    private fun OwnedProcessIdentity.isLiveChild(): Boolean =
+        uid == platform.selfUid && parentPid == platform.selfPid && !exited
+
+    private fun requireLiveDelegate() {
+        if (!delegate.isAliveCompat(24)) {
+            retire()
+            throw IOException("owned runtime process has exited")
+        }
+    }
+
+    private fun requireStartupPending() {
+        if (aborted) throw IOException("owned runtime startup was stopped")
     }
 
     private fun readStartupLine(control: RuntimeProcessLaunchControl): String {
@@ -243,7 +294,7 @@ internal class OwnedLegacyProcess internal constructor(
         val input = stdout
         while (true) {
             control.checkStartup()
-            synchronized(delegate) { if (aborted) throw IOException("owned runtime startup was stopped") }
+            synchronized(delegate) { requireStartupPending() }
             if (input.available() == 0) {
                 if (!delegate.isAliveCompat(24)) throw IOException("owned runtime exited before ready")
                 platform.pause(minOf(control.deadline.remainingNanos(), 2_000_000L))
@@ -258,17 +309,20 @@ internal class OwnedLegacyProcess internal constructor(
 
     private fun verifyLiveOwner(): OwnedProcessIdentity {
         val expected = receipt ?: throw IOException("runtime process has no owned spawn receipt")
-        if (!delegate.isAliveCompat(24)) { retire(); throw IOException("owned runtime process has exited") }
-        val actual = platform.identity(expected.pid) ?: throw IOException("owned runtime process identity is unavailable")
-        if (!expected.sameOwner(actual) || actual.exited || actual.uid != platform.selfUid || actual.parentPid != platform.selfPid) {
+        requireLiveDelegate()
+        val actual = processIdentity(expected.pid)
+        if (!expected.sameOwner(actual) || !actual.isLiveChild()) {
             throw IOException("owned runtime process identity changed")
         }
-        if (!delegate.isAliveCompat(24)) { retire(); throw IOException("owned runtime process has exited") }
+        requireLiveDelegate()
         return actual
     }
 
     internal fun forceOwned() = synchronized(delegate) {
-        if (!delegate.isAliveCompat(24)) { retire(); return@synchronized }
+        if (!delegate.isAliveCompat(24)) {
+            retire()
+            return@synchronized
+        }
         if (!acknowledged && receipt == null) {
             abortWaitingShell()
             return@synchronized
@@ -280,7 +334,10 @@ internal class OwnedLegacyProcess internal constructor(
 
     internal fun abortStartup() = synchronized(delegate) {
         aborted = true
-        if (!delegate.isAliveCompat(24)) { retire(); return@synchronized }
+        if (!delegate.isAliveCompat(24)) {
+            retire()
+            return@synchronized
+        }
         if (acknowledged) forceOwned() else abortWaitingShell()
     }
 

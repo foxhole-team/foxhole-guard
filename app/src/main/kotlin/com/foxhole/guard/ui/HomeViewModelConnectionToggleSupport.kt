@@ -46,9 +46,23 @@ internal fun HomeViewModel.toggleConnectionInternal() {
     connectSelectedProfile(state, connectProfile, networkOverride?.protocolOptionId)
 }
 
+internal fun HomeViewModel.onExplicitHomeStop() {
+    val snapshot = container.connectionController.snapshot.value
+    if (snapshot.state !in com.foxhole.core.model.ACTIVE_CONNECTION_STATES) return
+    cancelAutoConnect(clearUiOnly = true)
+    reconnectJob?.cancel()
+    reconnectJob = null
+    reconnectInProgressMutable.value = false
+    clearTorOperation()
+    stopTunnelFromUser(torOnly = snapshot.profileId == FoxholeVpnService.TOR_ONLY_PROFILE_ID)
+}
+
 internal fun HomeViewModel.startVpnConnectionInternal() {
     cancelAutoConnect(clearUiOnly = true)
-    val state = controlUiState.value
+    val state = controlUiState.value.copy(
+        settings = container.settingsRepository.settings.value,
+        connection = container.connectionController.snapshot.value
+    )
     val activeProfile =
         state.activeProfile ?: run {
             if (!emitVpnTorStartBlockIfNeeded(state, profile = null, torOnlyConnect = false)) {
@@ -210,8 +224,7 @@ private fun HomeViewModel.toggleStandaloneRuntimeConnection(state: HomeUiState):
         return false
     }
     clearTorOperation()
-    disengageI2pForDisconnect()
-    container.connectionController.disconnect(suppressLocalGuard = false)
+    stopTunnelFromUser()
     return true
 }
 
@@ -225,8 +238,7 @@ private fun HomeViewModel.toggleTorOnlyRuntimeConnection(state: HomeUiState): Bo
         return false
     }
     clearTorOperation()
-    disengageI2pForDisconnect()
-    container.connectionController.disconnectTorOnly()
+    stopTunnelFromUser(torOnly = true)
     return true
 }
 
@@ -277,8 +289,7 @@ private fun HomeViewModel.togglePrimaryRuntimeConnection(
         }
         PrimaryRuntimeToggleAction.DISCONNECT -> {
             clearTorOperation()
-            disengageI2pForDisconnect()
-            container.connectionController.disconnect(suppressLocalGuard = false)
+            stopTunnelFromUser()
             true
         }
     }

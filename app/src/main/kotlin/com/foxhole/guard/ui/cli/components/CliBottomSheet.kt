@@ -1,6 +1,8 @@
 package com.foxhole.guard.ui.cli.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,16 +10,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +33,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,9 +52,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.foxhole.core.model.PanelAppearance
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.cli.CLI_ICON_OPTICAL_OFFSET
+import com.foxhole.guard.ui.cli.CliColors
 import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliTopNoticeHost
@@ -76,32 +81,31 @@ internal fun CliBottomSheet(
     trailing: (@Composable () -> Unit)? = null,
     sheetGesturesEnabled: Boolean = true,
     contentScrollEnabled: Boolean = true,
-    closeActionTag: String? = null,
-    closeLabel: String? = null,
+    closeAction: CliSheetCloseAction = CliSheetCloseAction.Default,
     autoDismissAfterMillis: Long? = null,
-    footerLeading: (@Composable RowScope.() -> Unit)? = null,
-    footerTrailing: (@Composable RowScope.() -> Unit)? = null,
+    footerAction: CliSheetFooterAction? = null,
     footerContent: (@Composable ColumnScope.() -> Unit)? = null,
     heightFraction: Float? = null,
-    closeEnabled: Boolean = true,
     titleMaxLines: Int = 2,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val closeActionTag = closeAction.tag
+    val closeLabel = closeAction.label
+    val closeEnabled = closeAction.enabled
+    val showCloseAction = closeAction.visible ?: LocalCliDefaultSheetClose.current
     val colors = LocalCliColors.current
     val pixelArtEnabled = LocalCliPixelArtEnabled.current
     val appearance = LocalCliPanelAppearance.current
     val sheetShape = RoundedCornerShape(topStart = CliRadius.sheet, topEnd = CliRadius.sheet)
     val bodyMaxHeight = (LocalConfiguration.current.screenHeightDp * CLI_SHEET_MAX_BODY_FRACTION).dp
-    val requestedHeight = heightFraction?.let { fraction ->
-        require(fraction > 0f && fraction <= .85f)
-        LocalConfiguration.current.screenHeightDp.dp * fraction
-    }
+    val requestedHeight = requestedSheetHeight(heightFraction)
     val density = LocalDensity.current
     val navigationPadding = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val bodyScrollState = rememberScrollState()
     val resolvedHeaderIconRole = cliModalHeaderIconRoleFor(headerIconRole, icon)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var noticeHandoff by remember { mutableStateOf(false) }
+    val noticeHandoffBinding = remember { mutableStateOf(false) }
+    var noticeHandoff by noticeHandoffBinding
     val sheetMotionSpec = MaterialSheetMotion.slowSpatialSpec()
     val dismissRequests = rememberCliBottomSheetDismissRequests(sheetState, onDismiss)
     val requestDismiss = dismissRequests.now
@@ -112,7 +116,6 @@ internal fun CliBottomSheet(
             requestDismiss()
         }
     }
-    require(footerLeading == null || footerTrailing == null)
     ModalBottomSheet(
         onDismissRequest = requestDismiss,
         modifier = modifier,
@@ -126,120 +129,193 @@ internal fun CliBottomSheet(
         dragHandle = if (requestedHeight == null) ({ CliSheetHandle() }) else null,
     ) {
         CliTopNoticeHost(closing = noticeHandoff)
-        SideEffect {
-            if (sheetState.targetValue == SheetValue.Expanded) noticeHandoff = false
-            else if (sheetState.isVisible && sheetState.targetValue == SheetValue.Hidden) noticeHandoff = true
-            MaterialSheetMotion.applySlowSpatialSpec(sheetState, sheetMotionSpec)
-        }
+        ObserveCliSheetMotion(sheetState, noticeHandoffBinding, sheetMotionSpec)
         CompositionLocalProvider(
+            LocalCliHeaderActionOffset provides 0.dp,
             LocalCliBottomSheetDismissRequest provides requestDismiss,
             LocalCliBottomSheetDismissAfter provides requestDismissAfter,
         ) {
             // Constrain sheet content, never the outer anchor layout's full-screen constraints.
-            Column(Modifier.fillMaxWidth().then(if (requestedHeight != null)
-                Modifier.height(requestedHeight).padding(bottom = navigationPadding) else Modifier)) {
-            if (requestedHeight != null) CliSheetHandle()
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (requestedHeight != null) Modifier.weight(1f) else Modifier)
-                    .padding(horizontal = CliSpacing.md)
-                    .padding(bottom = CliSpacing.lg),
-            ) {
-                if (title != null) {
-                    val shownTitle = cliHeadingText(title)
-                    Row(verticalAlignment = Alignment.Top) {
-                        if (icon != null) {
-                            val headerIconSize = cliModalHeaderIconSizeFor(resolvedHeaderIconRole)
-                            Box(
-                                modifier = Modifier
-                                    .width(headerIconSize)
-                                    .height(CliHeaderControlSlotHeight),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CliIcon(
-                                    id = icon,
-                                    contentDescription = null,
-                                    size = headerIconSize,
-                                    tint = when {
-                                        icon == R.drawable.lin_trash -> colors.err
-                                        resolvedHeaderIconRole == CliSheetHeaderIconRole.INFORMATION -> colors.info
-                                        else -> colors.accent
-                                    },
-                                    modifier = Modifier.offset(
-                                        y = cliModalHeaderIconOffsetFor(
-                                            shownTitle,
-                                            resolvedHeaderIconRole,
-                                            pixelArtEnabled,
-                                        ),
-                                    ),
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(CliSpacing.xs))
-                        }
-                        Text(
-                            text = shownTitle,
-                            style = cliTitleStyle(shownTitle),
-                            color = colors.fg,
-                            maxLines = titleMaxLines,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f, fill = trailing != null)
-                                .offset(y = cliHeadingOpticalOffsetFor(shownTitle, pixelArtEnabled)),
-                        )
-                        if (trailing != null) {
-                            Spacer(modifier = Modifier.width(CliSpacing.xs))
-                            Box(
-                                modifier = Modifier
-                                    .height(CliHeaderControlSlotHeight)
-                                    .offset(
-                                        x = CliTrailingIconInset,
-                                        y = cliModalHeaderControlOffsetFor(
-                                            shownTitle,
-                                            pixelArtEnabled,
-                                        ),
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                trailing()
-                            }
-                        }
+                Modifier.fillMaxWidth().then(
+                    if (requestedHeight != null) {
+                        Modifier.height(requestedHeight).padding(bottom = navigationPadding)
+                    } else {
+                        Modifier
                     }
-                    Spacer(modifier = Modifier.height(CliSpacing.sm))
-                }
+                )
+            ) {
+                if (requestedHeight != null) CliSheetHandle()
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (footerContent == null && heightFraction == null) Modifier else Modifier.weight(1f, fill = heightFraction != null))
-                        .heightIn(max = bodyMaxHeight)
-                        .then(
-                            if (contentScrollEnabled) {
-                                Modifier.verticalScroll(bodyScrollState)
-                            } else {
-                                Modifier
-                            },
-                        ),
-                    content = content,
-                )
-                footerContent?.invoke(this)
-                Spacer(modifier = Modifier.height(CliSpacing.md))
-                CliSheetFooter(footerLeading, footerTrailing, requestDismiss, closeLabel, closeActionTag, closeEnabled)
-            }
+                        .then(if (requestedHeight != null) Modifier.weight(1f) else Modifier)
+                        .padding(horizontal = CliSpacing.md)
+                        .padding(bottom = CliSpacing.lg),
+                ) {
+                    CliSheetHeading(
+                        icon,
+                        trailing,
+                        titleMaxLines,
+                        colors,
+                        pixelArtEnabled,
+                        resolvedHeaderIconRole,
+                        title
+                    )
+                    CliSheetScrollableContent(
+                        contentScrollEnabled,
+                        footerContent,
+                        heightFraction,
+                        content,
+                        bodyMaxHeight,
+                        bodyScrollState
+                    )
+                    footerContent?.invoke(this)
+                    if (showCloseAction || footerAction != null) {
+                        Spacer(modifier = Modifier.height(CliSpacing.md))
+                        CliSheetFooter(
+                            footerAction,
+                            requestDismiss,
+                            closeLabel,
+                            closeActionTag,
+                            closeEnabled,
+                            showCloseAction
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
+private fun requestedSheetHeight(heightFraction: Float?): Dp? =
+    heightFraction?.let { fraction ->
+        require(fraction > 0f && fraction <= .85f)
+        LocalConfiguration.current.screenHeightDp.dp * fraction
+    }
+
+@Composable
+private fun CliSheetHeading(
+    icon: Int?,
+    trailing: (@Composable () -> Unit)?,
+    titleMaxLines: Int,
+    colors: CliColors,
+    pixelArtEnabled: Boolean,
+    resolvedHeaderIconRole: CliSheetHeaderIconRole,
+    title: String?,
+) {
+    if (title != null) {
+        val shownTitle = cliHeadingText(title)
+        Row(modifier = Modifier.zIndex(1f), verticalAlignment = Alignment.Top) {
+            if (icon != null) {
+                val headerIconSize = cliModalHeaderIconSizeFor(resolvedHeaderIconRole)
+                Box(
+                    modifier = Modifier
+                        .width(headerIconSize)
+                        .height(CliHeaderControlSlotHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CliIcon(
+                        id = icon,
+                        contentDescription = null,
+                        size = headerIconSize,
+                        tint = when {
+                            icon == R.drawable.lin_trash -> colors.err
+                            resolvedHeaderIconRole == CliSheetHeaderIconRole.INFORMATION -> colors.info
+                            else -> colors.accent
+                        },
+                        modifier = Modifier.offset(
+                            y = cliModalHeaderIconOffsetFor(
+                                shownTitle,
+                                resolvedHeaderIconRole,
+                                pixelArtEnabled,
+                            ),
+                        ),
+                    )
+                }
+                Spacer(modifier = Modifier.width(CliSpacing.xs))
+            }
+            Text(
+                text = shownTitle,
+                style = cliTitleStyle(shownTitle),
+                color = colors.fg,
+                maxLines = titleMaxLines,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f, fill = trailing != null)
+                    .offset(y = cliHeadingOpticalOffsetFor(shownTitle, pixelArtEnabled)),
+            )
+            if (trailing != null) {
+                Spacer(modifier = Modifier.width(CliSpacing.xs))
+                // The sheet grip leaves a clear 20 dp above the trailing end of the title.
+                // Finish the action before the first body row without extending the header.
+                val lift = (CliTopBarControlSize - CliHeaderControlSlotHeight - CliSpacing.sm).coerceAtLeast(
+                    0.dp
+                )
+                Box(
+                    modifier = Modifier
+                        .height(CliHeaderControlSlotHeight)
+                        .offset(y = -lift)
+                        .wrapContentHeight(Alignment.Top, unbounded = true),
+                    contentAlignment = Alignment.TopEnd,
+                ) {
+                    val iconOffset = lift + (CliHeaderControlSlotHeight - CliTopBarControlSize) / 2 +
+                        cliModalHeaderControlOffsetFor(shownTitle, pixelArtEnabled)
+                    CompositionLocalProvider(
+                        LocalCliHeaderActionOffset provides iconOffset
+                    ) { trailing() }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(CliSpacing.sm))
+    }
+}
+
+@Composable
+private fun ColumnScope.CliSheetScrollableContent(
+    contentScrollEnabled: Boolean,
+    footerContent: (@Composable ColumnScope.() -> Unit)?,
+    heightFraction: Float?,
+    content: @Composable ColumnScope.() -> Unit,
+    bodyMaxHeight: Dp,
+    bodyScrollState: ScrollState,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (footerContent == null && heightFraction == null) {
+                    Modifier
+                } else {
+                    Modifier.weight(
+                        1f,
+                        fill = heightFraction != null
+                    )
+                }
+            )
+            .heightIn(max = bodyMaxHeight)
+            .then(
+                if (contentScrollEnabled) {
+                    Modifier.verticalScroll(bodyScrollState)
+                } else {
+                    Modifier
+                },
+            ),
+        content = content,
+    )
+}
+
+@Composable
 private fun CliSheetFooter(
-    leading: (@Composable RowScope.() -> Unit)?,
-    trailing: (@Composable RowScope.() -> Unit)?,
+    action: CliSheetFooterAction?,
     onDismiss: () -> Unit,
     closeLabel: String?,
     closeActionTag: String?,
     closeEnabled: Boolean,
+    showCloseAction: Boolean,
 ) {
-    if (leading == null && trailing == null) {
+    if (action == null) {
         CliModalCloseButton(
             onClick = onDismiss,
             enabled = closeEnabled,
@@ -256,18 +332,20 @@ private fun CliSheetFooter(
             horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            leading?.invoke(this)
-            CliModalCloseButton(
-                onClick = onDismiss,
-            enabled = closeEnabled,
-                label = closeLabel,
-                modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        if (closeActionTag == null) Modifier else Modifier.testTag(closeActionTag),
-                    ),
-            )
-            trailing?.invoke(this)
+            if (action is CliSheetFooterAction.Leading) action.content(this)
+            if (showCloseAction) {
+                CliModalCloseButton(
+                    onClick = onDismiss,
+                    enabled = closeEnabled,
+                    label = closeLabel,
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (closeActionTag == null) Modifier else Modifier.testTag(closeActionTag),
+                        ),
+                )
+            }
+            if (action is CliSheetFooterAction.Trailing) action.content(this)
         }
     }
 }
@@ -311,6 +389,8 @@ private fun rememberCliBottomSheetDismissRequests(
         afterHidden = { action -> dismissSheet(action) },
     )
 }
+
+internal val LocalCliDefaultSheetClose = staticCompositionLocalOf { true }
 
 internal val LocalCliBottomSheetDismissRequest = staticCompositionLocalOf<() -> Unit> {
     error("CliBottomSheet dismiss request is unavailable")
@@ -398,5 +478,21 @@ private fun CliSheetHandle() {
                     .background(colors.faint, RoundedCornerShape(CliRadius.hairline)),
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ObserveCliSheetMotion(
+    sheetState: SheetState,
+    noticeHandoffBinding: MutableState<Boolean>,
+    sheetMotionSpec: FiniteAnimationSpec<Float?>?,
+) {
+    var noticeHandoff by noticeHandoffBinding
+    SideEffect {
+        if (sheetState.targetValue == SheetValue.Expanded) {
+            noticeHandoff = false
+        } else if (sheetState.isVisible && sheetState.targetValue == SheetValue.Hidden) noticeHandoff = true
+        MaterialSheetMotion.applySlowSpatialSpec(sheetState, sheetMotionSpec)
     }
 }

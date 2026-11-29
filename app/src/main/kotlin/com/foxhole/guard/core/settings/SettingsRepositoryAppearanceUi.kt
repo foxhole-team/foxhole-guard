@@ -11,6 +11,12 @@ internal suspend fun SettingsRepository.updateInterfaceMode(value: InterfaceMode
 suspend fun SettingsRepository.updateAccentColor(value: AccentColor) =
     update { it.copy(ui = it.ui.copy(accentColor = value)) }
 
+internal suspend fun SettingsRepository.updateActivityDockVisible(value: Boolean) =
+    update { it.copy(ui = it.ui.copy(activityDockOverride = value)) }
+
+internal suspend fun SettingsRepository.updateHideHints(value: Boolean) =
+    update { it.copy(ui = it.ui.copy(hideHints = value)) }
+
 suspend fun SettingsRepository.updatePixelArtEnabled(value: Boolean) =
     update { it.copy(ui = it.ui.copy(pixelArtEnabled = value)) }
 

@@ -11,7 +11,6 @@ import com.foxhole.guard.ui.cli.components.CliStringSetSaver
 
 internal class GuardHelpState(val expanded: MutableState<Set<String>>, val scroll: ScrollState)
 
-
 @Composable
 internal fun rememberGuardHelpState(): GuardHelpState {
     val expanded = rememberSaveable(stateSaver = CliStringSetSaver) { mutableStateOf(emptySet<String>()) }

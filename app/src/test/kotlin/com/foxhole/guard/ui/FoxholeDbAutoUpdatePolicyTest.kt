@@ -16,14 +16,25 @@ internal class FoxholeDbAutoUpdatePolicyTest {
 
     @Test fun storedOptOutRemainsDisabled() {
         val json = Json { ignoreUnknownKeys = true }
-        listOf("{}", """{"connection":{"componentAutoUpdateEnabled":false},"dns":{"autoUpdateFilters":false},"privacyRoute":{"bridgesAutoUpdate":false}}""").forEach { payload ->
+        listOf(
+            "{}",
+            """{"connection":{"componentAutoUpdateEnabled":false},"dns":{"autoUpdateFilters":false},"privacyRoute":{"bridgesAutoUpdate":false}}"""
+        ).forEach { payload ->
             assertFalse(foxholeDbAutoUpdateEnabled(json.decodeFromString(Settings.serializer(), payload)))
         }
     }
 
     @Test fun disabledChecksOrMasterPolicyAreNotReportedAsEnabled() {
-        assertFalse(foxholeDbAutoUpdateEnabled(fresh.copy(connection = fresh.connection.copy(componentUpdateCheckEnabled = false))))
-        assertFalse(foxholeDbAutoUpdateEnabled(fresh.copy(connection = fresh.connection.copy(componentAutoUpdateEnabled = false))))
+        assertFalse(
+            foxholeDbAutoUpdateEnabled(
+                fresh.copy(connection = fresh.connection.copy(componentUpdateCheckEnabled = false))
+            )
+        )
+        assertFalse(
+            foxholeDbAutoUpdateEnabled(
+                fresh.copy(connection = fresh.connection.copy(componentAutoUpdateEnabled = false))
+            )
+        )
     }
 
     @Test fun partiallyDisabledDatabasePoliciesAreNotReportedAsEnabled() {

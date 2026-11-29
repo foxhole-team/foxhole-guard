@@ -1,8 +1,9 @@
-- Fixed initial router installation and setup through the app
-- Updated Tor transports Lyrebird and conjure-client
-- Updated help sections
-- Improved Sentinel reports and scan history
-- Updated the router interaction interface
-- General interface improvements
-- Improved Sentinel app selection and data downloads
-- Tor, I2P, firewall and Sentinel settings are available in user mode
+- Performance improvements
+- Updated the app’s home screen
+- Widgets follow the Night theme
+- You can hide hints in Help
+- Updated router management
+- Manage your paired router on your home Wi-Fi with any active VPN scenario
+- Updated and improved the app interface
+- Updated the appearance of home screen widgets
+- Added a compact button widget

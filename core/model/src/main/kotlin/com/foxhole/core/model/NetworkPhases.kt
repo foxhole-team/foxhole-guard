@@ -22,6 +22,7 @@ enum class I2pNetworkPhase {
     DISCOVERING_PEERS,
     BUILDING_TUNNELS,
     CONNECTED,
+    WAITING_FOR_TUNNELS,
 }
 
 data class I2pPhaseSnapshot(

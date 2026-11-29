@@ -116,7 +116,7 @@ class CliSettingsStructureContractTest {
         val foxPreview = screen
             .substringAfter("private fun CliFoxWidgetPanel(")
             .substringBefore("private fun CliStatusWidgetPreview(")
-        assertTrue(foxPreview.contains("painterResource(R.drawable.ic_launcher_openwrt)"))
+        assertTrue(foxPreview.contains("painterResource(widgetLogo(night, R.drawable.fox_brand))"))
         assertTrue(screen.contains("HomeWidgetKind.CONNECTION"))
         assertTrue(screen.contains("HomeWidgetKind.WEB_APPS"))
         assertTrue(screen.contains("HomeWidgetKind.STATUS"))

@@ -22,37 +22,61 @@ class RouterNetworkFactsTest {
     }
 
     @Test fun unknownSourceOrStringBooleanCannotBecomeDirectIpEvidence() {
-        for (text in listOf("null", "{}",
+        for (text in listOf(
+            "null",
+            "{}",
             """{"schema":1,"source":"vpn-exit","publicIpv4Available":true}""",
             """{"schema":"1","source":"default-uplink","publicIpv4Available":true}""",
             """{"schema":1,"source":"default-uplink","publicIpv4Available":"true"}""",
-            """{"schema":1,"source":"default-uplink","publicIpv4Available":1}""")) {
-            try { evidence(text); throw AssertionError("Malformed evidence accepted") }
-            catch (failure: RouterApiFailure) { assertEquals(RouterApiError.INVALID_RESPONSE, failure.kind) }
+            """{"schema":1,"source":"default-uplink","publicIpv4Available":1}"""
+        )) {
+            try {
+                evidence(text)
+                throw AssertionError("Malformed evidence accepted")
+            } catch (failure: RouterApiFailure) { assertEquals(RouterApiError.INVALID_RESPONSE, failure.kind) }
         }
     }
 
     @Test fun pairingEnablesManagementButPublicEvidenceNeverConfirmsStaticIp() {
-        val old = RouterControlPreferences(id, enabled = false, countryCode = "DE", countryAuto = false, homeAutodetection = true)
+        val old = RouterControlPreferences(
+            id,
+            enabled = false,
+            countryCode = "DE",
+            countryAuto = false,
+            homeAutodetection = true
+        )
         assertEquals(old, old.withPublicIpv4Evidence(true))
         val pending = old.afterSuccessfulPairing()
-        assertTrue(pending.enabled); assertFalse(pending.homeVpnDefaultPending)
-        assertFalse(pending.homeVpnManagementEnabled); assertFalse(pending.publicIpConfirmed)
-        assertEquals(pending, pending.withPublicIpv4Evidence(null)); assertEquals(pending, pending.withPublicIpv4Evidence(false))
+        assertTrue(pending.enabled)
+        assertFalse(pending.homeVpnDefaultPending)
+        assertFalse(pending.homeVpnManagementEnabled)
+        assertFalse(pending.publicIpConfirmed)
+        assertEquals(pending, pending.withPublicIpv4Evidence(null))
+        assertEquals(pending, pending.withPublicIpv4Evidence(false))
         val ready = pending.withPublicIpv4Evidence(true)
-        assertTrue(ready.enabled); assertFalse(ready.homeVpnManagementEnabled); assertFalse(ready.publicIpConfirmed)
-        assertFalse(ready.homeVpnDefaultPending); assertEquals("DE", ready.countryCode)
-        assertFalse(ready.countryAuto); assertTrue(ready.homeAutodetection)
+        assertTrue(ready.enabled)
+        assertFalse(ready.homeVpnManagementEnabled)
+        assertFalse(ready.publicIpConfirmed)
+        assertFalse(ready.homeVpnDefaultPending)
+        assertEquals("DE", ready.countryCode)
+        assertFalse(ready.countryAuto)
+        assertTrue(ready.homeAutodetection)
         val optedOut = ready.copy(homeVpnManagementEnabled = false)
         assertEquals(optedOut, optedOut.withPublicIpv4Evidence(true))
     }
 
     @Test fun authenticatedExistingClientsShowHubWithoutPublicIpConfirmation() {
         val preferences = RouterControlPreferences(id)
-        val snapshot = RouterControlSnapshot(1, JsonObject(emptyMap()), JsonArray(emptyList()), JsonArray(emptyList()),
-            JsonArray(emptyList()), emptyList(), listOf(JsonObject(mapOf("id" to JsonPrimitive("client-000000000001")))), null, false)
+        val snapshot = RouterControlSnapshot(
+            1, JsonObject(emptyMap()), JsonArray(emptyList()), JsonArray(emptyList()),
+            JsonArray(
+                emptyList()
+            ),
+            emptyList(), listOf(JsonObject(mapOf("id" to JsonPrimitive("client-000000000001")))), null, false
+        )
         assertFalse(RouterControlState(preferences = preferences).remoteClientHubAvailable)
         assertTrue(RouterControlState(preferences = preferences, snapshot = snapshot).remoteClientHubAvailable)
-        assertFalse(preferences.publicIpConfirmed); assertFalse(preferences.homeVpnManagementEnabled)
+        assertFalse(preferences.publicIpConfirmed)
+        assertFalse(preferences.homeVpnManagementEnabled)
     }
 }

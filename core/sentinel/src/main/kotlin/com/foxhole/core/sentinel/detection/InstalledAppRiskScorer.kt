@@ -1,7 +1,5 @@
 package com.foxhole.core.sentinel.detection
 
-import com.foxhole.core.model.InstalledAppRiskLevel
-import com.foxhole.core.model.InstalledAppRiskSignal
 import com.foxhole.core.model.CapabilityState
 import com.foxhole.core.model.InstalledAppAssessment
 import com.foxhole.core.model.InstalledAppAssessmentStatus
@@ -9,6 +7,8 @@ import com.foxhole.core.model.InstalledAppCapability
 import com.foxhole.core.model.InstalledAppCapabilityExposure
 import com.foxhole.core.model.InstalledAppEvidenceKind
 import com.foxhole.core.model.InstalledAppMatchedEvidence
+import com.foxhole.core.model.InstalledAppRiskLevel
+import com.foxhole.core.model.InstalledAppRiskSignal
 import com.foxhole.core.model.InstalledAppThreatConfidence
 import com.foxhole.core.model.ThreatIntelDocument
 
@@ -55,29 +55,69 @@ data class InstalledAppThreatIntel(
         fun addMatch(kind: InstalledAppEvidenceKind, value: String, type: String, indicators: Set<String>) {
             val normalized = value.lowercase().trim()
             if (normalized !in indicators) return
-            val sources = indicatorSources["$type:$normalized"].orEmpty().ifEmpty { listOf(InstalledThreatIntelSource()) }
+            val sources = indicatorSources["$type:$normalized"].orEmpty().ifEmpty {
+                listOf(
+                    InstalledThreatIntelSource()
+                )
+            }
             for (source in sources.distinct()) add(
                 InstalledAppMatchedEvidence(
-                    kind, normalized, source.sourceId, source.feedVersion, facts.observedAtMs,
+                    kind,
+                    normalized,
+                    source.sourceId,
+                    source.feedVersion,
+                    facts.observedAtMs,
                     buildList {
                         add("INDICATOR_MATCH_DOES_NOT_PROVE_EXECUTION")
                         if (source.sourceId == null) add("INDICATOR_SOURCE_UNKNOWN")
                         if (source.feedVersion == null) add("FEED_VERSION_UNKNOWN")
                         if (kind == InstalledAppEvidenceKind.HISTORICAL_CERTIFICATE_SHA256 ||
                             kind == InstalledAppEvidenceKind.HISTORICAL_CERTIFICATE_SHA1
-                        ) add("HISTORICAL_SIGNER_NOT_CURRENT_SIGNER")
+                        ) {
+                            add("HISTORICAL_SIGNER_NOT_CURRENT_SIGNER")
+                        }
                         if (kind == InstalledAppEvidenceKind.CURRENT_CERTIFICATE_SHA1 ||
                             kind == InstalledAppEvidenceKind.HISTORICAL_CERTIFICATE_SHA1
-                        ) add("LEGACY_SHA1_INDICATOR")
+                        ) {
+                            add("LEGACY_SHA1_INDICATOR")
+                        }
                     },
                 ),
             )
         }
         addMatch(InstalledAppEvidenceKind.PACKAGE_NAME, facts.packageName, "package", normalizedPackages)
-        facts.signingCertSha256.forEach { addMatch(InstalledAppEvidenceKind.CURRENT_CERTIFICATE_SHA256, it, "sha256", normalizedCerts) }
-        facts.historicalSigningCertSha256.forEach { addMatch(InstalledAppEvidenceKind.HISTORICAL_CERTIFICATE_SHA256, it, "sha256", normalizedCerts) }
-        facts.signingCertSha1.forEach { addMatch(InstalledAppEvidenceKind.CURRENT_CERTIFICATE_SHA1, it, "sha1", normalizedCertsSha1) }
-        facts.historicalSigningCertSha1.forEach { addMatch(InstalledAppEvidenceKind.HISTORICAL_CERTIFICATE_SHA1, it, "sha1", normalizedCertsSha1) }
+        facts.signingCertSha256.forEach {
+            addMatch(
+                InstalledAppEvidenceKind.CURRENT_CERTIFICATE_SHA256,
+                it,
+                "sha256",
+                normalizedCerts
+            )
+        }
+        facts.historicalSigningCertSha256.forEach {
+            addMatch(
+                InstalledAppEvidenceKind.HISTORICAL_CERTIFICATE_SHA256,
+                it,
+                "sha256",
+                normalizedCerts
+            )
+        }
+        facts.signingCertSha1.forEach {
+            addMatch(
+                InstalledAppEvidenceKind.CURRENT_CERTIFICATE_SHA1,
+                it,
+                "sha1",
+                normalizedCertsSha1
+            )
+        }
+        facts.historicalSigningCertSha1.forEach {
+            addMatch(
+                InstalledAppEvidenceKind.HISTORICAL_CERTIFICATE_SHA1,
+                it,
+                "sha1",
+                normalizedCertsSha1
+            )
+        }
     }.distinct()
 
     val isEmpty: Boolean
@@ -106,8 +146,12 @@ data class InstalledAppThreatIntel(
                 key.startsWith("sha256:") -> key.removePrefix("sha256:") in normalizedCerts
                 key.startsWith("sha1:") -> key.removePrefix("sha1:") in normalizedCertsSha1
                 else -> false
-            }) indicatorSources[key].orEmpty().ifEmpty { listOf(InstalledThreatIntelSource()) }
-        else emptyList()
+            }
+        ) {
+            indicatorSources[key].orEmpty().ifEmpty { listOf(InstalledThreatIntelSource()) }
+        } else {
+            emptyList()
+        }
 
     companion object {
         val EMPTY = InstalledAppThreatIntel(available = false)
@@ -119,10 +163,14 @@ fun ThreatIntelDocument.toThreatIntel(source: InstalledThreatIntelSource? = null
         maliciousPackages = packages.filter(String::isNotBlank).toSet(),
         maliciousCertSha256 = certs.filter(String::isNotBlank).toSet(),
         maliciousCertSha1 = certsSha1.filter(String::isNotBlank).toSet(),
-        indicatorSources = if (source == null) emptyMap() else buildMap {
-            packages.filter(String::isNotBlank).forEach { put("package:${it.lowercase().trim()}", listOf(source)) }
-            certs.filter(String::isNotBlank).forEach { put("sha256:${it.lowercase().trim()}", listOf(source)) }
-            certsSha1.filter(String::isNotBlank).forEach { put("sha1:${it.lowercase().trim()}", listOf(source)) }
+        indicatorSources = if (source == null) {
+            emptyMap()
+        } else {
+            buildMap {
+                packages.filter(String::isNotBlank).forEach { put("package:${it.lowercase().trim()}", listOf(source)) }
+                certs.filter(String::isNotBlank).forEach { put("sha256:${it.lowercase().trim()}", listOf(source)) }
+                certsSha1.filter(String::isNotBlank).forEach { put("sha1:${it.lowercase().trim()}", listOf(source)) }
+            }
         },
     )
 

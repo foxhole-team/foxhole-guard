@@ -4,5 +4,5 @@
     <string name="router_loader_data">Cargando datos</string>
     <string name="router_loader_paired_version">Versión: %1$s</string>
     <string name="router_loader_version_unknown">No se pudo determinar la versión.</string>
-    <string name="router_loader_connecting">Conectando</string>
+    <string name="router_loader_connecting">INICIALIZANDO CONEXIÓN</string>
 </resources>

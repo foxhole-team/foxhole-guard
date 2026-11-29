@@ -5,7 +5,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouterWifiEventGateTest {
-    private val initial = RouterWifiObservation(true, true, true, "wlan0", setOf("192.168.1.50/24"), setOf("192.168.1.0/24"))
+    private val initial = RouterWifiObservation(
+        true,
+        true,
+        true,
+        "wlan0",
+        setOf("192.168.1.50/24"),
+        setOf("192.168.1.0/24")
+    )
 
     @Test fun repeatedCapabilitiesCannotAmplifyStatusPollsButDhcpRouteAndValidationChangesRemainImmediate() {
         val gate = RouterWifiEventGate()

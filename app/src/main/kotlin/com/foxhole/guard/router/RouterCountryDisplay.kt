@@ -1,10 +1,10 @@
 package com.foxhole.guard.router
 
-import java.util.Locale
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import java.util.Locale
 
 private val displayCountries = Locale.getISOCountries().toSet()
 
@@ -15,8 +15,11 @@ internal fun routerDisplayCountryCode(preferences: RouterControlPreferences?, de
     // A unique configured direct-country rule is display evidence, never WAN or consent evidence.
     return configured.orEmpty().mapNotNull { item ->
         when (item) {
-            is JsonObject -> if ((item["route"] as? JsonPrimitive)?.contentOrNull == "direct")
-                country((item["code"] as? JsonPrimitive)?.contentOrNull) else null
+            is JsonObject -> if ((item["route"] as? JsonPrimitive)?.contentOrNull == "direct") {
+                country((item["code"] as? JsonPrimitive)?.contentOrNull)
+            } else {
+                null
+            }
             is JsonPrimitive -> item.takeIf { it.isString }?.contentOrNull?.let(::country)
             else -> null
         }

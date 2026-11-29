@@ -52,7 +52,7 @@ class IsolatedYaraAndroidTest {
                 yaraSource = ScannerYaraSource(rules, hash, bytes.size),
                 currentOwner = { owner }
             )
-            assertEquals(InspectionStatus.COMPLETE, result.status)
+            assertEquals("issues=${result.issues}, yara=${result.yara?.statuses}/${result.yara?.reasons}", InspectionStatus.COMPLETE, result.status)
             val yara = requireNotNull(result.yara)
             assertTrue(yara.verifiedDexComplete)
             assertEquals(1, yara.scannedDexEntries)

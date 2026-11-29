@@ -46,9 +46,7 @@ class SettingsRepository(
     internal val profileMutationCoordinator = ProfileMutationCoordinator()
     private val settingsMutable: MutableStateFlow<Settings>
     private val hydratedMutable = MutableStateFlow(false)
-    private val routerHomeShortcutVisibleMutable = MutableStateFlow(storage.readRouterHomeShortcutVisible())
-    private val routerDockShortcutVisibleMutable = MutableStateFlow(storage.readRouterDockShortcutVisible())
-    private val dockOptionalOrderMutable = MutableStateFlow(storage.readDockOptionalOrder())
+    internal val navigation = SettingsNavigationPreferences(storage)
 
     private val hydration = SettingsHydration()
 
@@ -57,32 +55,6 @@ class SettingsRepository(
 
     val hydrated: StateFlow<Boolean>
         get() = hydratedMutable
-
-    internal val dockOptionalOrder: StateFlow<List<String>>
-        get() = dockOptionalOrderMutable
-
-    internal fun updateDockOptionalOrder(value: List<String>) {
-        val normalized = value.filter { it in setOf("WEBAPPS", "STATS", "ROUTER") }.distinct()
-        if (dockOptionalOrderMutable.value == normalized) return
-        storage.writeDockOptionalOrder(normalized)
-        dockOptionalOrderMutable.value = normalized
-    }
-
-    internal val routerHomeShortcutVisible: StateFlow<Boolean>
-        get() = routerHomeShortcutVisibleMutable
-
-    internal fun updateRouterHomeShortcutVisible(value: Boolean) {
-        storage.writeRouterHomeShortcutVisible(value)
-        routerHomeShortcutVisibleMutable.value = value
-    }
-
-    internal val routerDockShortcutVisible: StateFlow<Boolean>
-        get() = routerDockShortcutVisibleMutable
-
-    internal fun updateRouterDockShortcutVisible(value: Boolean) {
-        storage.writeRouterDockShortcutVisible(value)
-        routerDockShortcutVisibleMutable.value = value
-    }
 
     init {
         val bootstrapSettings = storage.bootstrapInitialSettings()
@@ -157,12 +129,14 @@ class SettingsRepository(
         }
     }
 
-    internal suspend fun replaceForTests(value: Settings) = restoreExactCheckpoint(value)
-
     suspend fun updateThemeMode(value: ThemeMode) {
         update {
             it.copy(
-                ui = it.ui.copy(themeMode = value, panelAppearance = PanelAppearance.AUTO),
+                ui = it.ui.copy(
+                    themeMode = value,
+                    panelAppearance = PanelAppearance.AUTO,
+                    monochromeEnabled = it.ui.monochromeEnabled && value != ThemeMode.DARK,
+                ),
             )
         }
     }
@@ -335,10 +309,6 @@ class SettingsRepository(
                 "installed application baseline exceeds native policy capacity"
             }
         }
-
-    internal suspend fun currentQuarantineIdentity(packageName: String): KnownApplicationIdentity? =
-        captureKnownApplicationsForQuarantine()
-            .firstOrNull { application -> application.packageName == packageName }
 
     companion object {
         private const val DEFAULT_PROXY_LOGIN = "foxhole"

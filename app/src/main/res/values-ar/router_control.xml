@@ -12,9 +12,9 @@
     <string name="guard_router_router_control_create_help">عميل Hysteria2. يلزم عنوان عام للموجّه وإعداد VPN وارد.</string>
     <string name="guard_router_router_control_enable">إدارة الموجّه</string>
     <string name="guard_router_router_control_enable_help">تفعيل إدارة الموجّه أو تعطيلها.</string>
-    <string name="guard_router_router_control_home_help">يفصل الوضع الذكي ملف VPN المنزلي النشط المستورد من هذا الراوتر المقترن فقط بعد التحقق من شبكة Wi-Fi المنزلية الموثقة وتوجيه VPN. عند الانتقال إلى شبكة الجوال يعيد توصيل الملف نفسه دون تغيير. يجب تفعيل خادم VPN المنزلي والإدارة عبر الجوال. لا يتجاوز الملفات الأخرى أو شبكات Wi-Fi الأخرى أو الإجراءات اليدوية. يكون معطلاً افتراضيًا ويتطلب إشعار المراقبة. تُحاول إعادة الاتصال خلال 90 ثانية من فقدان شبكة Wi-Fi المنزلية، وليس من إيقاف VPN مؤقتًا. يلغي التحكم اليدوي أو تغيير الملف الانتقال. يبدّل Guard جلسات VPN فقط؛ وتبقى أوضاع Tor وI2P وجدار الحماية ومرشحات DNS المختلطة قيد العمل.</string>
+    <string name="guard_router_router_control_home_help">يوقف Smart مؤقتًا ملف VPN النشط لهذا الموجّه المقترن فقط بعد التحقق من شبكة المنزل واتصال VPN بالموجّه. عند الانتقال إلى شبكة الجوال أو شبكة Wi-Fi أخرى يعيد توصيل الملف نفسه خلال 90 ثانية أو يعرض خيار الاتصال في الإشعار. يلغى الانتقال عند الإيقاف اليدوي أو تغيير الملف. فعّل خادم VPN المنزلي والإدارة عبر الجوال وإشعار المراقبة. يبقى جدار الحماية المحلي قيد التشغيل.</string>
     <string name="guard_router_router_control_import_phone">استيراد إلى الهاتف</string>
-    <string name="guard_router_router_control_imported">تم استيراد الملف الشخصي</string>
+    <string name="guard_router_router_control_imported">تم استيراد ملف VPN بنجاح</string>
     <string name="guard_router_router_control_lan_clients">الأجهزة المنزلية</string>
     <string name="guard_router_router_control_lan_help">اختر VPN أو اتصالًا مباشرًا لكل جهاز. الخيار الافتراضي هو VPN. يُتحكَّم في بدء ملف VPN الشخصي بشكل منفصل.</string>
     <string name="guard_router_router_control_pairing_required">الاقتران غير متاح. أعد الاتصال بالموجّه.</string>
@@ -62,7 +62,7 @@
     <string name="guard_router_router_engines_verification_failed">رفض الموجّه ملفات التثبيت.</string>
     <string name="guard_router_router_engines_verifying">جارٍ التحقق من الملفات</string>
     <string name="guard_router_router_help_country_source">عند التفعيل، تتجاوز حركة البيانات المحلية VPN. مثلًا، إذا كان الموجّه في RU، تستخدم مواقع وخدمات RU عنوان IP للموجّه. تستخدم حركة البيانات إلى الخدمات الأجنبية اتصال VPN النشط.</string>
-    <string name="guard_router_router_help_home">يفصل الوضع الذكي ملف VPN المنزلي النشط المستورد من هذا الراوتر المقترن فقط بعد التحقق من شبكة Wi-Fi المنزلية الموثقة وتوجيه VPN. عند الانتقال إلى شبكة الجوال يعيد توصيل الملف نفسه دون تغيير. يجب تفعيل خادم VPN المنزلي والإدارة عبر الجوال. لا يتجاوز الملفات الأخرى أو شبكات Wi-Fi الأخرى أو الإجراءات اليدوية. يكون معطلاً افتراضيًا ويتطلب إشعار المراقبة. تُحاول إعادة الاتصال خلال 90 ثانية من فقدان شبكة Wi-Fi المنزلية، وليس من إيقاف VPN مؤقتًا. يلغي التحكم اليدوي أو تغيير الملف الانتقال. يبدّل Guard جلسات VPN فقط؛ وتبقى أوضاع Tor وI2P وجدار الحماية ومرشحات DNS المختلطة قيد العمل.</string>
+    <string name="guard_router_router_help_home">يفصل الوضع الذكي ملف VPN المنزلي النشط المستورد من هذا الراوتر المقترن فقط بعد التحقق من شبكة Wi-Fi المنزلية الموثقة وتوجيه VPN. عند الانتقال إلى شبكة الجوال يعيد توصيل الملف نفسه دون تغيير. يجب تفعيل خادم VPN المنزلي والإدارة عبر الجوال. لا يتجاوز الملفات الأخرى أو شبكات Wi-Fi الأخرى أو الإجراءات اليدوية. يكون معطلاً افتراضيًا ويتطلب إشعار المراقبة. تُحاول إعادة الاتصال خلال 90 ثانية من فقدان شبكة Wi-Fi المنزلية، وليس من إيقاف VPN مؤقتًا. يلغي التحكم اليدوي أو تغيير الملف الانتقال. يبدّل Guard جلسات VPN فقط؛ وتبقى أوضاع TOR وI2P وجدار الحماية ومرشحات DNS المختلطة قيد العمل.</string>
     <string name="guard_router_router_help_install_server">فعّل هذا الخيار إذا كانت أجهزتك ستتصل بالموجّه عبر VPN باستخدام عنوان IP العام. سيُنزّل المعالج مكوّن خادم Hysteria2 منفصلاً ويثبّته. يتطلب الوصول عن بُعد عنوان IPv4 عاماً ثابتاً ومنفذ UDP مفتوحاً. يمكنك إكمال إعداد الوصول بعد التثبيت.</string>
     <string name="guard_router_router_help_open">مساعدة: %1$s</string>
     <string name="guard_router_router_help_password">أدخل كلمة مرور مسؤول OpenWrt. اسم المستخدم عادةً root.</string>
@@ -144,12 +144,12 @@
     <string name="guard_router_router_review_unpair">هل تريد إلغاء اقتران الموجّه؟</string>
     <string name="guard_router_router_review_unpair_description">سيتوقف الهاتف عن إدارة الموجّه. سيستمر VPN في العمل ما لم تُزَل حزمة FoxHole OpenWrt.</string>
     <string name="guard_router_router_review_vpn_clients">عملاء VPN</string>
-    <string name="guard_router_router_updates_apply">تحديث</string>
+    <string name="guard_router_router_updates_apply">تنزيل وتطبيق</string>
     <string name="guard_router_router_updates_auth_failed">رُفض التفويض على الموجّه. أعد الاقتران للمتابعة.</string>
     <string name="guard_router_router_updates_auto">التحديث التلقائي</string>
     <string name="guard_router_router_updates_auto_help">عند التفعيل، يتحقق الموجّه من تحديثات حزمة FoxHole المتحقق منها ويثبّتها كل 24 ساعة. يمكنك تعطيل ذلك أثناء التثبيت أو لاحقًا في إعدادات الموجّه. تبقى السياسة على الموجّه بعد إلغاء الاقتران.</string>
     <string name="guard_router_router_updates_automatic_job">تحديث تلقائي على الموجّه</string>
-    <string name="guard_router_router_updates_available">يتوفر تحديث</string>
+    <string name="guard_router_router_updates_available">يتوفر إصدار أحدث من البرنامج</string>
     <string name="guard_router_router_updates_available_version">الإصدار المتاح: %1$s</string>
     <string name="guard_router_router_updates_changes">التغييرات التي ستُثبَّت</string>
     <string name="guard_router_router_updates_check">تحقق</string>
@@ -272,11 +272,18 @@
     <string name="guard_router_router_control_hide_offline">إخفاء الأجهزة غير المتصلة</string>
     <string name="guard_router_router_control_hide_offline_help">إخفاء الأجهزة غير المتصلة حاليًا بشبكتك المنزلية.</string>
     <string name="guard_router_router_review_no_online_devices">لا توجد أجهزة متصلة</string>
-    <string name="guard_router_router_updates_check_entry">التحقق من وجود تحديثات</string>
+    <string name="guard_router_router_updates_check_entry">التحقق من التحديثات</string>
     <string name="guard_router_router_control_available_protocols">البروتوكولات المتاحة: %1$s</string>
     <string name="guard_router_router_control_protocols_unknown">البروتوكولات المتاحة: غير معروفة</string>
     <string name="guard_router_router_control_protocols_loading">البروتوكولات المتاحة: جارٍ التحقق…</string>
     <string name="guard_router_router_control_protocols_empty">البروتوكولات المتاحة: لا توجد بروتوكولات مثبتة</string>
     <string name="guard_router_router_updates_checking">جارٍ التحقق من التحديثات</string>
     <string name="guard_router_router_updates_core_current">وحدات FoxHole Core محدّثة</string>
+    <string name="router_package_update_screen">تحديث FoxHole OpenWRT</string>
+    <string name="router_package_installed_version">الإصدار الحالي</string>
+    <string name="router_package_target_version">الإصدار المتاح للتنزيل</string>
+    <string name="router_package_release_notes">ما الجديد</string>
+    <string name="router_package_notes_loading">جارٍ تحميل التغييرات…</string>
+    <string name="router_package_notes_unavailable">قائمة التغييرات غير متاحة</string>
+    <string name="router_openwrt_management_action">إدارة FoxHole OpenWrt</string>
 </resources>

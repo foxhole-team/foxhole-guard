@@ -63,6 +63,7 @@ class FoxStatusWidgetConfigActivity : ComponentActivity() {
                 accentColor = settings.ui.accentColor,
                 monochromeEnabled = settings.ui.monochromeEnabled,
                 pixelArtEnabled = settings.ui.pixelArtEnabled,
+                hideHints = settings.ui.hideHints,
             ) {
                 FoxStatusWidgetConfigScreen(
                     onCancel = ::finish,

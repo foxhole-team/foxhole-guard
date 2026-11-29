@@ -1,7 +1,5 @@
 package com.foxhole.guard.router
 
-internal enum class RouterLanDeviceKind { PHONE, TABLET, COMPUTER, UNKNOWN }
-
 internal fun visibleRouterLanDevices(devices: List<RouterLanDevice>, hideOffline: Boolean): List<RouterLanDevice> =
     if (hideOffline) devices.filter { it.online == true } else devices
 
@@ -21,5 +19,5 @@ internal fun routerLanDeviceKind(name: String): RouterLanDeviceKind {
 internal fun routerLanDeviceUsesVpn(route: String?): Boolean = when (route) {
     null, "vpn" -> true
     "direct" -> false
-    else -> throw RouterApiFailure(RouterApiError.INVALID_RESPONSE)
+    else -> invalidRouterResponse()
 }

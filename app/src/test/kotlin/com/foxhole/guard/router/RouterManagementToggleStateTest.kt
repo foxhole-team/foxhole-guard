@@ -16,7 +16,11 @@ class RouterManagementToggleStateTest {
     @Test fun unpairedAndUnknownStatesCannotAppearEnabled() {
         assertFalse(RouterControlState().managementEnabled)
         assertFalse(RouterControlState().canToggleManagement)
-        listOf(RouterControlStage.LOADING, RouterControlStage.UNPAIRED, RouterControlStage.PAIRING_REQUIRED).forEach { stage ->
+        listOf(
+            RouterControlStage.LOADING,
+            RouterControlStage.UNPAIRED,
+            RouterControlStage.PAIRING_REQUIRED
+        ).forEach { stage ->
             val state = paired.copy(stage = stage, preferences = RouterControlPreferences(pairingId, enabled = true))
             assertFalse(state.managementEnabled)
             assertFalse(state.canToggleManagement)
@@ -38,16 +42,21 @@ class RouterManagementToggleStateTest {
     @Test fun aSavedDisabledRouterCanBeEnabledWithoutClaimingAConnection() {
         assertTrue(paired.canToggleManagement)
         assertFalse(paired.managementEnabled)
-        val offline = paired.copy(stage = RouterControlStage.OFFLINE,
-            preferences = RouterControlPreferences(pairingId, enabled = true))
+        val offline = paired.copy(
+            stage = RouterControlStage.OFFLINE,
+            preferences = RouterControlPreferences(pairingId, enabled = true)
+        )
         assertTrue(offline.canToggleManagement)
         assertTrue(offline.managementEnabled)
         assertFalse(offline.controlsAvailable)
     }
 
     @Test fun connectingRetainsTheSavedManagementChoiceButCannotBeToggled() {
-        val connecting = paired.copy(stage = RouterControlStage.CONNECTING, busy = false,
-            preferences = RouterControlPreferences(pairingId, enabled = true))
+        val connecting = paired.copy(
+            stage = RouterControlStage.CONNECTING,
+            busy = false,
+            preferences = RouterControlPreferences(pairingId, enabled = true)
+        )
         assertTrue(connecting.managementConfigured)
         assertTrue(connecting.managementEnabled)
         assertFalse(connecting.canToggleManagement)

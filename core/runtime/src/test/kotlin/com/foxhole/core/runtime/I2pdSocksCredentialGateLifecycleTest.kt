@@ -16,6 +16,31 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal class I2pdSocksCredentialGateLifecycleTest {
     @Test
+    fun `reserved listener cannot forward while its backend is unavailable`() {
+        var upstreamAttempts = 0
+        I2pdSocksCredentialGate(
+            1,
+            1,
+            USER,
+            PASSWORD,
+            upstreamFactory = {
+                upstreamAttempts++
+                ScriptedSocket(byteArrayOf())
+            },
+            initiallyAvailable = false,
+        ).use { gate ->
+            gate.serve(ScriptedSocket(CLIENT_REQUEST))
+            assertEquals(0, upstreamAttempts)
+            gate.setBackendAvailable(true)
+            gate.serve(ScriptedSocket(CLIENT_REQUEST))
+            assertEquals(1, upstreamAttempts)
+            gate.setBackendAvailable(false)
+            gate.serve(ScriptedSocket(CLIENT_REQUEST))
+            assertEquals(1, upstreamAttempts)
+        }
+    }
+
+    @Test
     fun `invalid username does not acquire a listening socket`() {
         assertInvalidCredentialsDoNotListen("", PASSWORD)
     }

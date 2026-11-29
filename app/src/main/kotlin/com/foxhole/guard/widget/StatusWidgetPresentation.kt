@@ -68,14 +68,12 @@ internal data class StatusWidgetSimpleIdentityToken(
     val identity: IpInfo?,
 )
 
-internal enum class StatusWidgetSimpleDeviceTone { DISCONNECTED, VPN, TOR, VPN_TOR, I2P }
-
 internal enum class StatusWidgetSimplePowerAction { CONNECT, STOP }
 
 internal enum class StatusWidgetSimpleStatus(
     val labelRes: Int,
 ) {
-    VPN(R.string.cli_home_status_connected_vpn),
+    VPN(R.string.widget_status_vpn_connected),
     TOR(R.string.cli_home_status_connected_tor),
     VPN_TOR(R.string.cli_home_status_connected_vpn_tor),
     I2P(R.string.cli_home_status_i2p_connected),
@@ -83,7 +81,7 @@ internal enum class StatusWidgetSimpleStatus(
     CONNECTING(R.string.cli_home_status_connecting),
     RECONNECTING(R.string.cli_home_status_reconnecting),
     DISCONNECTING(R.string.cli_home_state_disconnecting),
-    OFF(R.string.widget_status_unprotected),
+    OFF(R.string.widget_status_vpn_disconnected),
     ERROR(R.string.cli_home_status_error),
 }
 
@@ -146,6 +144,16 @@ internal fun StatusWidgetPresentation.simpleStatus(): StatusWidgetSimpleStatus =
             }
     }
 
+internal fun StatusWidgetPresentation.widgetConnectionLabel(context: android.content.Context): String =
+    context.getString(widgetConnectionLabelRes())
+
+internal fun StatusWidgetPresentation.widgetConnectionLabelRes(): Int = when {
+    connection == StatusWidgetConnection.CONNECTING || connection == StatusWidgetConnection.RECONNECTING ||
+        connection == StatusWidgetConnection.DISCONNECTING -> R.string.widget_status_connecting
+    (connection == StatusWidgetConnection.CONNECTED && primaryActive) || i2pConnected -> R.string.widget_status_vpn_connected
+    else -> R.string.widget_status_vpn_disconnected
+}
+
 internal fun StatusWidgetPresentation.simpleIdentityTokens(): List<StatusWidgetSimpleIdentityToken> =
     when {
         connection == StatusWidgetConnection.CONNECTED &&
@@ -175,16 +183,6 @@ internal fun StatusWidgetPresentation.simpleIdentityTokens(): List<StatusWidgetS
             listOf(
                 StatusWidgetSimpleIdentityToken(StatusWidgetSimpleIdentityKind.DEVICE, deviceIdentity),
             )
-    }
-
-internal fun StatusWidgetPresentation.simpleDeviceTone(): StatusWidgetSimpleDeviceTone =
-    when {
-        i2pConnected -> StatusWidgetSimpleDeviceTone.I2P
-        connection != StatusWidgetConnection.CONNECTED -> StatusWidgetSimpleDeviceTone.DISCONNECTED
-        !primaryActive -> StatusWidgetSimpleDeviceTone.DISCONNECTED
-        mode == StatusWidgetMode.VPN_TOR -> StatusWidgetSimpleDeviceTone.VPN_TOR
-        mode == StatusWidgetMode.TOR -> StatusWidgetSimpleDeviceTone.TOR
-        else -> StatusWidgetSimpleDeviceTone.VPN
     }
 
 internal fun StatusWidgetPresentation.simplePowerAction(): StatusWidgetSimplePowerAction =

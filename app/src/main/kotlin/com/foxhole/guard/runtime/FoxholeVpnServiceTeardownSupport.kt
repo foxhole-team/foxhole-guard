@@ -38,13 +38,13 @@ import com.foxhole.guard.R
 import com.foxhole.guard.core.diagnostics.DiagnosticsLoggerRuntimeDiagnosticsSink
 import com.foxhole.guard.platform.withNotificationChannels
 import com.foxhole.guard.ui.cli.CliMainActivity
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal enum class RuntimeInterfaceDisposition {
     STOP,

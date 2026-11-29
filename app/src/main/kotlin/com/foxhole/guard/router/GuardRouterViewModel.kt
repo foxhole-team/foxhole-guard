@@ -36,7 +36,9 @@ internal class GuardRouterViewModel(application: Application) : AndroidViewModel
     private var wizardJob: Job? = null
     private var openGeneration = 0L
 
-    suspend fun exportPhoneProfile(request: RouterPhoneTransferRequest): RouterProfileSelection = runtime.exportPhoneProfile(request)
+    suspend fun exportPhoneProfile(request: RouterPhoneTransferRequest): RouterProfileSelection = runtime.exportPhoneProfile(
+        request
+    )
 
     fun open() {
         closeScreen()
@@ -45,8 +47,12 @@ internal class GuardRouterViewModel(application: Application) : AndroidViewModel
         viewModelScope.launch {
             control.loadPairingState()
             if (generation != openGeneration) return@launch
-            if (control.state.value.selectedRouterId != null) currentPage.value = GuardRouterPage.CONTROL
-            else { wizard.begin(RouterWizardPath.PAIR, null); currentPage.value = GuardRouterPage.ENTRY }
+            if (control.state.value.selectedRouterId != null) {
+                currentPage.value = GuardRouterPage.CONTROL
+            } else {
+                wizard.begin(RouterWizardPath.PAIR, null)
+                currentPage.value = GuardRouterPage.ENTRY
+            }
             loading.value = false
         }
     }
@@ -73,22 +79,55 @@ internal class GuardRouterViewModel(application: Application) : AndroidViewModel
     }
 
     fun action(secret: CharArray? = null, key: ByteArray? = null, operation: suspend () -> Unit) {
-        if (wizardJob?.isActive == true) { secret?.fill('\u0000'); key?.fill(0); return }
-        wizardJob = viewModelScope.launch { try { operation() } finally { secret?.fill('\u0000'); key?.fill(0) } }
-            .also { job -> job.invokeOnCompletion { secret?.fill('\u0000'); key?.fill(0) } }
+        if (wizardJob?.isActive == true) {
+            secret?.fill('\u0000')
+            key?.fill(0)
+            return
+        }
+        wizardJob = viewModelScope.launch {
+            try { operation() } finally {
+                secret?.fill('\u0000')
+                key?.fill(0)
+            }
+        }
+            .also { job ->
+                job.invokeOnCompletion {
+                    secret?.fill('\u0000')
+                    key?.fill(0)
+                }
+            }
     }
 
-    fun find() { wizard.begin(RouterWizardPath.PAIR, null, addingNew = wizard.isAddingRouter, keepNotFoundPresentation = true); action { wizard.findRouter() } }
+    fun find() {
+        val generation = openGeneration
+        wizard.begin(RouterWizardPath.PAIR, null, addingNew = wizard.isAddingRouter, keepNotFoundPresentation = true)
+        action {
+            wizard.findRouter(openPairing = true, excludeCurrent = true)
+            val found = wizard.state.value
+            if (generation == openGeneration && found.error == null && found.stage in
+                setOf(RouterWizardStage.LOGIN, RouterWizardStage.PIN_SETUP_REQUIRED)
+            ) {
+                currentPage.value = GuardRouterPage.WIZARD
+            }
+        }
+    }
+
     fun manualPair(adding: Boolean = wizard.isAddingRouter) {
-        wizardJob?.cancel(); control.close(); wizard.begin(RouterWizardPath.PAIR, null, addingNew = adding)
+        wizardJob?.cancel()
+        control.close()
+        wizard.begin(RouterWizardPath.PAIR, null, addingNew = adding)
         currentPage.value = GuardRouterPage.WIZARD
     }
     fun retryPairing() {
-        wizardJob?.cancel(); control.close(); wizard.beginPairingRetry()
+        wizardJob?.cancel()
+        control.close()
+        wizard.beginPairingRetry()
         currentPage.value = GuardRouterPage.WIZARD
     }
     fun entry(adding: Boolean = false) {
-        wizardJob?.cancel(); control.close(); wizard.begin(RouterWizardPath.PAIR, null, addingNew = adding)
+        wizardJob?.cancel()
+        control.close()
+        wizard.begin(RouterWizardPath.PAIR, null, addingNew = adding)
         currentPage.value = GuardRouterPage.ENTRY
     }
     fun discovered(reset: Boolean?) {
@@ -103,8 +142,12 @@ internal class GuardRouterViewModel(application: Application) : AndroidViewModel
         if (setupAddress) wizard.inspectSetupAddress(address) else wizard.inspectAddress(address)
         val state = wizard.state.value
         if (state.stage == RouterWizardStage.IDENTITY && state.error == null && !state.busy) {
-            if (state.identityChanged) { messages.emit(R.string.guard_router_vpn_router_error_identity); entry() }
-            else wizard.acceptIdentity()
+            if (state.identityChanged) {
+                messages.emit(R.string.guard_router_vpn_router_error_identity)
+                entry()
+            } else {
+                wizard.acceptIdentity()
+            }
         }
     }
     fun completed() {
@@ -119,6 +162,11 @@ internal class GuardRouterViewModel(application: Application) : AndroidViewModel
             currentPage.value = GuardRouterPage.CONTROL
         }
     }
-    fun closeScreen() { openGeneration++; wizardJob?.cancel(); wizardJob = null; runtime.close() }
+    fun closeScreen() {
+        openGeneration++
+        wizardJob?.cancel()
+        wizardJob = null
+        runtime.close()
+    }
     override fun onCleared() { closeScreen() }
 }

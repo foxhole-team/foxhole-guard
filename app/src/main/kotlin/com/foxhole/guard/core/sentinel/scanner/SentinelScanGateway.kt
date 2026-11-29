@@ -5,16 +5,16 @@ import android.os.BatteryManager
 import android.os.StatFs
 import com.foxhole.core.model.ApkScanCost
 import com.foxhole.core.model.Settings
+import com.foxhole.guard.BuildConfig
 import com.foxhole.guard.core.security.FoxholeSecurityComponents
 import com.foxhole.guard.core.sentinel.AndroidKeystoreFileCipher
 import com.foxhole.guard.core.sentinel.anomaly.AnomalyRepository
 import com.foxhole.guard.core.settings.SettingsRepository
-import com.foxhole.guard.BuildConfig
 import com.foxhole.guard.guardian.GuardEventType
 import com.foxhole.guard.guardian.GuardPackageAdmission
 import com.foxhole.guard.guardian.GuardPackageWorkStore
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -61,7 +61,10 @@ internal class SentinelScanGateway(
         appVersion = BuildConfig.VERSION_NAME,
         persistReport = { report ->
             withContext(Dispatchers.IO) {
-                try { reportStore.save(report); true } catch (cancelled: CancellationException) {
+                try {
+                    reportStore.save(report)
+                    true
+                } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
                     reportStore.unavailable()

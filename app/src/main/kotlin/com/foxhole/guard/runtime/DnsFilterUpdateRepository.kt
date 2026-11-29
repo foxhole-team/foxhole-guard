@@ -37,15 +37,24 @@ class DnsFilterUpdateRepository internal constructor(
         installedRuleSetsProvider: suspend () -> InstalledDnsRuleSets = { InstalledDnsRuleSets() },
         liveRuleSetInstaller: suspend (String, ByteArray, ByteArray, ByteArray) -> RuntimeDnsRuleSetInstallOutcome =
             { _, _, _, _ -> RuntimeDnsRuleSetInstallOutcome.Deferred },
-    ) : this(settingsRepository, client, store, diagnosticsLogger, installedManifestProvider,
-        installedRuleSetsProvider, liveRuleSetInstaller, DnsFilterUpdateBackend.Legacy)
+    ) : this(
+        settingsRepository,
+        client,
+        store,
+        diagnosticsLogger,
+        installedManifestProvider,
+        installedRuleSetsProvider,
+        liveRuleSetInstaller,
+        DnsFilterUpdateBackend.Legacy
+    )
 
     private val categorized = when (backend) {
         DnsFilterUpdateBackend.Legacy -> null
         is DnsFilterUpdateBackend.Categorized -> backend
     }
 
-    private val categorizedInstaller: suspend (CategorizedDnsStage, VerifiedCategorizedDnsRuleSet) -> CategorizedDnsNativeActivation =
+    private val categorizedInstaller:
+        suspend (CategorizedDnsStage, VerifiedCategorizedDnsRuleSet) -> CategorizedDnsNativeActivation =
         categorized?.activate ?: { stage, bundle ->
             CategorizedDnsNativeActivation(
                 liveRuleSetInstaller(stage.name, bundle.manifestBytes, bundle.signatureBytes, bundle.artifactBytes),

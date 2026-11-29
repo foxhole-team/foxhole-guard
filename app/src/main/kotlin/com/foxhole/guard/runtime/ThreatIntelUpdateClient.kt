@@ -212,7 +212,10 @@ class ThreatIntelUpdateClient(
             )
         }
         if (incoming == installed && store.installedArtifactSha256() != artifact.sha256) {
-            throw ThreatIntelUpdateException("threat intel content differs at the installed generation", retryable = false)
+            throw ThreatIntelUpdateException(
+                "threat intel content differs at the installed generation",
+                retryable = false
+            )
         }
     }
 

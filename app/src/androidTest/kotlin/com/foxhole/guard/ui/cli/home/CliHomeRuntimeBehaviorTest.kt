@@ -1,6 +1,5 @@
 package com.foxhole.guard.ui.cli.home
 
-import android.os.SystemClock
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.SemanticsMatcher
@@ -52,7 +51,7 @@ class CliHomeRuntimeBehaviorTest {
         FoxholeVpnRuntimeBridge.clearTransientState()
         FoxholeVpnRuntimeBridge.update(ConnectionSnapshot(), refreshLastChangeAt = false)
         waitForHome()
-        waitForInitialNetworkRefresh()
+        settleTestNetworkState()
         waitForModeAbsent()
     }
 
@@ -175,17 +174,10 @@ class CliHomeRuntimeBehaviorTest {
             HomeViewModel.factory(app()),
         )[HomeViewModel::class.java]
 
-    private fun waitForInitialNetworkRefresh() {
-        val viewModel =
-            ViewModelProvider(
-                composeRule.activity,
-                HomeViewModel.factory(app()),
-            )[HomeViewModel::class.java]
-        val settleNotBefore = SystemClock.uptimeMillis() + INITIAL_NETWORK_SETTLE_MS
-        composeRule.waitUntil(timeoutMillis = STATE_TIMEOUT_MS) {
-            SystemClock.uptimeMillis() >= settleNotBefore &&
-                viewModel.activeIpInfoRefreshReason == null &&
-                viewModel.ipInfoRefreshJob?.isActive != true
+    private fun settleTestNetworkState() {
+        composeRule.runOnIdle {
+            val home = ViewModelProvider(composeRule.activity, HomeViewModel.factory(app()))[HomeViewModel::class.java]
+            home.invalidateIpInfoRefreshes()
         }
     }
 
@@ -235,7 +227,6 @@ class CliHomeRuntimeBehaviorTest {
 
     private companion object {
         const val TEST_IP = "8.8.4.4"
-        const val INITIAL_NETWORK_SETTLE_MS = 2_000L
         const val STATE_TIMEOUT_MS = 10_000L
     }
 }

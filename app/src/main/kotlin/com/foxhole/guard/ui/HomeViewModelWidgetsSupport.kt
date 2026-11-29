@@ -4,8 +4,10 @@ import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.os.Build
+import android.os.Bundle
 import androidx.lifecycle.viewModelScope
 import com.foxhole.core.model.StatusWidgetLayoutMode
+import com.foxhole.core.model.ThemeMode
 import com.foxhole.guard.core.settings.updateFoxWidgetAnimationEnabled
 import com.foxhole.guard.core.settings.updateStatusWidgetAppearance
 import com.foxhole.guard.core.settings.updateStatusWidgetLayoutMode
@@ -13,6 +15,7 @@ import com.foxhole.guard.core.settings.updateWebAppsWidgetAppearance
 import com.foxhole.guard.widget.FoxStatusWidgetReceiver
 import com.foxhole.guard.widget.StatusWidgetReceiver
 import com.foxhole.guard.widget.WebAppsWidgetReceiver
+import com.foxhole.guard.widget.nightWidgetPickerPreview
 import com.foxhole.guard.widget.statusAppearanceForWidget
 import com.foxhole.guard.widget.webAppsAppearanceForWidget
 import kotlinx.coroutines.launch
@@ -93,7 +96,18 @@ internal fun HomeViewModel.onAddHomeWidget(kind: HomeWidgetKind) {
             )
             return
         }
-        manager.requestPinAppWidget(ComponentName(app, provider), null, null)
+        val component = ComponentName(app, provider)
+        val extras = if (container.settingsRepository.settings.value.ui.themeMode == ThemeMode.OLED) {
+            Bundle().apply {
+                putParcelable(
+                    AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,
+                    nightWidgetPickerPreview(app, component)
+                )
+            }
+        } else {
+            null
+        }
+        manager.requestPinAppWidget(component, extras, null)
     }
     val requestAccepted = pinRequest.getOrElse { failure ->
 

@@ -1,0 +1,14 @@
+<resources>
+    <string name="router_find_intro">ثبّت إصدارًا متوافقًا من FoxHole OpenWrt Client باتباع %1$s الرسمية</string>
+    <string name="router_find_instruction_link">التعليمات</string>
+    <string name="router_find_already_added">لم يُعثر على أجهزة توجيه أخرى في الشبكة المحلية. جهاز التوجيه الحالي مُضاف بالفعل.</string>
+    <string name="router_find_brand">العلامة التجارية</string>
+    <string name="router_find_model">الطراز</string>
+    <string name="router_find_ram_note">التثبيت في ذاكرة RAM فقط. بعض الميزات غير متاحة لأن ذاكرة جهاز التوجيه محدودة.</string>
+    <string name="router_manual_address_label">عنوان IP</string>
+    <string name="router_manual_address_part">عنوان IP، الجزء %1$d</string>
+    <string name="router_manual_address_title">أدخل عنوان IP للموجّه</string>
+    <string name="router_manual_check_connection">التحقق من الاتصال</string>
+    <string name="router_search_connections">جارٍ البحث عن الاتصالات المتاحة</string>
+    <string name="router_search_no_devices">لم يُعثر على أجهزة متاحة للاتصال</string>
+</resources>

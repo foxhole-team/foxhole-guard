@@ -1,0 +1,14 @@
+<resources>
+    <string name="router_find_intro">Install a compatible FoxHole OpenWrt Client by following the official %1$s</string>
+    <string name="router_find_instruction_link">instructions</string>
+    <string name="router_find_already_added">The detected router was already added. No other devices are available to connect.</string>
+    <string name="router_find_brand">Brand</string>
+    <string name="router_find_model">Model</string>
+    <string name="router_find_ram_note">RAM installation only. Some features are unavailable because the router has limited memory.</string>
+    <string name="router_search_connections">Searching for available connections</string>
+    <string name="router_search_no_devices">No devices available to connect</string>
+    <string name="router_manual_address_title">Enter the router IP address</string>
+    <string name="router_manual_address_label">IP address</string>
+    <string name="router_manual_address_part">IP address, part %1$d</string>
+    <string name="router_manual_check_connection">Check connection</string>
+</resources>

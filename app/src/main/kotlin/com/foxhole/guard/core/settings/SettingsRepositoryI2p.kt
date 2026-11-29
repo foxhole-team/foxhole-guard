@@ -10,7 +10,7 @@ suspend fun SettingsRepository.updateI2pEnabled(value: Boolean) =
     update { current ->
         current.copy(
 
-            i2p = current.i2p.copy(enabled = value, engaged = if (value) false else current.i2p.engaged),
+            i2p = current.i2p.copy(enabled = value, engaged = false),
 
             ui =
             current.ui.copy(

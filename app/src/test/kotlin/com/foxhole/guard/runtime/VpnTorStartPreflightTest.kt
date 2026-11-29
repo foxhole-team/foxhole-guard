@@ -19,6 +19,50 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VpnTorStartPreflightTest {
+    @Test fun confirmedParallelPlacementSurvivesTheStartPresetForHysteria() {
+        val scope = PrivacyRouteScope.SELECTED_APPS
+        val chosen = vpnTorSettings().copy(
+            expert = ExpertSettings().withLane(AppTunnelLane.TOR, listOf("example.selected"))
+        )
+        val profile = profileWithOptions("hy2").copy(
+            protocolHint = ProtocolHint.HYSTERIA2,
+            protocolOptions = emptyList(),
+            selectedProtocolOptionId = null
+        )
+        fun start(settings: Settings) = com.foxhole.guard.core.settings.applyRoutingModePresetTo(
+            settings,
+            com.foxhole.core.model.RoutingModePreset.VPN_TOR,
+            scope
+        )
+        val nested = start(chosen)
+        assertEquals(
+            VpnTorStartBlockReason.INCOMPATIBLE_VPN_PROTOCOL,
+            vpnTorStartBlockReason(nested, profile, null, false)
+        )
+        val approved = com.foxhole.guard.core.settings.updatePrivacyRouteModeAndBypassVpnTunnelIn(
+            chosen,
+            PrivacyRouteMode.TOR_OVER_VPN,
+            true
+        )
+        val combined = start(approved)
+        assertTrue(combined.privacyRoute.bypassVpnTunnel)
+        assertTrue(combined.ui.parallelTorWithVpn)
+        assertNull(vpnTorStartBlockReason(combined, profile, null, false))
+        assertEquals(
+            com.foxhole.guard.ui.cli.home.CliConnectMode.VPN_TOR,
+            com.foxhole.guard.ui.cli.home.configuredConnectMode(combined)
+        )
+        val standalone = com.foxhole.guard.core.settings.applyRoutingModePresetTo(
+            combined,
+            com.foxhole.core.model.RoutingModePreset.TOR,
+            scope
+        )
+        assertEquals(
+            com.foxhole.guard.ui.cli.home.CliConnectMode.TOR,
+            com.foxhole.guard.ui.cli.home.configuredConnectMode(standalone)
+        )
+    }
+
     @Test
     fun `ordinary VPN does not require a profile through the TOR preflight`() {
         assertNull(vpnTorStartBlockReason(Settings(), null, null, torOnlyConnect = false))

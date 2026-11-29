@@ -1,0 +1,7 @@
+<resources>
+    <string name="rule_firewall_confirm_title">確認が必要です</string>
+    <string name="rule_firewall_block_message">選択したアプリの通信を常にブロックするには、ファイアウォールを有効にしてください。無効のままにすると、Guard で TOR、VPN、I2P、DNS フィルタリングのいずれかが動作している間だけルールが適用されます。</string>
+    <string name="rule_firewall_exclude_message">選択したアプリを常に除外するには、ファイアウォールを有効にしてください。無効のままにすると、Guard で TOR、VPN、I2P、DNS フィルタリングのいずれかが動作している間だけルールが適用されます。</string>
+    <string name="rule_firewall_keep_off">無効のまま</string>
+    <string name="rule_firewall_enable_now">今すぐ有効にする</string>
+</resources>

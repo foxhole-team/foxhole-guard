@@ -30,7 +30,7 @@ internal fun HomeViewModel.confirmVpnTorStopAll(prompt: TorTransitionPrompt.VpnT
     cancelAutoConnect(clearUiOnly = true)
     clearTorOperation()
     torIpInfoMutable.value = null
-    container.connectionController.disconnect(suppressLocalGuard = false)
+    stopTunnelFromUser()
 }
 
 internal fun HomeViewModel.confirmVpnTorModeChoice(

@@ -68,9 +68,9 @@ import com.foxhole.guard.ui.cli.components.cliMarchingBorder
 import com.foxhole.guard.ui.cli.components.cliRejectShake
 import com.foxhole.guard.ui.cli.components.rememberCliRejectFeedback
 import com.foxhole.guard.ui.cli.fox.CliFoxHero
-import com.foxhole.guard.ui.onLocaleSelected
-import com.foxhole.guard.ui.onInterfaceModeSelected
 import com.foxhole.guard.ui.cli.settings.CliInterfaceModeRow
+import com.foxhole.guard.ui.onInterfaceModeSelected
+import com.foxhole.guard.ui.onLocaleSelected
 import com.foxhole.guard.ui.onOnboardingDownload
 import com.foxhole.guard.ui.onOnboardingFinished
 import com.foxhole.guard.ui.onOnboardingSkipped
@@ -485,6 +485,7 @@ private fun WizardAppearancePanel(viewModel: HomeViewModel) {
             },
             selectedId = selectedLocale.name,
             onSelect = { id -> viewModel.onLocaleSelected(AppLocale.valueOf(id)) },
+            alignMenuToEnd = true,
             showSelectedOptionIcon = true,
         )
         CliRowDivider()

@@ -1,6 +1,7 @@
 package com.foxhole.guard.core.settings
 
 import com.foxhole.core.model.AutoConnectReasonCode
+import com.foxhole.core.model.CachedActiveProfile
 import com.foxhole.core.model.DiagnosticsRetention
 import com.foxhole.core.model.ExpertSettings
 import com.foxhole.core.model.NETWORK_FINGERPRINT_SCHEMA_CURRENT
@@ -9,6 +10,7 @@ import com.foxhole.core.model.SmartProfileNetworkMemory
 import com.foxhole.core.model.SmartProfilePreference
 import com.foxhole.core.model.SmartProfileProtocolMemory
 import com.foxhole.core.model.UiSettings
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,6 +18,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 internal class SettingsRepositoryPersistencePolicyTest : SettingsRepositoryTestSupport() {
+    @Test
+    fun oldEncryptedSettingsWithoutExpiryPresenceStillDecode() {
+        val legacy = Json.decodeFromString<CachedActiveProfile>(
+            """{"id":1,"name":"Fixture","sourceType":"SUBSCRIPTION_URL","protocolHint":"VLESS"}"""
+        )
+        assertEquals(1L, legacy.id)
+        assertFalse(legacy.hasSubscriptionExpiry)
+    }
+
     @Test
     fun `hiding expert settings keeps unlocked marker and closes section`() {
         val hidden =

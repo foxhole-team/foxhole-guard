@@ -70,6 +70,9 @@ class CliRouteIdentityRowsTest {
         val latency = facts
             .substringAfter("val latencyMs = cliHomeLatencyMs(home, connected)")
             .substringBefore("CliSpeedFact(")
+        val latencyRow = facts
+            .substringAfter("private fun ConnectionLatencyRow(")
+            .substringBefore("\n@Composable\n")
 
         assertTrue(identity.contains("CliKeyValue("))
         assertTrue(identity.contains("cliRightAlignedLoadingContent("))
@@ -82,7 +85,10 @@ class CliRouteIdentityRowsTest {
         assertTrue(dns.contains("CliShimmerText("))
         assertFalse(dns.contains("loading: Boolean"))
         assertFalse(dns.contains("cliRightAlignedLoadingContent("))
-        assertTrue(latency.contains("latencySpinnerVisible || latencyDetermining -> \"\""))
+        assertTrue(latency.contains("ConnectionLatencyRow("))
+        assertTrue(latencyRow.contains("valueContent = latencyValueContent"))
+        assertFalse(latencyRow.contains("cliRightAlignedLoadingContent("))
+        assertTrue(latencyRow.contains("latencySpinnerVisible || latencyDetermining -> \"\""))
         assertTrue(latency.contains("CliMetricSpinner()"))
         assertTrue(latency.contains("CliShimmerText("))
         assertFalse(latency.contains("cliRightAlignedLoadingContent("))

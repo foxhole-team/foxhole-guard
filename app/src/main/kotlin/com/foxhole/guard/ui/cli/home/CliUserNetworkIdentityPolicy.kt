@@ -1,6 +1,6 @@
 package com.foxhole.guard.ui.cli.home
 
-internal data class CliUserNetworkIdentityPresentation(val current: Boolean, val pending: Boolean)
+import com.foxhole.core.model.IpInfo
 
 internal fun cliUserNetworkIdentityPresentation(
     candidateFetchedAt: Long?,
@@ -21,3 +21,18 @@ internal fun cliUserNetworkIdentityPresentation(
             !settingsHydrated || !profilesLoaded,
     )
 }
+
+internal fun cliUserNetworkIdentityDuringRefresh(current: IpInfo?, previous: IpInfo?): IpInfo? {
+    if (current == null || previous == null) return current ?: previous
+    val sameLocation = previous.ip == current.ip &&
+        !current.countryCode.conflictsWith(previous.countryCode) &&
+        !current.countryName.conflictsWith(previous.countryName)
+    if (!sameLocation || (!current.countryName.isNullOrBlank() && !current.city.isNullOrBlank())) return current
+    return current.copy(
+        countryCode = current.countryCode ?: previous.countryCode,
+        countryName = current.countryName ?: previous.countryName,
+        city = current.city ?: previous.city
+    )
+}
+
+private fun String?.conflictsWith(other: String?): Boolean = this != null && other != null && this != other

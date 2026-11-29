@@ -99,10 +99,12 @@
             </intent-filter>
         </activity-alias>
 
+        <activity android:name=".router.RouterSmartReconnectActivity" android:exported="false"
+            android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service android:name=".router.RouterSmartHomeService" android:exported="false"
             android:foregroundServiceType="specialUse" android:stopWithTask="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-enabled trusted home-router VPN transition monitor, preserving exact profile ownership and explicit consent while switching between authenticated home Wi-Fi and cellular connectivity." />
+                android:value="User-enabled trusted home-router VPN transition monitor, preserving exact profile ownership and explicit consent while switching between authenticated home Wi-Fi, mobile data and other Wi-Fi networks." />
         </service>
         <service
             android:name=".core.sentinel.scanner.IsolatedSentinelScannerService"
@@ -170,6 +172,11 @@
             </intent-filter>
         </activity>
 
+        <receiver android:name=".widget.QuickConnectWidgetReceiver" android:exported="false"
+            android:label="@string/widget_quick_connection">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_connection_info" />
+        </receiver>
         <receiver
             android:name=".widget.WebAppsWidgetReceiver"
             android:exported="true"

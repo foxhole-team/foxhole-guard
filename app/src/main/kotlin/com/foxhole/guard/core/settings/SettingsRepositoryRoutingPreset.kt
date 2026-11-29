@@ -33,7 +33,7 @@ internal fun applyRoutingModePresetTo(
             RoutingModePreset.VPN_TOR ->
                 current.privacyRoute.copy(
                     mode = PrivacyRouteMode.TOR_OVER_VPN,
-                    bypassVpnTunnel = false,
+                    bypassVpnTunnel = current.ui.parallelTorWithVpn && scope == PrivacyRouteScope.SELECTED_APPS,
                     scope = scope,
                 )
         }
@@ -48,6 +48,7 @@ internal fun applyRoutingModePresetTo(
 
     val expert = current.expert
     return current.copy(
+        ui = if (preset == RoutingModePreset.TOR) current.ui.copy(parallelTorWithVpn = false) else current.ui,
 
         connection =
         current.connection.copy(
@@ -61,7 +62,7 @@ internal fun applyRoutingModePresetTo(
 
 fun Settings.activeRoutingModePreset(): RoutingModePreset =
     when {
-        privacyRoute.enabled && privacyRoute.bypassVpnTunnel -> RoutingModePreset.TOR
+        privacyRoute.enabled && privacyRoute.bypassVpnTunnel && !ui.parallelTorWithVpn -> RoutingModePreset.TOR
         privacyRoute.enabled -> RoutingModePreset.VPN_TOR
         expert.perAppRoutingMode == PerAppRoutingMode.INCLUDE_SELECTED_APPS -> RoutingModePreset.SPLIT_INCLUDE
         expert.perAppRoutingMode == PerAppRoutingMode.EXCLUDE_SELECTED_APPS -> RoutingModePreset.SPLIT_EXCLUDE
@@ -108,7 +109,6 @@ internal fun updateUnifiedAppAssignmentsIn(
             .withTunnelSelection(normalizedSelected)
             .withBlockedSelection(normalizedBlocked)
             .copy(
-                firewallEnabled = current.expert.firewallEnabled || normalizedBlocked.isNotEmpty(),
                 blockedPackagesEnabled = normalizedBlocked.isNotEmpty(),
                 blockAppsAlways = normalizedBlocked.isNotEmpty(),
             ),
@@ -174,7 +174,6 @@ internal fun updateAppLanesIn(
         ),
         expert =
         nextExpert.copy(
-            firewallEnabled = current.expert.firewallEnabled || blocked.isNotEmpty(),
             pendingQuarantinePackages = current.expert.pendingQuarantinePackages,
             pendingQuarantineAppDetails = current.expert.pendingQuarantineAppDetails,
             blockedPackagesEnabled = blocked.isNotEmpty(),

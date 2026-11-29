@@ -2,7 +2,6 @@ package com.foxhole.core.runtime
 
 import com.foxhole.core.model.ProtocolHint
 import com.foxhole.core.model.SecureDnsMode
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -50,7 +49,10 @@ internal class FoxCoreQuicDnsTransportTest : FoxCoreConfigTranslatorTestSupport(
 
     private fun translated(type: String, detour: String?, port: Int? = null, extra: String? = null): JsonObject {
         val remote = buildJsonObject {
-            put("tag", "dns-remote"); put("type", type); put("server", "resolver.example"); put("server_ip", "203.0.113.53")
+            put("tag", "dns-remote")
+            put("type", type)
+            put("server", "resolver.example")
+            put("server_ip", "203.0.113.53")
             port?.let { put("server_port", it) }
             detour?.let { put("detour", it) }
             if (type == "h3") put("path", "/dns-query")
@@ -66,5 +68,4 @@ internal class FoxCoreQuicDnsTransportTest : FoxCoreConfigTranslatorTestSupport(
             put("uuid", "d0cf0001-0000-4000-8000-000000000000")
             put("tls", tls())
         }
-
 }

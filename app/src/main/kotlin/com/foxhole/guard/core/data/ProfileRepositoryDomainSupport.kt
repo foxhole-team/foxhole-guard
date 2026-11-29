@@ -44,19 +44,14 @@ internal fun resolveSubscriptionProfileName(
                 "$fallbackName ${profileIndex + 1}"
             }
         }
-    val singleProfileResolvedName =
-        importedName
-            .takeUnless { it.isBlank() || it == defaultImportedName }
-            ?: metadataTitle
-            ?: importedName
-    return if (profileCount == 1) {
-        if (existingName == null || existingName.shouldReplaceSubscriptionName(defaultImportedName)) {
-            singleProfileResolvedName
-        } else {
-            existingName
-        }
+    if (profileCount != 1) return importedName
+    val providerName = metadataTitle?.trim()?.takeIf { it.isNotEmpty() }
+    if (existingName == null) return providerName ?: importedName
+    val replaceImported = providerName != null && existingName == importedName
+    return if (existingName.shouldReplaceSubscriptionName(defaultImportedName) || replaceImported) {
+        providerName ?: importedName
     } else {
-        importedName
+        existingName
     }
 }
 

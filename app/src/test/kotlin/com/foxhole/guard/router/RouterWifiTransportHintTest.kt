@@ -14,7 +14,13 @@ class RouterWifiTransportHintTest {
     @Test fun modernAndroidRetainsTheExactNetworkScopedHint() {
         for (sdk in listOf(29, 30, 37)) {
             var reads = 0
-            assertEquals("authenticated-hint", routerWifiTransportHint(sdk) { reads++; "authenticated-hint" })
+            assertEquals(
+                "authenticated-hint",
+                routerWifiTransportHint(sdk) {
+                    reads++
+                    "authenticated-hint"
+                }
+            )
             assertEquals(1, reads)
         }
     }

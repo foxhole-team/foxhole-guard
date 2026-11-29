@@ -39,7 +39,10 @@ class VpnPortableProfileTest {
         assertFalse(link.contains('\n'))
         val imported = importer.import(link).profiles.single()
         assertEquals("TROJAN", imported.protocol)
-        assertEquals(Json.parseToJsonElement(selected.normalizedConfigJson), Json.parseToJsonElement(imported.normalizedConfigJson))
+        assertEquals(
+            Json.parseToJsonElement(selected.normalizedConfigJson),
+            Json.parseToJsonElement(imported.normalizedConfigJson)
+        )
         assertEquals(2, importer.import(exportVpnProfile(selected)).profiles.single().protocolOptions.size)
     }
 }

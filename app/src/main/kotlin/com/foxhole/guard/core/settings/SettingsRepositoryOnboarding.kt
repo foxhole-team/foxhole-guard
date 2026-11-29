@@ -15,7 +15,9 @@ suspend fun SettingsRepository.completeOnboarding(licenseAccepted: Boolean): Boo
                 )
             },
             verifyPersisted = {
-                check(storage.readAcceptedLicenseAgreementVersion() == acceptedVersion) { "license_consent_not_persisted" }
+                check(
+                    storage.readAcceptedLicenseAgreementVersion() == acceptedVersion
+                ) { "license_consent_not_persisted" }
             },
         )
     }

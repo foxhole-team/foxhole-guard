@@ -35,7 +35,7 @@
     <string name="sentinel_assessment_copy">Copy value</string>
     <string name="sentinel_assessment_limitations">Limitations</string>
     <string name="sentinel_assessment_coverage">Checked scope</string>
-    <string name="sentinel_report_title">Sentinel scan report</string>
+    <string name="sentinel_report_title">FoxHole Sentinel scan report</string>
     <string name="sentinel_report_open">View this report</string>
     <string name="sentinel_report_history">Scan history</string>
     <string name="sentinel_report_empty">No saved scan reports</string>

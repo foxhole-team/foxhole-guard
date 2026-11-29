@@ -1,33 +1,30 @@
 package com.foxhole.guard.router.ui
 
-import com.foxhole.guard.ui.cli.components.CliBottomSheet
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.layout.fillMaxSize
-import com.foxhole.guard.ui.cli.LocalCliColors
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,15 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.foxhole.guard.ui.cli.components.CliButton
-import androidx.compose.ui.graphics.RectangleShape
-import com.foxhole.guard.router.routerLanDeviceUsesVpn
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -56,9 +49,22 @@ import com.foxhole.guard.R
 import com.foxhole.guard.router.GuardRouterProfileSummary
 import com.foxhole.guard.router.RouterInstallCatalog
 import com.foxhole.guard.router.RouterInstallProtocol
-import java.util.Locale
+import com.foxhole.guard.router.routerLanDeviceUsesVpn
+import com.foxhole.guard.ui.cli.CliRadius
+import com.foxhole.guard.ui.cli.LocalCliColors
+import com.foxhole.guard.ui.cli.cliRowTextStyle
+import com.foxhole.guard.ui.cli.components.CLI_MENU_ROW_MIN_HEIGHT
+import com.foxhole.guard.ui.cli.components.CliBottomSheet
+import com.foxhole.guard.ui.cli.components.CliButton
+import com.foxhole.guard.ui.cli.components.CliDisclosureGlyph
+import com.foxhole.guard.ui.cli.components.CliDropdownOption
+import com.foxhole.guard.ui.cli.components.CliDropdownOptionLine
+import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
+import com.foxhole.guard.ui.cli.components.ROW_VALUE_GLYPH_GAP
+import com.foxhole.guard.ui.cli.components.cliPressable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 @Composable
 internal fun GuardRouterProtocolDropdown(
@@ -111,11 +117,17 @@ internal fun GuardRouterProfileDropdown(
             onDismissRequest = { expanded = false },
             modifier = Modifier.width(menuWidth).heightIn(max = 320.dp),
         ) {
-            DropdownMenuItem(text = { Text(none) }, onClick = { expanded = false; onSelect(null) })
+            DropdownMenuItem(text = { Text(none) }, onClick = {
+                expanded = false
+                onSelect(null)
+            })
             profiles.forEach { profile ->
                 DropdownMenuItem(
                     text = { Text(profile.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    onClick = { expanded = false; onSelect(profile.id) },
+                    onClick = {
+                        expanded = false
+                        onSelect(profile.id)
+                    },
                 )
             }
         }
@@ -123,46 +135,85 @@ internal fun GuardRouterProfileDropdown(
 }
 
 @Composable
-internal fun GuardRouterCountryFlag(code: String, enabled: Boolean, onSelect: (String) -> Unit,
-    autoSelected: Boolean = false, onAuto: (() -> Unit)? = null,
-    selectionRequested: Boolean = false, onSelectionDismiss: () -> Unit = {}) {
+internal fun GuardRouterCountryFlag(
+    code: String,
+    enabled: Boolean,
+    onSelect: (String) -> Unit,
+    autoSelected: Boolean = false,
+    onAuto: (() -> Unit)? = null,
+    selectionRequested: Boolean = false,
+    onSelectionDismiss: () -> Unit = {}
+) {
     val locale = LocalConfiguration.current.locales[0]
     val countries = remember(locale) {
         Locale.getISOCountries().map { it to Locale("", it).getDisplayCountry(locale) }.sortedBy { it.second }
     }
     val normalizedCode = code.trim().uppercase(Locale.ROOT)
     val country = countries.firstOrNull { it.first == normalizedCode }
-    val description = if (country == null) stringResource(R.string.guard_router_router_review_country_unknown_description)
-        else stringResource(R.string.guard_router_router_review_country_description, country.second)
+    val description = if (country == null) {
+        stringResource(
+            R.string.guard_router_router_review_country_unknown_description
+        )
+    } else {
+        stringResource(R.string.guard_router_router_review_country_description, country.second)
+    }
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }, enabled = enabled,
-            modifier = Modifier.size(48.dp).semantics { contentDescription = description }) {
+        IconButton(
+            onClick = { expanded = true },
+            enabled = enabled,
+            modifier = Modifier.size(48.dp).semantics { contentDescription = description }
+        ) {
             RouterCountryAsset(normalizedCode, compact = true)
         }
-        if ((expanded || selectionRequested) && enabled) CliBottomSheet(onDismiss = { expanded = false; onSelectionDismiss() },
-            title = stringResource(R.string.guard_router_country_picker_title),
-            icon = R.drawable.router_country_unknown, heightFraction = .5f,
-            contentScrollEnabled = false, closeLabel = stringResource(R.string.cli_common_close_action)) {
-            LazyColumn(Modifier.fillMaxSize().testTag("router-country-list")) {
-                    if (onAuto != null) item {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.guard_router_router_review_country_auto), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { RouterCountryAsset(normalizedCode) },
-                            trailingIcon = { Checkbox(autoSelected, onCheckedChange = null) },
-                            onClick = { expanded = false; onAuto(); onSelectionDismiss() },
-                        )
-                        HorizontalDivider(color = LocalCliColors.current.border)
+        if ((expanded || selectionRequested) && enabled) {
+            CliBottomSheet(
+                onDismiss = {
+                    expanded = false
+                    onSelectionDismiss()
+                },
+                title = stringResource(R.string.guard_router_country_picker_title),
+                icon = R.drawable.router_country_unknown,
+                heightFraction = .5f,
+                contentScrollEnabled = false,
+                closeAction = CliSheetCloseAction(visible = false)
+            ) {
+                LazyColumn(Modifier.fillMaxSize().testTag("router-country-list")) {
+                    if (onAuto != null) {
+                        item {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringResource(R.string.guard_router_router_review_country_auto),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                leadingIcon = { RouterCountryAsset(normalizedCode) },
+                                trailingIcon = { Checkbox(autoSelected, onCheckedChange = null) },
+                                onClick = {
+                                    expanded = false
+                                    onAuto()
+                                    onSelectionDismiss()
+                                },
+                            )
+                            HorizontalDivider()
+                        }
                     }
                     items(countries, key = { it.first }) { (iso, name) ->
                         DropdownMenuItem(
                             text = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingIcon = { RouterCountryAsset(iso) },
-                            onClick = { expanded = false; onSelect(iso); onSelectionDismiss() },
+                            onClick = {
+                                expanded = false
+                                onSelect(iso)
+                                onSelectionDismiss()
+                            },
                         )
-                        HorizontalDivider(color = LocalCliColors.current.border)
+                        HorizontalDivider()
                     }
                 }
+            }
         }
     }
 }
@@ -173,9 +224,11 @@ private fun RouterCountryAsset(country: String, compact: Boolean = false) {
     val context = LocalContext.current
     val loaded by produceState<Pair<String?, ImageBitmap?>>(null to null, code, context) {
         value = code to withContext(Dispatchers.IO) {
-            code?.let { valid -> runCatching {
-                context.assets.open("flags/$valid.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
-            }.getOrNull() }
+            code?.let { valid ->
+                runCatching {
+                    context.assets.open("flags/$valid.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                }.getOrNull()
+            }
         }
     }
     val capHeight = if (compact) 16.dp else 22.dp
@@ -186,13 +239,12 @@ private fun RouterCountryAsset(country: String, compact: Boolean = false) {
 }
 
 @Composable
-private fun GuardRouterDropdownButton(label: String, enabled: Boolean, labelColor: Color? = null, compactWidth: Boolean = false, onClick: () -> Unit) {
+private fun GuardRouterDropdownButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     CliButton(
         label = label,
         onClick = onClick,
-        modifier = (if (compactWidth) Modifier.width(IntrinsicSize.Min) else Modifier.fillMaxWidth()).heightIn(min = 48.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         enabled = enabled,
-        color = labelColor ?: androidx.compose.ui.graphics.Color.Unspecified,
         icon = R.drawable.lin_arrow_down,
         filled = false,
     )
@@ -202,19 +254,77 @@ private fun GuardRouterDropdownButton(label: String, enabled: Boolean, labelColo
 internal fun GuardRouterDeviceRouteDropdown(route: String?, enabled: Boolean, onSelect: (Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val usesVpn = routerLanDeviceUsesVpn(route)
-    val label = stringResource(if (usesVpn) R.string.guard_router_router_review_device_vpn
-        else R.string.guard_router_router_review_direct)
-    BoxWithConstraints(Modifier.wrapContentWidth()) {
-        val menuWidth = maxWidth
-        GuardRouterDropdownButton(label, enabled, if (usesVpn) routerConnectColor() else null, compactWidth = true) { expanded = !expanded }
-        DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false },
-            modifier = Modifier.widthIn(min = 100.dp, max = 180.dp).heightIn(max = 240.dp)) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.guard_router_router_review_device_vpn), color = routerConnectColor()) },
-                leadingIcon = { Icon(painterResource(R.drawable.lin_power), null, Modifier.size(20.dp), tint = routerConnectColor()) },
-                onClick = { expanded = false; onSelect(true) })
-            DropdownMenuItem(text = { Text(stringResource(R.string.guard_router_router_review_direct)) },
-                leadingIcon = { Icon(painterResource(R.drawable.lin_globe), null, Modifier.size(20.dp)) },
-                onClick = { expanded = false; onSelect(false) })
+    val label = stringResource(
+        if (usesVpn) {
+            R.string.guard_router_router_review_device_vpn
+        } else {
+            R.string.guard_router_router_review_direct
+        }
+    )
+    val colors = LocalCliColors.current
+    Box(Modifier.wrapContentWidth()) {
+        Box(
+            Modifier.heightIn(
+                min = CLI_MENU_ROW_MIN_HEIGHT
+            ).cliPressable(
+                enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = { expanded = !expanded }
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(
+                Modifier.border(1.dp, colors.border, RoundedCornerShape(CliRadius.control))
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(ROW_VALUE_GLYPH_GAP),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    label,
+                    style = cliRowTextStyle(),
+                    color = if (usesVpn) routerConnectColor() else colors.fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                CliDisclosureGlyph(expanded = expanded, color = if (enabled) colors.dim else colors.faint)
+            }
+        }
+        DropdownMenu(
+            expanded = expanded && enabled,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.widthIn(min = 100.dp, max = 180.dp),
+            shape = RoundedCornerShape(CliRadius.control),
+            containerColor = colors.panel,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(1.dp, colors.border)
+        ) {
+            CliDropdownOptionLine(
+                CliDropdownOption(
+                    "vpn",
+                    stringResource(R.string.guard_router_router_review_device_vpn),
+                    icon = R.drawable.lin_power,
+                    iconTint = routerConnectColor()
+                ),
+                selected = usesVpn,
+                onClick = {
+                    expanded = false
+                    onSelect(true)
+                },
+            )
+            CliDropdownOptionLine(
+                CliDropdownOption(
+                    "direct",
+                    stringResource(R.string.guard_router_router_review_direct),
+                    icon = R.drawable.lin_globe
+                ),
+                selected = !usesVpn,
+                onClick = {
+                    expanded = false
+                    onSelect(false)
+                },
+            )
         }
     }
 }

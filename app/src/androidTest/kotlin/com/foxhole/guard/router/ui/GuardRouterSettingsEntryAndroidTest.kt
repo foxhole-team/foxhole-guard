@@ -42,8 +42,7 @@ class GuardRouterSettingsEntryAndroidTest {
         } }
         compose.onNodeWithText(context.getString(R.string.guard_router_settings_title))
             .assertIsDisplayed().assertIsNotEnabled().assertIsOff()
-        compose.onNodeWithText(context.getString(R.string.guard_router_settings_pair_first)).assertIsDisplayed()
-        compose.onNodeWithTag("guard_settings_openwrt_entry").assertHasClickAction().performClick()
+        compose.onNodeWithTag("guard_settings_openwrt_entry").assertIsDisplayed().assertHasClickAction().performClick()
         compose.runOnIdle { assertEquals(1, opened) }
     }
 
@@ -82,6 +81,6 @@ class GuardRouterSettingsEntryAndroidTest {
             GuardRouterSettingsBlock(enabled, onToggle = {}, onOpen = {}, initialising = true)
         } }
         compose.onNodeWithText(context.getString(R.string.guard_router_settings_title)).assertIsNotEnabled().assertIsOff()
-        compose.onNodeWithTag("guard_settings_openwrt_entry").assertHasClickAction()
+        compose.onNodeWithTag("guard_settings_openwrt_entry").assertIsDisplayed().assertHasClickAction()
     }
 }

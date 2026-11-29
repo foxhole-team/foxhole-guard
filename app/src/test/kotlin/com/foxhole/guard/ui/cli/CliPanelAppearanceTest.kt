@@ -67,16 +67,13 @@ class CliPanelAppearanceTest {
     }
 
     @Test
-    fun `help deck applies appearance to both card layers`() {
+    fun `help cards use the shared appearance-aware panel`() {
         val help = source("main/kotlin/com/foxhole/guard/ui/cli/settings/CliHelpSubScreen.kt")
 
-        assertTrue(help.contains("val appearance = LocalCliPanelAppearance.current"))
-        assertTrue(
-            help.contains("cliPanelBackground(Color.Unspecified, colors.panel, appearance)"),
-        )
-        assertTrue(
-            help.contains("cliPanelBackground(Color.Unspecified, colors.panelAlt, appearance)"),
-        )
+        assertTrue(help.contains("CliPanel(modifier = Modifier.fillMaxWidth())"))
+        val panel = source("main/kotlin/com/foxhole/guard/ui/cli/components/CliPanel.kt")
+        assertTrue(panel.contains("val panelAppearance = LocalCliPanelAppearance.current"))
+        assertTrue(panel.contains("cliPanelBackground(background, colors.panel, panelAppearance)"))
     }
 
     @Test

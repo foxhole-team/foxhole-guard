@@ -2,12 +2,14 @@ package com.foxhole.guard.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -38,8 +40,14 @@ internal fun WidgetFrame(
             .background(ColorProvider(background.fill)),
     ) {
         if (outlined) {
+            val frameTint = if (LocalWidgetNight.current) {
+                Color.LightGray
+            } else {
+                Color(LocalContext.current.getColor(R.color.cli_accent))
+            }
             Image(
                 provider = ImageProvider(R.drawable.widget_frame),
+                colorFilter = ColorFilter.tint(ColorProvider(frameTint)),
                 contentDescription = null,
                 modifier = GlanceModifier.fillMaxSize().padding(WIDGET_FRAME_INSET),
             )
@@ -54,16 +62,21 @@ internal fun WidgetBrandHeader(
     background: WidgetBackground,
     trailing: (@Composable () -> Unit)? = null,
     connectionLogo: Boolean = false,
+    afterTitle: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(
-            provider = ImageProvider(if (connectionLogo) R.drawable.ic_launcher_openwrt else R.drawable.ic_qs_tile),
+            provider = if (connectionLogo) {
+                widgetLogoImage(context, LocalWidgetNight.current, R.drawable.fox_brand)
+            } else {
+                ImageProvider(R.drawable.ic_qs_tile)
+            },
             contentDescription = null,
             colorFilter = if (connectionLogo) null else ColorFilter.tint(ColorProvider(background.icon)),
-            modifier = GlanceModifier.size(24.dp),
+            modifier = GlanceModifier.size(if (afterTitle != null) 38.dp else 24.dp),
         )
         Spacer(modifier = GlanceModifier.width(4.dp))
         StyledWidgetText(
@@ -73,6 +86,7 @@ internal fun WidgetBrandHeader(
             fontSize = 12,
             maxWidth = WIDGET_BRAND_TEXT_MAX_WIDTH,
         )
+        afterTitle?.invoke()
         trailing?.let { content ->
             Spacer(modifier = GlanceModifier.defaultWeight())
             content()

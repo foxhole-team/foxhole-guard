@@ -1,0 +1,6 @@
+<resources>
+    <string name="i2p_reconnect_question">I2P を起動するにはトンネルの再接続が必要です。現在の VPN と Tor の設定で再接続しますか？</string>
+    <string name="i2p_reconnect_title">トンネルを再接続して I2P を起動しますか？</string>
+    <string name="i2p_stop_tunnel_question">現在のトンネルでは I2P だけを停止できません。I2P をオフにするにはトンネルを停止してください。</string>
+    <string name="i2p_stop_tunnel_title">トンネルと I2P を停止しますか？</string>
+</resources>

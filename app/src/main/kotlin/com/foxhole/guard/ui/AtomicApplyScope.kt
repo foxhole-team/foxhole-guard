@@ -23,6 +23,10 @@ internal enum class VpnRoutingScenario {
     PROXY_SERVER,
 }
 
+internal data class I2pStartOwner(val profileId: Long, val optionId: String?, val manualGeneration: Long)
+
+internal data class I2pStopOwner(val profileId: Long, val manualGeneration: Long, val disableModule: Boolean)
+
 internal sealed interface PendingRoutingScenarioChange {
     data class OperatingMode(
         val current: RoutingModePreset,
@@ -33,6 +37,8 @@ internal sealed interface PendingRoutingScenarioChange {
     data class I2pRelay(
         val currentEnabled: Boolean,
         val targetEnabled: Boolean,
+        val ownerStop: I2pStopOwner? = null,
+        val ownerStart: I2pStartOwner? = null,
     ) : PendingRoutingScenarioChange
 
     data class Vpn(

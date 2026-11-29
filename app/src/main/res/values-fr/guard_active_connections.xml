@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guard_map_active_connections">Connexions actives</string>
+    <string name="guard_expert_disconnected">Déconnecté</string>
+    <string name="guard_expert_connected_to">Connecté à %1$s</string>
+    <string name="guard_activity_dock_shortcut">Afficher le raccourci dans le dock</string>
+    <string name="guard_map_connection_countries">Pays des connexions</string>
+</resources>

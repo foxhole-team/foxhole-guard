@@ -342,10 +342,13 @@ internal fun migrateStoredAppearancePayload(payload: String): String {
 internal fun ensureStoredThemeModePayload(
     payload: String,
     themeMode: ThemeMode,
+    hideHints: Boolean? = null,
 ): String {
     val root = Json.parseToJsonElement(payload) as? JsonObject ?: return payload
     val ui = root["ui"] as? JsonObject ?: buildJsonObject {}
-    if ((ui["themeMode"] as? JsonPrimitive)?.contentOrNull == themeMode.name) {
+    if ((ui["themeMode"] as? JsonPrimitive)?.contentOrNull == themeMode.name &&
+        (hideHints == null || ui["hideHints"] == JsonPrimitive(hideHints))
+    ) {
         return payload
     }
     val migratedUi =
@@ -353,6 +356,7 @@ internal fun ensureStoredThemeModePayload(
             ui.forEach { (key, value) ->
                 put(key, if (key == "themeMode") JsonPrimitive(themeMode.name) else value)
             }
+            if (hideHints != null) put("hideHints", JsonPrimitive(hideHints))
             if ("themeMode" !in ui) {
                 put("themeMode", JsonPrimitive(themeMode.name))
             }

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cli_wizard_license_save_failed">无法保存您对许可协议的同意。请重试。</string>
-    <string name="guard_router_dock_shortcut_label">在程序坞中快速访问</string>
+    <string name="guard_router_dock_shortcut_label">在程序坞中显示快捷方式</string>
     <string name="guard_router_dock_title">OpenWrt</string>
-    <string name="guard_router_home_shortcut_label">在主屏幕上快速访问</string>
+    <string name="guard_router_home_shortcut_label">主屏幕快捷方式</string>
     <string name="guard_router_router_discovery_api_absent">FoxHole HTTPS API 未在此地址响应。请检查路由器地址或重试。</string>
     <string name="guard_router_router_discovery_network">无法通过此 Wi-Fi 网络连接路由器。请重试或输入其地址。</string>
     <string name="guard_router_router_discovery_package_check">HTTPS 服务已响应，但无法验证 FoxHole。请检查路由器的网页设置或重试。</string>

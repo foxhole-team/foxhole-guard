@@ -14,13 +14,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.InterfaceMode
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.HomeViewModel
-import com.foxhole.guard.ui.onInterfaceModeSelected
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.components.CliBottomSheet
 import com.foxhole.guard.ui.cli.components.CliIconTextItem
 import com.foxhole.guard.ui.cli.components.CliIconTextItems
 import com.foxhole.guard.ui.cli.components.CliPanel
+import com.foxhole.guard.ui.cli.components.CliRowDivider
+import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
+import com.foxhole.guard.ui.cli.settings.CliHideHintsSettingsRow
 import com.foxhole.guard.ui.cli.settings.CliInterfaceModeRow
+import com.foxhole.guard.ui.onHideHintsChanged
+import com.foxhole.guard.ui.onInterfaceModeSelected
 
 @Composable
 internal fun CliUpdateNoticeSheet(viewModel: HomeViewModel) {
@@ -33,6 +37,8 @@ internal fun CliUpdateNoticeSheet(viewModel: HomeViewModel) {
         monochromeEnabled = settings.ui.monochromeEnabled,
         retryGeneration = retryGeneration,
         showInterfaceModeChoice = visible,
+        hideHints = settings.ui.hideHints,
+        onHideHintsChanged = viewModel::onHideHintsChanged,
         interfaceMode = settings.ui.interfaceMode,
         onInterfaceModeChanged = viewModel::onInterfaceModeSelected,
         onDismiss = {
@@ -49,6 +55,8 @@ internal fun CliUpdateNoticeSheetContent(
     interfaceMode: InterfaceMode = InterfaceMode.USER,
     showInterfaceModeChoice: Boolean = showMonochromeChoice,
     onInterfaceModeChanged: (InterfaceMode) -> Unit = {},
+    hideHints: Boolean,
+    onHideHintsChanged: (Boolean) -> Unit,
     onDismiss: (Boolean) -> Unit,
 ) {
     val summaries = releaseNoteKeys(Build.VERSION.SDK_INT).map { stringResource(it) }
@@ -59,13 +67,16 @@ internal fun CliUpdateNoticeSheetContent(
             onDismiss = { onDismiss(monochromeEnabled) },
             title = stringResource(R.string.cli_release_notes_title),
             icon = R.drawable.lin_update,
+            closeAction = CliSheetCloseAction(visible = false),
         ) {
-            CliIconTextItems(items = items, framed = true)
+            CliPanel(modifier = Modifier.fillMaxWidth()) { CliIconTextItems(items = items, framed = false) }
             Spacer(modifier = Modifier.height(CliSpacing.md))
-            if (showInterfaceModeChoice) {
-                CliPanel(modifier = Modifier.fillMaxWidth()) {
+            CliPanel(modifier = Modifier.fillMaxWidth()) {
+                if (showInterfaceModeChoice) {
                     CliInterfaceModeRow(interfaceMode, onInterfaceModeChanged, showInfo = false)
+                    CliRowDivider()
                 }
+                CliHideHintsSettingsRow(hideHints, onHideHintsChanged)
             }
             Spacer(modifier = Modifier.height(CliSpacing.sm))
         }
@@ -73,15 +84,19 @@ internal fun CliUpdateNoticeSheetContent(
 }
 
 @Suppress("UNUSED_PARAMETER")
-internal fun releaseNoteKeys(apiLevel: Int, channel: String = com.foxhole.guard.BuildConfig.UPDATE_CHANNEL): List<Int> = listOf(
-    R.string.cli_release_notes_router_setup_107,
-    R.string.cli_release_notes_transport_components_107,
-    R.string.cli_release_notes_help_107,
-    R.string.cli_release_notes_sentinel_107,
-    R.string.cli_release_notes_router_interface_107,
-    R.string.cli_release_notes_general_interface_107,
-    R.string.cli_release_notes_sentinel_apps_data_107,
-    R.string.cli_release_notes_user_modules_107,
+internal fun releaseNoteKeys(
+    apiLevel: Int,
+    channel: String = com.foxhole.guard.BuildConfig.UPDATE_CHANNEL
+): List<Int> = listOf(
+    R.string.cli_release_notes_performance_108,
+    R.string.cli_release_notes_home_screen_108,
+    R.string.cli_release_notes_night_widgets_108,
+    R.string.cli_release_notes_hide_hints_108,
+    R.string.cli_release_notes_router_management_108,
+    R.string.cli_release_notes_router_wifi_management,
+    R.string.cli_release_notes_interface_108,
+    R.string.cli_release_notes_widget_design_108,
+    R.string.cli_release_notes_compact_widget_108,
 )
 
 internal fun updateNoticeItems(body: String): List<CliIconTextItem> =
@@ -97,6 +112,5 @@ internal fun updateNoticeItems(body: String): List<CliIconTextItem> =
         .toList()
 
 private val UPDATE_NOTICE_ICONS = listOf(
-    R.drawable.lin_help, R.drawable.lin_update, R.drawable.lin_help, R.drawable.lin_apps,
-    R.drawable.lin_router, R.drawable.lin_settings, R.drawable.lin_apps, R.drawable.lin_settings,
+    R.drawable.lin_update,
 )

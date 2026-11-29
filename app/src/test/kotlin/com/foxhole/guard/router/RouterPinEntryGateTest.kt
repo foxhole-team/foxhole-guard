@@ -1,6 +1,7 @@
 package com.foxhole.guard.router
 
-import org.junit.Assert.*
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouterPinEntryGateTest {
@@ -13,6 +14,7 @@ class RouterPinEntryGateTest {
         assertFalse(gate.observe(0, false))
         assertTrue(gate.observe(6, true))
     }
+
     @Test fun recompositionErrorResumeOrCooldownExpiryCannotRetryAnEntry() {
         val gate = RouterPinEntryGate()
         assertFalse(gate.observe(6, true))
@@ -22,6 +24,7 @@ class RouterPinEntryGateTest {
         assertFalse(gate.observe(6, false))
         assertFalse(gate.observe(6, true))
     }
+
     @Test fun inactiveEntryRequiresAnActualEditAfterReactivation() {
         val gate = RouterPinEntryGate()
         assertFalse(gate.observe(0, false))

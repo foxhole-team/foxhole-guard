@@ -31,13 +31,20 @@ internal fun routerSshPrivateKeyBytes(text: CharSequence): ByteArray {
 }
 
 private fun checkedRouterSshPrivateKey(bytes: ByteArray): ByteArray {
-    val headers = listOf("OPENSSH PRIVATE KEY", "RSA PRIVATE KEY", "DSA PRIVATE KEY", "EC PRIVATE KEY",
-        "PRIVATE KEY", "ENCRYPTED PRIVATE KEY")
+    val headers = listOf(
+        "OPENSSH PRIVATE KEY",
+        "RSA PRIVATE KEY",
+        "DSA PRIVATE KEY",
+        "EC PRIVATE KEY",
+        "PRIVATE KEY",
+        "ENCRYPTED PRIVATE KEY"
+    )
     val offset = bytes.indexOfFirst { it !in listOf(9.toByte(), 10.toByte(), 13.toByte(), 32.toByte()) }
     if (offset < 0 || headers.none { type ->
             val header = "-----BEGIN $type-----".toByteArray(Charsets.US_ASCII)
             bytes.size - offset >= header.size && header.indices.all { bytes[offset + it] == header[it] }
-        }) {
+        }
+    ) {
         bytes.fill(0)
         throw IOException("router_key_format")
     }

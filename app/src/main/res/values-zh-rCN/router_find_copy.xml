@@ -1,0 +1,14 @@
+<resources>
+    <string name="router_find_intro">请按照官方%1$s安装兼容的 FoxHole OpenWrt Client</string>
+    <string name="router_find_instruction_link">说明</string>
+    <string name="router_find_already_added">在本地网络中未发现其他路由器。当前路由器已添加。</string>
+    <string name="router_find_brand">品牌</string>
+    <string name="router_find_model">型号</string>
+    <string name="router_find_ram_note">仅支持安装到 RAM。由于路由器内存有限，部分功能不可用。</string>
+    <string name="router_manual_address_label">IP 地址</string>
+    <string name="router_manual_address_part">IP 地址第 %1$d 段</string>
+    <string name="router_manual_address_title">输入路由器的 IP 地址</string>
+    <string name="router_manual_check_connection">检查连接</string>
+    <string name="router_search_connections">正在搜索可用连接</string>
+    <string name="router_search_no_devices">未找到可连接的设备</string>
+</resources>

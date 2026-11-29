@@ -18,7 +18,10 @@ internal class AppLanguagePolicyTest {
     }
 
     @Test fun `stored enum names and legacy order remain unchanged`() {
-        assertEquals(listOf("SYSTEM", "RU", "EN", "JA", "DE", "FR", "ES", "ZH", "AR"), AppLocale.entries.map { it.name })
+        assertEquals(
+            listOf("SYSTEM", "RU", "EN", "JA", "DE", "FR", "ES", "ZH", "AR"),
+            AppLocale.entries.map { it.name }
+        )
     }
 
     @Test fun `empty OS list does not erase an existing explicit choice on first migration`() {
@@ -40,18 +43,22 @@ internal class AppLanguagePolicyTest {
     }
 
     @Test fun `completed migration honors later OS changes including system reset`() {
-        choices.forEach { saved -> choices.forEach { selected ->
-            assertEquals(AppLanguageDecision(selected, false), decideAppLanguage(saved, selected, saved, system))
-        } }
+        choices.forEach { saved ->
+            choices.forEach { selected ->
+                assertEquals(AppLanguageDecision(selected, false), decideAppLanguage(saved, selected, saved, system))
+            }
+        }
     }
 
     @Test fun `durable app choice is retried after process death or failed platform apply`() {
-        choices.forEach { previous -> choices.filter { it != previous }.forEach { saved ->
-            choices.forEach { os ->
-                assertEquals(AppLanguageDecision(saved, true), decideAppLanguage(saved, os, previous, system))
+        choices.forEach { previous ->
+            choices.filter { it != previous }.forEach { saved ->
+                choices.forEach { os ->
+                    assertEquals(AppLanguageDecision(saved, true), decideAppLanguage(saved, os, previous, system))
+                }
+                assertEquals(AppLanguageDecision(saved, true), decideAppLanguage(saved, null, previous, system))
             }
-            assertEquals(AppLanguageDecision(saved, true), decideAppLanguage(saved, null, previous, system))
-        } }
+        }
     }
 
     @Test fun `unsupported platform locale never silently resets an existing selection`() {

@@ -9,18 +9,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import com.foxhole.guard.ui.FoxholeBannerEvent
-import kotlinx.coroutines.CoroutineScope
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -30,6 +28,8 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.foxhole.guard.ui.FoxholeBannerEvent
+import kotlinx.coroutines.CoroutineScope
 
 private class CliTopNoticeState(
     val visible: State<Boolean>,
@@ -58,8 +58,13 @@ internal fun CliTopNoticeProvider(
     val scope = rememberCoroutineScope()
     val motion = remember(noticeKey) { NoticeDismissState() }
     DisposableEffect(motion) { onDispose { motion.stop() } }
-    CompositionLocalProvider(LocalCliTopNoticeState provides state, LocalCliNoticeSink provides onNotice,
-        LocalCliNoticeMotion provides motion, LocalCliNoticeScope provides scope, content = content)
+    CompositionLocalProvider(
+        LocalCliTopNoticeState provides state,
+        LocalCliNoticeSink provides onNotice,
+        LocalCliNoticeMotion provides motion,
+        LocalCliNoticeScope provides scope,
+        content = content
+    )
 }
 
 @Composable
@@ -87,12 +92,17 @@ internal fun CliTopNoticeHost(closing: Boolean = false) {
             flags = WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 (if (active) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
-            inheritSecurePolicy = true, dismissOnBackPress = false, dismissOnClickOutside = false,
-            excludeFromSystemGesture = false, usePlatformDefaultWidth = false,
+            inheritSecurePolicy = true,
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            excludeFromSystemGesture = false,
+            usePlatformDefaultWidth = false,
         ),
     ) {
-        Column(Modifier.width(width).graphicsLayer { alpha = if (visible) 1f else 0f }
-            .then(if (active) Modifier else Modifier.clearAndSetSemantics { })) {
+        Column(
+            Modifier.width(width).graphicsLayer { alpha = if (visible) 1f else 0f }
+                .then(if (active) Modifier else Modifier.clearAndSetSemantics { })
+        ) {
             state.content.value()
         }
     }

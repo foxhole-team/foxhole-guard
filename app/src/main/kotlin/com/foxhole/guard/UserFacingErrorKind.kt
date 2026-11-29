@@ -15,32 +15,24 @@ import com.foxhole.guard.runtime.DnsFilterUnavailableException
 import java.util.Locale
 
 // Stable categories only: exception text stays out of UI because it may contain endpoints or credentials.
-internal enum class UserFacingErrorKind {
-    PROFILE_CONFIG_INVALID,
-    REALITY_VERIFICATION,
-    CERTIFICATE_VERIFICATION,
-    TLS_HANDSHAKE,
-    SERVER_UNREACHABLE,
-    DNS_VALIDATION,
-    DNS_FILTER_UNAVAILABLE,
-    DNS_FILTER_POLICY_UNAVAILABLE,
-    TOR_VALIDATION,
-
-    RUNTIME_ABI_MISMATCH,
-
-    RUNTIME_LIBRARY_MISSING,
-
-    RUNTIME_START_TIMEOUT,
-
-    FOXCORE_RUNTIME_FAILURE,
-
-    APP_ROUTING_UNSUPPORTED,
-
-    PACKET_TUNNEL_DNS_MISSING,
-
-    TOR_ALL_APPS_NEEDS_FULL_TUNNEL,
-
-    UNKNOWN,
+internal enum class UserFacingErrorKind(@StringRes val messageRes: Int?) {
+    PROFILE_CONFIG_INVALID(R.string.profile_config_invalid_reimport),
+    REALITY_VERIFICATION(R.string.vpn_error_reality_verification_failed),
+    CERTIFICATE_VERIFICATION(R.string.vpn_error_certificate_verify_failed),
+    TLS_HANDSHAKE(R.string.vpn_error_tls_handshake_failed),
+    SERVER_UNREACHABLE(R.string.vpn_error_server_timeout),
+    DNS_VALIDATION(R.string.error_dns_probe_failed),
+    DNS_FILTER_UNAVAILABLE(null),
+    DNS_FILTER_POLICY_UNAVAILABLE(R.string.dns_category_profile_policy_unavailable),
+    TOR_VALIDATION(R.string.error_dns_probe_failed),
+    RUNTIME_ABI_MISMATCH(R.string.error_runtime_abi_mismatch),
+    RUNTIME_LIBRARY_MISSING(R.string.error_runtime_missing),
+    RUNTIME_START_TIMEOUT(R.string.error_runtime_start_timeout),
+    FOXCORE_RUNTIME_FAILURE(R.string.error_foxcore_runtime_failed),
+    APP_ROUTING_UNSUPPORTED(R.string.error_flow_attribution_unavailable),
+    PACKET_TUNNEL_DNS_MISSING(R.string.vpn_error_packet_tunnel_dns_missing),
+    TOR_ALL_APPS_NEEDS_FULL_TUNNEL(R.string.error_tor_all_apps_needs_full_tunnel),
+    UNKNOWN(null),
 }
 
 private fun markerUserFacingErrorKind(fingerprint: String): UserFacingErrorKind? =
@@ -177,25 +169,11 @@ internal fun userFacingErrorMessageRes(
             R.string.guard_atomic_update_failed
         }
     }
-    return when (classifyUserFacingError(error)) {
-        UserFacingErrorKind.TOR_ALL_APPS_NEEDS_FULL_TUNNEL -> R.string.error_tor_all_apps_needs_full_tunnel
-        UserFacingErrorKind.PACKET_TUNNEL_DNS_MISSING -> R.string.vpn_error_packet_tunnel_dns_missing
-        UserFacingErrorKind.PROFILE_CONFIG_INVALID -> R.string.profile_config_invalid_reimport
-        UserFacingErrorKind.REALITY_VERIFICATION -> R.string.vpn_error_reality_verification_failed
-        UserFacingErrorKind.CERTIFICATE_VERIFICATION -> R.string.vpn_error_certificate_verify_failed
-        UserFacingErrorKind.TLS_HANDSHAKE -> R.string.vpn_error_tls_handshake_failed
-        UserFacingErrorKind.SERVER_UNREACHABLE -> R.string.vpn_error_server_timeout
-        UserFacingErrorKind.DNS_VALIDATION,
-        UserFacingErrorKind.TOR_VALIDATION,
-        -> R.string.error_dns_probe_failed
-        UserFacingErrorKind.RUNTIME_ABI_MISMATCH -> R.string.error_runtime_abi_mismatch
-        UserFacingErrorKind.RUNTIME_LIBRARY_MISSING -> R.string.error_runtime_missing
-        UserFacingErrorKind.RUNTIME_START_TIMEOUT -> R.string.error_runtime_start_timeout
-        UserFacingErrorKind.FOXCORE_RUNTIME_FAILURE -> R.string.error_foxcore_runtime_failed
-        UserFacingErrorKind.APP_ROUTING_UNSUPPORTED -> R.string.error_flow_attribution_unavailable
-        UserFacingErrorKind.DNS_FILTER_UNAVAILABLE -> dnsFilterUnavailableMessageRes(error)
-        UserFacingErrorKind.DNS_FILTER_POLICY_UNAVAILABLE -> R.string.dns_category_profile_policy_unavailable
-        UserFacingErrorKind.UNKNOWN -> fallbackRes
+    val kind = classifyUserFacingError(error)
+    return if (kind == UserFacingErrorKind.DNS_FILTER_UNAVAILABLE) {
+        dnsFilterUnavailableMessageRes(error)
+    } else {
+        kind.messageRes ?: fallbackRes
     }
 }
 

@@ -1,0 +1,14 @@
+<resources>
+    <string name="router_find_intro">公式の%1$sに従って、対応する FoxHole OpenWrt Client をインストールしてください</string>
+    <string name="router_find_instruction_link">手順</string>
+    <string name="router_find_already_added">ローカルネットワークに他のルーターは見つかりませんでした。現在のルーターは追加済みです。</string>
+    <string name="router_find_brand">ブランド</string>
+    <string name="router_find_model">モデル</string>
+    <string name="router_find_ram_note">RAM にのみインストールできます。ルーターのメモリ容量に制限があるため、一部の機能は利用できません。</string>
+    <string name="router_manual_address_label">IP アドレス</string>
+    <string name="router_manual_address_part">IP アドレスの第 %1$d 区画</string>
+    <string name="router_manual_address_title">ルーターの IP アドレスを入力</string>
+    <string name="router_manual_check_connection">接続を確認</string>
+    <string name="router_search_connections">利用可能な接続を検索中</string>
+    <string name="router_search_no_devices">接続できるデバイスが見つかりません</string>
+</resources>

@@ -29,14 +29,13 @@ internal data class InstalledAppCapabilityCollection(
 internal class InstalledAppCapabilityCollector(private val context: Context) {
     private val manager = context.packageManager
 
-    fun collect(
-        application: ApplicationInfo,
-        info: PackageInfo,
-        facts: InstalledAppFacts,
-        components: Map<InstalledAppCapability, List<ComponentInfo>>,
-    ): InstalledAppCapabilityCollection {
+    private inner class CapabilityObservations(
+        private val application: ApplicationInfo,
+        private val facts: InstalledAppFacts,
+        private val components: Map<InstalledAppCapability, List<ComponentInfo>>,
+    ) {
         val limitations = linkedSetOf<String>()
-        fun observed(code: String, block: () -> Boolean?): CapabilityState = try {
+        private fun observed(code: String, block: () -> Boolean?): CapabilityState = try {
             block().toCapabilityState().also { if (it == CapabilityState.UNKNOWN) limitations += code }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -48,10 +47,15 @@ internal class InstalledAppCapabilityCollector(private val context: Context) {
             "COMPONENT_ENABLED_STATE_UNAVAILABLE:${capability.name}",
         ) {
             val declared = components[capability].orEmpty()
-            if (declared.isEmpty()) null else {
+            if (declared.isEmpty()) {
+                null
+            } else {
                 val states = declared.map { component ->
-                    resolveComponentEnabled(application.enabled, component.enabled,
-                        manager.getComponentEnabledSetting(ComponentName(component.packageName, component.name)))
+                    resolveComponentEnabled(
+                        application.enabled,
+                        component.enabled,
+                        manager.getComponentEnabledSetting(ComponentName(component.packageName, component.name))
+                    )
                 }
                 when {
                     CapabilityState.YES in states -> true
@@ -79,6 +83,15 @@ internal class InstalledAppCapabilityCollector(private val context: Context) {
             }
             else -> CapabilityState.UNKNOWN.also { limitations += "GRANT_NOT_VISIBLE:${capability.name}" }
         }
+    }
+
+    fun collect(
+        application: ApplicationInfo,
+        info: PackageInfo,
+        facts: InstalledAppFacts,
+        components: Map<InstalledAppCapability, List<ComponentInfo>>,
+    ): InstalledAppCapabilityCollection {
+        val observations = CapabilityObservations(application, facts, components)
         val requested = info.requestedPermissions.orEmpty().toSet()
         val declarations = mapOf(
             InstalledAppCapability.ACCESSIBILITY to facts.hasAccessibilityService,
@@ -97,20 +110,32 @@ internal class InstalledAppCapabilityCollector(private val context: Context) {
                 declared.toCapabilityState(),
                 when {
                     !declared -> CapabilityState.NO
-                    capability in components -> componentEnabled(capability)
+                    capability in components -> observations.componentEnabled(capability)
                     else -> CapabilityState.UNKNOWN
                 },
-                if (declared) grant(capability) else CapabilityState.NO,
+                if (declared) observations.grant(capability) else CapabilityState.NO,
             )
         }
         return InstalledAppCapabilityCollection(
             exposure,
-            if (exposure.any { it.declared == CapabilityState.UNKNOWN ||
-                    it.declared == CapabilityState.YES && (it.capability in components && it.enabled == CapabilityState.UNKNOWN || it.granted == CapabilityState.UNKNOWN)
-                }) InstalledAppAssessmentStatus.PARTIAL else InstalledAppAssessmentStatus.COMPLETE,
-            limitations.toList(),
+            if (hasUnknownCapabilities(exposure, components)
+            ) {
+                InstalledAppAssessmentStatus.PARTIAL
+            } else {
+                InstalledAppAssessmentStatus.COMPLETE
+            },
+            observations.limitations.toList(),
         )
     }
+
+    private fun hasUnknownCapabilities(
+        exposure: List<InstalledAppCapabilityExposure>,
+        components: Map<InstalledAppCapability, List<ComponentInfo>>,
+    ): Boolean =
+        exposure.any {
+            it.declared == CapabilityState.UNKNOWN ||
+                it.declared == CapabilityState.YES && (it.capability in components && it.enabled == CapabilityState.UNKNOWN || it.granted == CapabilityState.UNKNOWN)
+        }
 }
 
 private fun Boolean?.toCapabilityState(): CapabilityState = when (this) {
@@ -120,11 +145,15 @@ private fun Boolean?.toCapabilityState(): CapabilityState = when (this) {
 }
 
 internal fun resolveComponentEnabled(applicationEnabled: Boolean, declaredEnabled: Boolean, overrideState: Int): CapabilityState =
-    if (!applicationEnabled) CapabilityState.NO else when (overrideState) {
-        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> CapabilityState.YES
-        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> if (declaredEnabled) CapabilityState.YES else CapabilityState.NO
-        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-        PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
-        PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> CapabilityState.NO
-        else -> CapabilityState.UNKNOWN
+    if (!applicationEnabled) {
+        CapabilityState.NO
+    } else {
+        when (overrideState) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> CapabilityState.YES
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> if (declaredEnabled) CapabilityState.YES else CapabilityState.NO
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> CapabilityState.NO
+            else -> CapabilityState.UNKNOWN
+        }
     }

@@ -22,6 +22,41 @@ import org.junit.Test
 
 internal class RuntimeConfigAssemblerLocalGuardDnsTest : RuntimeConfigAssemblerTestSupport() {
     @Test
+    fun `active local carriers apply a saved block and exclusion while the firewall is off`() {
+        val expert = ExpertSettings(
+            appAssignments = mapOf(
+                "com.example.blocked" to AppTunnelLane.BLOCK,
+                "com.example.excluded" to AppTunnelLane.EXCLUDE
+            ),
+            blockedPackagesEnabled = true,
+            blockAppsAlways = true,
+            firewallEnabled = false,
+        )
+        for (mode in listOf(LocalGuardMode.DNS, LocalGuardMode.FIREWALL)) {
+            val settings = Settings(
+                expert = expert,
+                dns = DnsSettings(replaceSystemDns = mode == LocalGuardMode.DNS),
+                i2p = com.foxhole.core.model.I2pSettings(enabled = mode == LocalGuardMode.FIREWALL, engaged = true)
+            )
+            val config = parse(
+                assembler.assembleLocalGuard(settings, mode, dnsGuardFullCapture = mode == LocalGuardMode.DNS)
+            )
+            val inbound = config.getValue("inbounds").jsonArray.first().jsonObject
+            assertTrue(
+                inbound.getValue("exclude_package").jsonArray.any { it.jsonPrimitive.content == "com.example.excluded" }
+            )
+            assertFalse(inbound.containsKey("route_address"))
+            assertTrue(
+                config.getValue("route").jsonObject.getValue("rules").jsonArray.any {
+                    val rule = it.jsonObject
+                    rule["outbound"]?.jsonPrimitive?.content == "block" &&
+                        rule["package_name"]?.jsonArray?.any { pkg -> pkg.jsonPrimitive.content == "com.example.blocked" } == true
+                }
+            )
+        }
+    }
+
+    @Test
     fun `local firewall guard does not enable unverified DNS rule set filtering`() {
         val settings =
             Settings(
@@ -172,7 +207,7 @@ internal class RuntimeConfigAssemblerLocalGuardDnsTest : RuntimeConfigAssemblerT
     }
 
     @Test
-    fun `transparent i2p firewall blocks nothing even with app blocking armed`() {
+    fun `I2P session enforces explicitly selected app blocks without enabling the firewall`() {
         val settings =
             Settings(
                 dns = DnsSettings(interceptDnsRequests = true),
@@ -191,8 +226,10 @@ internal class RuntimeConfigAssemblerLocalGuardDnsTest : RuntimeConfigAssemblerT
         val rules = config["route"]!!.jsonObject["rules"]!!.jsonArray.map { it.jsonObject }
 
         assertTrue(
-            "прозрачный страж обещает не трогать трафик — значит и правила блокировки не выпускает",
-            rules.none { it["outbound"]?.jsonPrimitive?.content == "block" },
+            rules.any { rule ->
+                rule["outbound"]?.jsonPrimitive?.content == "block" &&
+                    rule["package_name"]?.jsonArray?.single()?.jsonPrimitive?.content == "org.mozilla.firefox"
+            },
         )
         assertTrue("no dns hijack", rules.none { it["action"]?.jsonPrimitive?.content == "hijack-dns" })
     }

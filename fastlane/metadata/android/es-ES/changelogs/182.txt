@@ -1,0 +1,8 @@
+- Mejoras de rendimiento
+- Se ha actualizado la pantalla de inicio de la aplicación
+- Los widgets se adaptan al tema Noche
+- Puedes ocultar las sugerencias en Ayuda
+- Se ha actualizado la gestión del rúter
+- Se ha actualizado y mejorado la interfaz de la aplicación
+- Se ha actualizado el diseño de los widgets de la pantalla de inicio
+- Se ha añadido un widget de botón compacto

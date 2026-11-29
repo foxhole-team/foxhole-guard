@@ -182,7 +182,7 @@ class TorGeoIpCountryResolver(
         const val OVERRIDE_IPV6_FILE_NAME = "geoip6"
 
         fun overrideDirectory(context: Context): java.io.File =
-            java.io.File(context.applicationContext.filesDir, OVERRIDE_DIR_NAME)
+            GeoIpInstallDirectory(context.applicationContext.filesDir).published()
 
         fun overrideIpv4File(context: Context): java.io.File =
             java.io.File(overrideDirectory(context), OVERRIDE_IPV4_FILE_NAME)

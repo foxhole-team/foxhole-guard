@@ -22,13 +22,19 @@ class LanguageFlagVectorProvenanceTest {
         }
         entries.forEach { (name, expectedHash) ->
             val file = root.resolve("app/src/main/res/drawable/$name")
-            val hash = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it.toInt() and 255) }
+            val hash = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") {
+                "%02x".format(it.toInt() and 255)
+            }
             assertEquals(name, expectedHash, hash)
             val vector = factory.newDocumentBuilder().parse(file).documentElement
             assertEquals("vector", vector.tagName)
             val android = "http://schemas.android.com/apk/res/android"
-            assertEquals(4f / 3f, vector.getAttributeNS(android, "viewportWidth").toFloat() /
-                vector.getAttributeNS(android, "viewportHeight").toFloat(), .00001f)
+            assertEquals(
+                4f / 3f,
+                vector.getAttributeNS(android, "viewportWidth").toFloat() /
+                    vector.getAttributeNS(android, "viewportHeight").toFloat(),
+                .00001f
+            )
             assertFalse(vector.hasAttributeNS(android, "tint"))
         }
     }

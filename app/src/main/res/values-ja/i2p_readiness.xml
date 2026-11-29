@@ -1,0 +1,3 @@
+<resources>
+    <string name="i2p_readiness_waiting">I2Pトンネルを待機中</string>
+</resources>

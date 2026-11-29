@@ -22,12 +22,15 @@ class UpdateResolverConsistencyTest {
     @Test fun sentinelAdmissionAndActualConnectionUseTheSameInjectedResolver() = runBlocking {
         verifyConnection("sentinel", "8.8.8.8")
     }
+
     @Test fun dnsAdmissionAndActualConnectionUseTheSameInjectedResolver() = runBlocking {
         verifyConnection("dns", "8.8.8.8")
     }
+
     @Test fun syntheticDomainAnswersStillUseTheInjectedTunnelMapping() = runBlocking {
         for (kind in listOf("sentinel", "dns")) verifyConnection(kind, "198.18.0.8")
     }
+
     @Test fun privateAnswersAreRejectedBeforeAnySocketOrPlatformDns() = runBlocking {
         for (kind in listOf("sentinel", "dns")) {
             val probe = Probe("10.0.0.8")
@@ -36,6 +39,7 @@ class UpdateResolverConsistencyTest {
             assertEquals(0, probe.platformCalls.get())
         }
     }
+
     @Test fun literalSyntheticAddressesAreStillRejectedByPublicUrlAdmission() = runBlocking {
         for (kind in listOf("sentinel", "dns")) {
             val probe = Probe("8.8.8.8")
@@ -58,16 +62,27 @@ class UpdateResolverConsistencyTest {
         val json = Json { ignoreUnknownKeys = true }
         if (kind == "dns") {
             val store = object : DnsFilterRuleSetStore {
-                override suspend fun installVerifiedDnsRuleSet(ruleSet: VerifiedDnsRuleSet): String = error("No fixture data to install")
+                override suspend fun installVerifiedDnsRuleSet(ruleSet: VerifiedDnsRuleSet): String = error(
+                    "No fixture data to install"
+                )
             }
-            assertEquals(DnsFilterUpdateStatus.FAILED,
-                DnsFilterUpdateClient(probe.client, json, resolver = probe.resolver).update(url, store).status)
+            assertEquals(
+                DnsFilterUpdateStatus.FAILED,
+                DnsFilterUpdateClient(probe.client, json, resolver = probe.resolver).update(url, store).status
+            )
         } else {
             val store = object : ThreatIntelStore {
-                override suspend fun installVerifiedThreatIntel(documentBytes: ByteArray, manifest: ThreatIntelManifest): String = error("No fixture data to install")
+                override suspend fun installVerifiedThreatIntel(
+                    documentBytes: ByteArray,
+                    manifest: ThreatIntelManifest
+                ): String = error(
+                    "No fixture data to install"
+                )
             }
-            assertEquals(ThreatIntelUpdateStatus.FAILED,
-                ThreatIntelUpdateClient(probe.client, json, resolver = probe.resolver).update(url, store).status)
+            assertEquals(
+                ThreatIntelUpdateStatus.FAILED,
+                ThreatIntelUpdateClient(probe.client, json, resolver = probe.resolver).update(url, store).status
+            )
         }
     }
 
@@ -75,7 +90,10 @@ class UpdateResolverConsistencyTest {
         val customCalls = AtomicInteger()
         val platformCalls = AtomicInteger()
         val sockets: MutableList<InetSocketAddress> = Collections.synchronizedList(mutableListOf())
-        val resolver: RemoteHostResolver = { customCalls.incrementAndGet(); listOf(InetAddress.getByName(address)) }
+        val resolver: RemoteHostResolver = {
+            customCalls.incrementAndGet()
+            listOf(InetAddress.getByName(address))
+        }
         private val factory = object : SocketFactory() {
             override fun createSocket(): Socket = object : Socket() {
                 override fun connect(endpoint: SocketAddress, timeout: Int) {
@@ -84,9 +102,13 @@ class UpdateResolverConsistencyTest {
                 }
             }
             override fun createSocket(host: String, port: Int): Socket = error("unexpected factory overload")
-            override fun createSocket(host: String, port: Int, local: InetAddress, localPort: Int): Socket = error("unexpected factory overload")
+            override fun createSocket(host: String, port: Int, local: InetAddress, localPort: Int): Socket = error(
+                "unexpected factory overload"
+            )
             override fun createSocket(host: InetAddress, port: Int): Socket = error("unexpected factory overload")
-            override fun createSocket(host: InetAddress, port: Int, local: InetAddress, localPort: Int): Socket = error("unexpected factory overload")
+            override fun createSocket(host: InetAddress, port: Int, local: InetAddress, localPort: Int): Socket = error(
+                "unexpected factory overload"
+            )
         }
         val client = OkHttpClient.Builder().proxy(Proxy.NO_PROXY).retryOnConnectionFailure(false)
             .socketFactory(factory).dns(object : Dns {

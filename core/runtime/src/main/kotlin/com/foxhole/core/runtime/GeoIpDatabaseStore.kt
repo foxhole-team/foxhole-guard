@@ -70,18 +70,30 @@ class GeoIpDatabaseStore(
                     TorGeoIpCountryResolver.overrideIpv6File(appContext).isFile
             }
 
+    fun installedSizesMatch(ipv4Bytes: Long, ipv6Bytes: Long): Boolean {
+        val directory = TorGeoIpCountryResolver.overrideDirectory(appContext)
+        return File(directory, TorGeoIpCountryResolver.OVERRIDE_IPV4_FILE_NAME).let { it.isFile && it.length() == ipv4Bytes } &&
+            File(directory, TorGeoIpCountryResolver.OVERRIDE_IPV6_FILE_NAME).let { it.isFile && it.length() == ipv6Bytes }
+    }
+
+    @JvmOverloads
     fun install(
         version: String,
         sourceRepo: String,
         license: String,
         ipv4File: File,
         ipv6File: File,
+        checkCancelled: () -> Unit = {},
     ): GeoIpDatabaseMetadata {
-        val ipv4Count = ipv4File.countValidRanges { line -> TorGeoIpCountryResolver.parseIpv4Range(line) != null }
+        val ipv4Count = ipv4File.countValidRanges(
+            checkCancelled
+        ) { line -> TorGeoIpCountryResolver.parseIpv4Range(line) != null }
         require(ipv4Count >= MIN_RANGES_PER_FAMILY) { "ipv4 database too small: $ipv4Count ranges" }
-        val ipv6Count = ipv6File.countValidRanges { line -> TorGeoIpCountryResolver.parseIpv6Range(line) != null }
+        val ipv6Count = ipv6File.countValidRanges(
+            checkCancelled
+        ) { line -> TorGeoIpCountryResolver.parseIpv6Range(line) != null }
         require(ipv6Count >= MIN_RANGES_PER_FAMILY) { "ipv6 database too small: $ipv6Count ranges" }
-        val directory = TorGeoIpCountryResolver.overrideDirectory(appContext).apply { mkdirs() }
+        checkCancelled()
         val metadata =
             GeoIpDatabaseMetadata(
                 version = version,
@@ -91,16 +103,20 @@ class GeoIpDatabaseStore(
                 ipv4Ranges = ipv4Count,
                 ipv6Ranges = ipv6Count,
             )
-        moveInto(ipv4File, TorGeoIpCountryResolver.overrideIpv4File(appContext))
-        moveInto(ipv6File, TorGeoIpCountryResolver.overrideIpv6File(appContext))
-        File(directory, METADATA_FILE_NAME).writeText(json.encodeToString(GeoIpDatabaseMetadata.serializer(), metadata))
+        GeoIpInstallDirectory(appContext.filesDir).publish(checkCancelled) { staged ->
+            moveInto(ipv4File, File(staged, TorGeoIpCountryResolver.OVERRIDE_IPV4_FILE_NAME))
+            moveInto(ipv6File, File(staged, TorGeoIpCountryResolver.OVERRIDE_IPV6_FILE_NAME))
+            File(
+                staged,
+                METADATA_FILE_NAME
+            ).writeText(json.encodeToString(GeoIpDatabaseMetadata.serializer(), metadata))
+        }
         TorGeoIpCountryResolver.invalidateShared()
         return metadata
     }
 
     fun clearOverride(): Boolean {
-        val directory = TorGeoIpCountryResolver.overrideDirectory(appContext)
-        val removed = directory.deleteRecursively()
+        val removed = GeoIpInstallDirectory(appContext.filesDir).clear()
         TorGeoIpCountryResolver.invalidateShared()
         return removed
     }
@@ -126,10 +142,12 @@ class GeoIpDatabaseStore(
         }
     }
 
-    private fun File.countValidRanges(isValid: (String) -> Boolean): Int {
+    private fun File.countValidRanges(checkCancelled: () -> Unit, isValid: (String) -> Boolean): Int {
         var count = 0
+        var lines = 0
         bufferedReader().use { reader ->
             reader.forEachLine { line ->
+                if (lines++ % 1024 == 0) checkCancelled()
                 if (isValid(line)) {
                     count += 1
                 }

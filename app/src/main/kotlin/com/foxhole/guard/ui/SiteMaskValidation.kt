@@ -29,7 +29,10 @@ internal fun siteRuleMaskParts(values: List<String>): SiteRuleMaskParts {
                 require(cover.size <= 254 && cidrs.size + cover.size <= 4_096)
                 cidrs.addAll(cover)
             }
-            token.startsWith("cidr:") -> { require(cidrs.size < 4_096); cidrs.add(token.removePrefix("cidr:")) }
+            token.startsWith("cidr:") -> {
+                require(cidrs.size < 4_096)
+                cidrs.add(token.removePrefix("cidr:"))
+            }
             else -> domains.add(token)
         }
     }

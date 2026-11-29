@@ -81,9 +81,12 @@ VPN 接続とペアリング済み OpenWrt ルーターの管理に対応する�
 
 **FoxHole Guard** に広告、利用状況分析、テレメトリーはありません。アプリ一覧、統計、ログ、ルール、ローカル分析結果は、ユーザーが明示的に書き出さない限り端末内に保持されます。
 
-| ![Main](../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main_en.png) | ![Scenarios](../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios_en.png) |
-| :---: | :---: |
-| ![Map](../fastlane/metadata/android/en-US/images/phoneScreenshots/03_map_en.png) | ![Settings](../fastlane/metadata/android/en-US/images/phoneScreenshots/04_settings_en.png) |
+<p align="center">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="ホーム">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="シナリオ">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_map.png" width="24%" alt="マップ">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="設定">
+</p>
 
 ---
 
@@ -91,16 +94,17 @@ VPN 接続とペアリング済み OpenWrt ルーターの管理に対応する�
 
 <a id="whats-new"></a>
 
-> **🆕 新機能と変更点 - 1.0.7 Stable**
+> **🆕 新機能と変更点 - 1.0.8 Stable**
 >
-> - アプリからのルーターの初回インストールと設定を修正しました
-> - TorトランスポートのLyrebirdとconjure-clientを更新しました
-> - ヘルプの各セクションを更新しました
-> - Sentinelのレポートとスキャン履歴を改善しました
-> - ルーター管理インターフェースを更新
-> - インターフェース全般を改善
-> - Sentinel のアプリ選択とデータ取得を改善
-> - ユーザーモードで Tor、I2P、ファイアウォール、Sentinel の設定を利用可能
+> - パフォーマンスの向上
+> - アプリのホーム画面を更新しました
+> - ウィジェットがナイトテーマに合わせて表示されます
+> - 「ヘルプ」でヒントを非表示にできます
+> - ルーターの管理機能を更新しました
+> - 自宅の Wi-Fi では、どの VPN モードでもペア設定済みのルーターを管理できます。
+> - アプリのインターフェースを更新し、使いやすさを改善しました
+> - ホーム画面のウィジェットのデザインを更新しました
+> - コンパクトなボタン型ウィジェットを追加しました
 
 [変更履歴全文](CHANGELOG.md) · [アプリ更新時の継続と制限](app-update-continuation.md).
 
@@ -590,6 +594,10 @@ VPN、Tor、Mixed のプリセットがあります。Mixed は SOCKS5 を VPN�
 
 > [!NOTE]
 > ローカル検索、セットアップ、新規ペアリングには、VPN を停止した所定の Wi-Fi/LAN フローが必要です。既存のペアリングは、下記の信頼・同意条件を満たす場合に、別途有効にしたホーム VPN 経由の管理を利用できます。
+
+<p align="center">
+  <a href="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png"><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
+</p>
 
 設定の OpenWrt を開くと、ルーターをペアリングし、VPN プロファイル、端末ルーティング、プロトコルパッケージ、FoxHole 更新を管理できます。端末互換性とインストール・更新手順は引き続き検証中です。管理スイッチは選択した保存済みペアリングに適用され、オフにしてもルーターの VPN は停止しません。
 

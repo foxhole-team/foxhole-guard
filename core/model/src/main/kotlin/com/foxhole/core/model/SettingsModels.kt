@@ -91,7 +91,13 @@ data class UiSettings(
     val statisticsDockIconEnabled: Boolean = false,
     // A missing field belongs to an existing installation or older backup.
     val interfaceMode: InterfaceMode = InterfaceMode.EXPERT,
-)
+    val hideHints: Boolean = true,
+    // Existing installations keep the original per-mode dock until the owner chooses.
+    val activityDockOverride: Boolean? = null,
+    val parallelTorWithVpn: Boolean = false,
+) {
+    val activityDockVisible: Boolean get() = activityDockOverride ?: (interfaceMode == InterfaceMode.EXPERT)
+}
 
 @Immutable
 data class AppearanceUiState(
@@ -99,6 +105,7 @@ data class AppearanceUiState(
     val accentColor: AccentColor = AccentColor.ORANGE,
     val monochromeEnabled: Boolean = false,
     val pixelArtEnabled: Boolean = true,
+    val hideHints: Boolean = true,
 )
 
 fun UiSettings.appearanceUiState(): AppearanceUiState =
@@ -107,6 +114,7 @@ fun UiSettings.appearanceUiState(): AppearanceUiState =
         accentColor = accentColor,
         monochromeEnabled = monochromeEnabled,
         pixelArtEnabled = pixelArtEnabled,
+        hideHints = hideHints,
     )
 
 fun UiSettings.withAppearanceUiState(value: AppearanceUiState): UiSettings =
@@ -116,6 +124,7 @@ fun UiSettings.withAppearanceUiState(value: AppearanceUiState): UiSettings =
         accentColor = value.accentColor,
         monochromeEnabled = value.monochromeEnabled,
         pixelArtEnabled = value.pixelArtEnabled,
+        hideHints = value.hideHints,
     )
 
 const val TRAFFIC_CHART_RANGE_MIN_MINUTES = 1
@@ -154,6 +163,7 @@ data class CachedActiveProfile(
     val name: String,
     val sourceType: ProfileSourceType,
     val protocolHint: ProtocolHint,
+    val hasSubscriptionExpiry: Boolean = false,
 )
 
 @Serializable

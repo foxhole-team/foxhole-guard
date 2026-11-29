@@ -27,10 +27,14 @@ internal class RouterTransportCleanup(
         if (!started.compareAndSet(false, true)) return
         invalidate()
         io.dispatch(NonCancellable) {
-            try { cleanup(); completed.complete(Unit) }
-            catch (failure: Throwable) {
+            try {
+                cleanup()
+                completed.complete(Unit)
+            } catch (failure: IOException) {
                 completed.completeExceptionally(failure)
-                if (failure !is IOException) throw failure
+            } catch (failure: Throwable) {
+                completed.completeExceptionally(failure)
+                throw failure
             }
         }
     }
@@ -38,7 +42,15 @@ internal class RouterTransportCleanup(
     suspend fun closeAndAwait(timeoutMillis: Long = 5000) = withContext(NonCancellable) {
         require(timeoutMillis in 1L..5000L)
         close()
-        if (withTimeoutOrNull(timeoutMillis) { completed.await(); true } != true) throw IOException("router_cleanup_timeout")
+        if (withTimeoutOrNull(timeoutMillis) {
+                completed.await()
+                true
+            } != true
+        ) {
+            throw IOException(
+                "router_cleanup_timeout"
+            )
+        }
     }
 }
 
@@ -68,15 +80,24 @@ internal class RouterOwnedSocketFactory(private val delegate: SocketFactory) : S
         create { delegate.createSocket(host, port, local, localPort) }
 
     private fun create(open: () -> Socket): Socket {
-        if (invalidated.get()) throw IOException("router_transport_closed")
+        requireValidTransport()
         val socket = open()
         owned.keys.removeAll { it.isClosed }
-        if (owned.size >= 128) { closeRouterTransport(socket); throw IOException("router_socket_limit") }
+        if (owned.size >= 128) {
+            closeRouterTransport(socket)
+            throw IOException("router_socket_limit")
+        }
         owned[socket] = true
-        if (invalidated.get()) {
+        requireValidTransport {
             if (owned.remove(socket) != null) closeRouterTransport(socket)
-            throw IOException("router_transport_closed")
         }
         return socket
+    }
+
+    private inline fun requireValidTransport(onInvalid: () -> Unit = {}) {
+        if (invalidated.get()) {
+            onInvalid()
+            throw IOException("router_transport_closed")
+        }
     }
 }

@@ -5,6 +5,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
+internal class RouterVpnChange(val target: String?, val minimumRevision: Long) {
+    fun confirmedBy(snapshot: RouterControlSnapshot) = snapshot.revision >= minimumRevision &&
+        snapshot.desiredServerId == target && snapshot.connected == (target != null)
+}
+
 internal enum class RouterManagementLanding { HUB, SETTINGS }
 internal enum class RouterControlStage { LOADING, UNPAIRED, DISABLED, CONNECTING, CONNECTED, OFFLINE, PAIRING_REQUIRED }
 internal data class RouterControlState(
@@ -16,6 +21,8 @@ internal data class RouterControlState(
     val selectedServerId: String? = null,
     val error: RouterWizardError? = null,
     val busy: Boolean = false,
+    val vpnChange: RouterVpnChange? = null,
+    val vpnStatusUnknown: Boolean = false,
     val revision: Long = 0,
     val homeAutomationEffective: Boolean = false,
     val clientCreationNeedsSetup: Boolean = false,
@@ -35,7 +42,9 @@ internal data class RouterControlState(
     val updates: RouterUpdateControlState = RouterUpdateControlState(),
 ) {
     val managementAccessUnavailable: Boolean get() = entryAccess in setOf(
-        RouterManagementAccess.VPN_ACTIVE, RouterManagementAccess.UNAVAILABLE)
+        RouterManagementAccess.VPN_ACTIVE, RouterManagementAccess.UNAVAILABLE, RouterManagementAccess.MOBILE
+    )
+    val managementAccessMobile: Boolean get() = entryAccess == RouterManagementAccess.MOBILE
     val managementAccessBlockedByVpn: Boolean get() = entryAccess == RouterManagementAccess.VPN_ACTIVE
     val managementLanding: RouterManagementLanding? get() = when {
         hasConfirmedDirectIp -> RouterManagementLanding.HUB
@@ -51,11 +60,15 @@ internal data class RouterControlState(
     val managementEnabled: Boolean get() = managementConfigured && preferences?.enabled == true
     val canToggleManagement: Boolean get() = managementConfigured && stage != RouterControlStage.CONNECTING &&
         !busy && !updates.running && !engines.running && !vpnServer.running && !vpnServer.requiresRecovery
-    val canAddRouter: Boolean get() = !busy && savedRouters.size < MAX_SAVED_ROUTERS
+    fun showAddRouter(onMobile: Boolean): Boolean = !onMobile && !managementAccessMobile
+    val canAddRouter: Boolean get() = !busy && stage != RouterControlStage.LOADING && stage != RouterControlStage.CONNECTING &&
+        !managementAccessMobile && savedRouters.size < MAX_SAVED_ROUTERS
     val packageRemovalAvailable: Boolean get() = controlsAvailable && snapshot?.packageRemovalAvailable == true
     val controlsAvailable: Boolean get() = stage == RouterControlStage.CONNECTED && !busy && !updates.running && !vpnServer.running && !vpnServer.requiresRecovery && snapshot != null
+    val routerVpnStopAction: Boolean get() = vpnChange?.target != null || snapshot?.desiredServerId != null || snapshot?.connected == true
+    val routerVpnStopPending: Boolean get() = vpnChange != null && vpnChange.target == null
     val canStopVpn: Boolean get() = stage == RouterControlStage.CONNECTED && !busy &&
-        preferences?.enabled == true && snapshot?.desiredServerId != null
+        preferences?.enabled == true && routerVpnStopAction
     val vpnButtonStarts: Boolean get() {
         val active = snapshot?.desiredServerId
         return !updates.running && !(updates.requiresVpnStop && active != null) &&
@@ -63,7 +76,13 @@ internal data class RouterControlState(
     }
     val countryDirectEffective: Boolean? get() {
         val current = snapshot ?: return null
-        val country = if (preferences?.countryAuto == true) routerCountryCode else preferences?.countryCode?.takeIf { it.isNotEmpty() }
+        val country = if (preferences?.countryAuto == true) {
+            routerCountryCode
+        } else {
+            preferences?.countryCode?.takeIf {
+                it.isNotEmpty()
+            }
+        }
         if (country == null) return null
         val rule = current.countries.mapNotNull { it as? JsonObject }.singleOrNull {
             (it["code"] as? JsonPrimitive)?.contentOrNull == country

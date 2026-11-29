@@ -14,7 +14,14 @@ class CliUpdateNoticeContractTest {
     @Test fun fiveSummaryLinesRetainTheFullOwnerApprovedRouterText() {
         listOf("values", "values-ru").forEach { qualifier ->
             val strings = releaseNoteCopy(qualifier)
-            val texts = listOf("router_setup", "app_updates", "notices", "help", "router_management", "pin6").map { topic ->
+            val texts = listOf(
+                "router_setup",
+                "app_updates",
+                "notices",
+                "help",
+                "router_management",
+                "pin6"
+            ).map { topic ->
                 strings.getValue("cli_release_notes_$topic")
             }
             val items = updateNoticeItems(texts.joinToString("\n"))
@@ -22,21 +29,43 @@ class CliUpdateNoticeContractTest {
         }
     }
 
-    @Test fun currentReleaseShowsRouterSetupFixInEveryLanguageAndChannel() {
+    @Test fun currentReleaseShowsTheApprovedNotesInEveryLanguageAndChannel() {
         val expected = listOf(
-            R.string.cli_release_notes_router_setup_107, R.string.cli_release_notes_transport_components_107,
-            R.string.cli_release_notes_help_107, R.string.cli_release_notes_sentinel_107,
-            R.string.cli_release_notes_router_interface_107, R.string.cli_release_notes_general_interface_107,
-            R.string.cli_release_notes_sentinel_apps_data_107, R.string.cli_release_notes_user_modules_107,
+            R.string.cli_release_notes_performance_108,
+            R.string.cli_release_notes_home_screen_108,
+            R.string.cli_release_notes_night_widgets_108,
+            R.string.cli_release_notes_hide_hints_108,
+            R.string.cli_release_notes_router_management_108,
+            R.string.cli_release_notes_router_wifi_management,
+            R.string.cli_release_notes_interface_108,
+            R.string.cli_release_notes_widget_design_108,
+            R.string.cli_release_notes_compact_widget_108,
         )
-        listOf("values", "values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar").forEach { qualifier ->
-            val copy = releaseNoteCopy(qualifier)
-            listOf("cli_release_notes_router_setup_107", "cli_release_notes_transport_components_107",
-                "cli_release_notes_help_107", "cli_release_notes_sentinel_107",
-                "cli_release_notes_router_interface_107", "cli_release_notes_general_interface_107",
-                "cli_release_notes_sentinel_apps_data_107", "cli_release_notes_user_modules_107").forEach { key ->
-                assertTrue("Missing current release copy in $qualifier/$key", copy.getValue(key).isNotBlank())
-            }
+        val names = listOf(
+            "performance",
+            "home_screen",
+            "night_widgets",
+            "hide_hints",
+            "router_management",
+            "interface",
+            "widget_design",
+            "compact_widget",
+        )
+        listOf(
+            "values",
+            "values-ru",
+            "values-de",
+            "values-fr",
+            "values-es",
+            "values-ja",
+            "values-zh-rCN",
+            "values-ar"
+        ).forEach { qualifier ->
+            val localized = releaseNoteCopy(qualifier)
+            val lines = names.map { localized.getValue("cli_release_notes_${it}_108") }.toMutableList()
+            lines.add(names.indexOf("interface"), localized.getValue("cli_release_notes_router_wifi_management"))
+            assertTrue(lines.all { it.isNotBlank() })
+            assertEquals(lines, updateNoticeItems(lines.joinToString("\n")).map { it.text })
         }
         listOf(24, 25, 26, 28, 29, 33).forEach { apiLevel ->
             assertEquals(expected, releaseNoteKeys(apiLevel, "fdroid"))
@@ -50,10 +79,10 @@ class CliUpdateNoticeContractTest {
         val en = releaseNoteCopy("values")
         assertEquals("Доработаны фильтры для маршрутизации web-адресов", ru.getValue("cli_release_notes_web_filters"))
         assertEquals("Доработан визуальный стиль уведомлений", ru.getValue("cli_release_notes_notice_style"))
-        assertEquals("Обновление интерфейса взаимодействия с роутером", ru.getValue("cli_release_notes_router_interface_107"))
+        assertEquals("Обновлен интерфейс управления роутером", ru.getValue("cli_release_notes_router_interface_107"))
         assertEquals("Общие улучшения интерфейса", ru.getValue("cli_release_notes_general_interface_107"))
-        assertEquals("Improved web-address routing filters.", en.getValue("cli_release_notes_web_filters"))
-        assertEquals("Improved the visual style of notifications.", en.getValue("cli_release_notes_notice_style"))
+        assertEquals("Improved web-address routing filters", en.getValue("cli_release_notes_web_filters"))
+        assertEquals("Improved the visual style of notifications", en.getValue("cli_release_notes_notice_style"))
     }
 
     @Test fun noticeOnlyChangesMonochromeAndAcknowledgement() {

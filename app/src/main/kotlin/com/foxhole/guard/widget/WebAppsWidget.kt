@@ -35,6 +35,7 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import com.foxhole.core.model.ThemeMode
 import com.foxhole.core.model.WidgetKindAppearance
 import com.foxhole.guard.FoxholeApplication
 import com.foxhole.guard.R
@@ -82,10 +83,14 @@ class WebAppsWidget : GlanceAppWidget() {
                     context = context,
                     themeMode = settings.ui.themeMode,
                 )
-            val background = widgetBackground(prefs, defaults)
+            val night = settings.ui.themeMode == ThemeMode.OLED
+            val background = widgetBackground(prefs, defaults, night)
             val outlined = widgetOutlineEnabled(prefs, defaults)
             val slots = webAppSlots(LocalSize.current)
-            CompositionLocalProvider(LocalWidgetPixelArtEnabled provides settings.ui.pixelArtEnabled) {
+            CompositionLocalProvider(
+                LocalWidgetNight provides night,
+                LocalWidgetPixelArtEnabled provides settings.ui.pixelArtEnabled
+            ) {
                 WebAppsWidgetContent(
                     context = context,
                     apps = apps.take(slots),
@@ -104,7 +109,7 @@ class WebAppsWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 @androidx.compose.runtime.Composable
-private fun WebAppsWidgetContent(
+internal fun WebAppsWidgetContent(
     context: Context,
     apps: List<WebAppEntity>,
     icons: Map<Long, Bitmap>,
@@ -179,6 +184,8 @@ private fun WebAppWidgetCell(
     textColor: Color,
     modifier: GlanceModifier,
 ) {
+    val night = LocalWidgetNight.current
+    val accent = widgetInk(WIDGET_ACCENT, night)
     val openIntent = WebAppOpenIntents.launchIntent(context, app.id)
     Column(
         modifier = modifier
@@ -189,7 +196,7 @@ private fun WebAppWidgetCell(
         Box {
             if (icon != null) {
                 Image(
-                    provider = ImageProvider(icon),
+                    provider = ImageProvider(widgetImageBitmap(icon, night)),
                     contentDescription = app.name,
                     modifier = GlanceModifier.size(36.dp),
                 )
@@ -199,8 +206,8 @@ private fun WebAppWidgetCell(
                         webAppLetterIconBitmap(
                             label = app.name,
                             sizePx = WIDGET_ICON_PX,
-                            backgroundColor = WIDGET_FALLBACK_TILE.toArgb(),
-                            textColor = WIDGET_ACCENT.toArgb(),
+                            backgroundColor = widgetInk(WIDGET_FALLBACK_TILE, night).toArgb(),
+                            textColor = accent.toArgb(),
                         ),
                     ),
                     contentDescription = app.name,
@@ -214,7 +221,7 @@ private fun WebAppWidgetCell(
                             webAppBadgeBitmap(
                                 count = app.badgeCount,
                                 sizePx = WIDGET_BADGE_PX,
-                                backgroundColor = WIDGET_ACCENT.toArgb(),
+                                backgroundColor = accent.toArgb(),
                                 textColor = Color.Black.toArgb(),
                             ),
                         ),
@@ -248,9 +255,10 @@ internal val WIDGET_OUTLINE_KEY: Preferences.Key<Boolean> = booleanPreferencesKe
 internal fun widgetOutlineEnabled(prefs: Preferences, defaults: WidgetKindAppearance): Boolean =
     prefs[WIDGET_OUTLINE_KEY] ?: defaults.outline
 
-internal fun widgetBackground(prefs: Preferences, defaults: WidgetKindAppearance): WidgetBackground {
-    val isBlack = prefs[WIDGET_BG_BLACK_KEY] ?: defaults.blackBackground
+internal fun widgetBackground(prefs: Preferences, defaults: WidgetKindAppearance, night: Boolean = false): WidgetBackground {
     val alpha = (prefs[WIDGET_ALPHA_KEY] ?: defaults.alphaPercent).coerceIn(0, 100) / 100f
+    if (night) return WidgetBackground(Color.Black.copy(alpha = alpha), Color.White, Color.LightGray, Color.White)
+    val isBlack = prefs[WIDGET_BG_BLACK_KEY] ?: defaults.blackBackground
     return WidgetBackground(
         fill = (if (isBlack) Color.Black else Color.White).copy(alpha = alpha),
         text = if (isBlack) Color.White else Color.Black,

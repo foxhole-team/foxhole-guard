@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_games_direct">Jeux sans VPN</string>
+    <string name="router_games_direct_help">Lorsque le VPN du routeur est connecté et que le routage direct pour votre pays couvre tout le réseau local, le trafic pris en charge passe directement par les relais Steam pour Dota 2 et CS2 et par Riot Direct pour League of Legends et VALORANT. Pour Fortnite, seuls les tests de latence régionaux passent en direct. Les règles VPN explicites pour les appareils et les sites restent applicables.</string>
+</resources>

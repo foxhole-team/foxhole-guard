@@ -50,10 +50,10 @@ import com.foxhole.guard.runtime.TorBridgeUpdateWorker
 import com.foxhole.guard.runtime.TorExitRotationSupervisor
 import com.foxhole.guard.runtime.enqueueQuarantineRuntimeEnforcement
 import com.foxhole.guard.runtime.shouldRearmQuarantineRuntimeEnforcement
-import com.foxhole.guard.widget.FoxStatusWidget
 import com.foxhole.guard.widget.FoxStatusWidgetAnimation
 import com.foxhole.guard.widget.StatusWidget
 import com.foxhole.guard.widget.WebAppsWidget
+import com.foxhole.guard.widget.refreshPlacedWidgets
 import com.foxhole.guard.widget.statusWidgetRuntimeKey
 import com.foxhole.guard.widget.widgetHasPrimaryConnection
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +62,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -117,6 +116,15 @@ class FoxholeApplication :
         observeAppLanguageChanges(appScope) { appGraph.settingsRepository }
 
         appScope.launch {
+            appGraph.settingsRepository.settings
+                .map { Triple(it.widgets, it.ui.themeMode, it.ui.pixelArtEnabled) }
+                .distinctUntilChanged()
+                .collectLatest { (_, theme, _) ->
+                    refreshPlacedWidgets(this@FoxholeApplication, theme == com.foxhole.core.model.ThemeMode.OLED)
+                }
+        }
+
+        appScope.launch {
             delay(BACKGROUND_INITIALIZATION_STARTUP_DELAY_MS)
             initializeInBackground()
         }
@@ -124,6 +132,7 @@ class FoxholeApplication :
 
     private suspend fun initializeInBackground() {
         val startupDependencies: FoxholeStartupDependencies = appGraph
+        com.foxhole.guard.router.RouterUpdateNoticeWorker.schedule(this)
         // Heals a keybox/passphrase split from an interrupted enable-password migration.
         runCatching { appGraph.securityComponents.appLockSetupCoordinator.reconcileKeySources() }
             .onFailure { error ->
@@ -189,23 +198,13 @@ class FoxholeApplication :
                 runCatching { WebAppsWidget().updateAll(this@FoxholeApplication) }
             }
         }
-        appScope.launch {
-            appGraph.settingsRepository.settings
-                .map { it.widgets }
-                .distinctUntilChanged()
-                .drop(1)
-                .collect {
-                    runCatching { WebAppsWidget().updateAll(this@FoxholeApplication) }
-                    runCatching { StatusWidget().updateAll(this@FoxholeApplication) }
-                    runCatching { FoxStatusWidget().updateAll(this@FoxholeApplication) }
-                }
-        }
 
         appScope.launch {
             FoxholeVpnRuntimeBridge.snapshot
                 .map { snapshot -> snapshot.statusWidgetRuntimeKey() }
                 .distinctUntilChanged()
                 .collect {
+                    runCatching { com.foxhole.guard.widget.updateQuickConnectWidgets(this@FoxholeApplication) }
                     runCatching { StatusWidget().updateAll(this@FoxholeApplication) }
                 }
         }

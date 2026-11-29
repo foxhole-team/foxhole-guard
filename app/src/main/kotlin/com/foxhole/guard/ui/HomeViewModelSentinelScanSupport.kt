@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.foxhole.core.model.ApkScanSettings
 import com.foxhole.guard.FoxholeApplication
 import com.foxhole.guard.R
-import com.foxhole.guard.core.sentinel.scanner.SentinelScanControlState
 import com.foxhole.guard.core.sentinel.scanner.ScanReportHistoryState
+import com.foxhole.guard.core.sentinel.scanner.SentinelScanControlState
 import com.foxhole.guard.core.sentinel.sentinelAttempt
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch

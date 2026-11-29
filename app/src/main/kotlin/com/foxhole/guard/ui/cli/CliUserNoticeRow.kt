@@ -9,8 +9,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -18,9 +18,9 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
+import com.foxhole.guard.R
 import com.foxhole.guard.ui.FoxholeBannerEvent
 import com.foxhole.guard.ui.FoxholeBannerTone
-import com.foxhole.guard.R
 
 @Composable
 internal fun CliUserNoticeRow(
@@ -55,14 +55,19 @@ internal fun CliUserNoticeRow(
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            InlineNoticeText(notice.message, icon = when (notice.tone) {
-                FoxholeBannerTone.INFO -> R.drawable.lin_info
-                FoxholeBannerTone.WARNING -> R.drawable.lin_warning
-                FoxholeBannerTone.ERROR -> R.drawable.lin_error
-                FoxholeBannerTone.SUCCESS -> R.drawable.lin_check
-            }, color = color, style = noticeStyle,
+            InlineNoticeText(
+                notice.message,
+                icon = when (notice.tone) {
+                    FoxholeBannerTone.INFO -> R.drawable.lin_info
+                    FoxholeBannerTone.WARNING -> R.drawable.lin_warning
+                    FoxholeBannerTone.ERROR -> R.drawable.lin_error
+                    FoxholeBannerTone.SUCCESS -> R.drawable.lin_check
+                },
+                color = color,
+                style = noticeStyle,
                 modifier = Modifier.fillMaxWidth().noticeRemainingLine(progress, color).padding(12.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite })
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
         }
     }
 }

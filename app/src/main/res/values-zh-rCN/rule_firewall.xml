@@ -1,0 +1,7 @@
+<resources>
+    <string name="rule_firewall_confirm_title">需要确认</string>
+    <string name="rule_firewall_block_message">启用防火墙可始终阻止所选应用的流量。保持关闭时，只有在 Guard 运行 TOR、VPN、I2P 或 DNS 过滤时，此规则才会生效。</string>
+    <string name="rule_firewall_exclude_message">启用防火墙可始终排除所选应用。保持关闭时，只有在 Guard 运行 TOR、VPN、I2P 或 DNS 过滤时，此规则才会生效。</string>
+    <string name="rule_firewall_keep_off">保持关闭</string>
+    <string name="rule_firewall_enable_now">立即启用</string>
+</resources>

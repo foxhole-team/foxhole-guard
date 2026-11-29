@@ -8,12 +8,17 @@ import com.foxhole.core.runtime.GeoIpDatabaseMetadata
 import com.foxhole.core.runtime.GeoIpDatabaseStore
 import com.foxhole.core.runtime.network.PublicRemoteDns
 import com.foxhole.guard.BuildConfig
+import com.foxhole.guard.core.data.executeCancellableResponse
 import com.foxhole.guard.core.data.withBoundedRemoteFetchTimeouts
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.CacheControl
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -22,7 +27,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.security.DigestInputStream
+import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.time.Instant
 
@@ -48,7 +53,7 @@ internal fun geoIpInstallDecision(
         installedGeneratedAt != null && incomingGeneratedAt.isBefore(installedGeneratedAt) ->
             GeoIpInstallDecision.ROLLBACK
 
-        incomingGeneratedAt == installedGeneratedAt || incomingVersion == installedVersion ->
+        installedVersion != null && (incomingGeneratedAt == installedGeneratedAt || incomingVersion == installedVersion) ->
             GeoIpInstallDecision.UP_TO_DATE
 
         else -> GeoIpInstallDecision.INSTALL
@@ -58,6 +63,7 @@ data class GeoIpUpdateResult(
     val status: GeoIpUpdateStatus,
     val metadata: GeoIpDatabaseMetadata? = null,
     val reason: String? = null,
+    val failure: GeoIpFailure? = null,
 )
 
 @Serializable
@@ -100,9 +106,9 @@ class GeoIpUpdateClient(
     suspend fun checkForUpdate(store: GeoIpDatabaseStore): Boolean? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val manifest = guardedClient().fetchVerifiedManifest()
-                manifest.version.isNotBlank() && manifest.decide(store) == GeoIpInstallDecision.INSTALL
-            }.getOrNull()
+                val (_, manifest) = guardedClient().fetchVerifiedManifest(manifestUrl().asPublicHttpsUrl())
+                manifest.decide(store) == GeoIpInstallDecision.INSTALL
+            }.getOrElse { if (it is CancellationException || it is Error) throw it else null }
         }
 
     private fun FoxholeGeoIpManifest.decide(store: GeoIpDatabaseStore): GeoIpInstallDecision =
@@ -110,7 +116,12 @@ class GeoIpUpdateClient(
             incomingGeneratedAt = Instant.parse(generatedAt),
             incomingVersion = version,
             installedGeneratedAt = installedGeneratedAt(),
-            installedVersion = store.readMetadata()?.version,
+            installedVersion = store.readMetadata()?.version?.takeIf {
+                store.installedSizesMatch(
+                    artifactNamed(EXPECTED_IPV4_FILE).size,
+                    artifactNamed(EXPECTED_IPV6_FILE).size
+                )
+            },
         )
 
     suspend fun update(
@@ -122,20 +133,16 @@ class GeoIpUpdateClient(
             runCatching {
                 val client = guardedClient()
                 onPhase(RemoteUpdatePhase.CHECKING)
-                val manifest = client.fetchVerifiedManifest()
+                val (manifestUrl, manifest) = client.fetchVerifiedManifest(manifestUrl().asPublicHttpsUrl())
                 when (manifest.decide(store)) {
                     GeoIpInstallDecision.UP_TO_DATE ->
                         return@runCatching GeoIpUpdateResult(status = GeoIpUpdateStatus.UP_TO_DATE)
 
                     GeoIpInstallDecision.ROLLBACK ->
-                        error(
-                            "geoip manifest is older than the installed one " +
-                                "(incoming=${manifest.generatedAt} installed=${installedGeneratedAt()})",
-                        )
+                        throw GeoIpFailureException(GeoIpFailure.MANIFEST, "GeoIP feed rollback refused")
 
                     GeoIpInstallDecision.INSTALL -> Unit
                 }
-                val manifestUrl = manifestUrl().asPublicHttpsUrl()
                 val ipv4 = manifest.artifactNamed(EXPECTED_IPV4_FILE)
                 val ipv6 = manifest.artifactNamed(EXPECTED_IPV6_FILE)
                 onPhase(RemoteUpdatePhase.DOWNLOADING)
@@ -155,13 +162,21 @@ class GeoIpUpdateClient(
                 onPhase(RemoteUpdatePhase.VERIFYING)
                 val metadata =
                     try {
-                        store.install(
-                            version = manifest.version,
-                            sourceRepo = SOURCE_REPO,
-                            license = SOURCE_LICENSE,
-                            ipv4File = ipv4File,
-                            ipv6File = ipv6File,
-                        )
+                        val coroutine = currentCoroutineContext()
+                        try {
+                            store.install(
+                                version = manifest.version,
+                                sourceRepo = SOURCE_REPO,
+                                license = SOURCE_LICENSE,
+                                ipv4File = ipv4File,
+                                ipv6File = ipv6File,
+                                checkCancelled = { coroutine.ensureActive() },
+                            )
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            throw GeoIpFailureException(GeoIpFailure.INSTALL, "GeoIP installation failed", failure)
+                        }
                     } finally {
                         ipv4File.delete()
                         ipv6File.delete()
@@ -169,24 +184,49 @@ class GeoIpUpdateClient(
                 recordInstalledGeneratedAt(manifest.generatedAt)
                 GeoIpUpdateResult(status = GeoIpUpdateStatus.UPDATED, metadata = metadata)
             }.getOrElse { error ->
+                if (error is CancellationException || error is Error) throw error
+                val safe = error as? GeoIpFailureException
                 GeoIpUpdateResult(
                     status = GeoIpUpdateStatus.FAILED,
-                    reason = error.message ?: error.javaClass.simpleName,
+                    reason = safe?.message ?: "GeoIP transport failed (${error.javaClass.simpleName})",
+                    failure = safe?.kind ?: GeoIpFailure.NETWORK
                 )
             }
         }
 
     /** Manifest + detached signature, verified against the pinned FoxHole DB key, then validated. */
-    private fun OkHttpClient.fetchVerifiedManifest(): FoxholeGeoIpManifest {
-        val manifestUrl = manifestUrl().asPublicHttpsUrl()
-        val manifestBytes = getBytes(manifestUrl, MAX_PACKAGE_BYTES, "geoip manifest")
-        val signatureBytes =
-            getBytes(manifestUrl.signatureUrl(), MAX_SIGNATURE_BYTES, "geoip manifest signature")
-        requireFoxholeDbManifestSignature(manifestBytes, signatureBytes)
-        val manifest = json.decodeFromString<FoxholeGeoIpManifest>(manifestBytes.toString(Charsets.UTF_8))
-        manifest.requireValid()
-        return manifest
+    private suspend fun OkHttpClient.fetchVerifiedManifest(start: HttpUrl): Pair<HttpUrl, FoxholeGeoIpManifest> {
+        val signed = readVerifiedGeoIpPair { revalidate ->
+            val manifest =
+                getGeo(
+                    start,
+                    "manifest",
+                    revalidate
+                ) { url, body -> url to body.boundedMetadata(MAX_PACKAGE_BYTES, GeoIpFailure.MANIFEST) }
+            val signature =
+                getGeo(
+                    manifest.first.signatureUrl(),
+                    "signature",
+                    revalidate
+                ) { _, body -> body.boundedMetadata(MAX_SIGNATURE_BYTES, GeoIpFailure.SIGNATURE) }
+            GeoIpSignedDocument(manifest.first, manifest.second, signature)
+        }
+        val manifest = try {
+            json.decodeFromString<FoxholeGeoIpManifest>(
+                signed.bytes.toString(Charsets.UTF_8)
+            ).also { it.requireValid() }
+        } catch (failure: IllegalArgumentException) {
+            throw GeoIpFailureException(GeoIpFailure.MANIFEST, "Invalid signed GeoIP metadata", failure)
+        }
+        return signed.url to manifest
     }
+
+    private fun ResponseBody.boundedMetadata(limit: Long, failure: GeoIpFailure): ByteArray =
+        try { readBytesCapped(limit) } catch (
+            problem: IllegalArgumentException
+        ) { throw GeoIpFailureException(failure, "GeoIP response exceeds its size limit", problem) } catch (
+            problem: IllegalStateException
+        ) { throw GeoIpFailureException(failure, "Invalid GeoIP response size", problem) }
 
     private fun FoxholeGeoIpManifest.requireValid() {
         require(schema == EXPECTED_MANIFEST_SCHEMA) { "unsupported geoip manifest schema" }
@@ -229,25 +269,33 @@ class GeoIpUpdateClient(
         return artifact
     }
 
-    private fun OkHttpClient.downloadVerified(
+    private suspend fun OkHttpClient.downloadVerified(
         manifestUrl: HttpUrl,
         artifact: FoxholeGeoIpArtifact,
         label: String,
         onProgress: (Long) -> Unit,
     ): File {
-        val url = requireNotNull(manifestUrl.resolve(artifact.file)) { "invalid url for ${artifact.file}" }
-        val target = downloadToTempFile(url, artifact.size, label, onProgress)
+        val url = requireNotNull(manifestUrl.resolve(artifact.file))
+        val digest = MessageDigest.getInstance("SHA-256")
+        val target = try { File.createTempFile("geoip-download", ".csv", appContext.cacheDir) } catch (
+            failure: IOException
+        ) { throw GeoIpFailureException(GeoIpFailure.INSTALL, "Cannot stage GeoIP file", failure) }
         var keep = false
         try {
-            require(target.length() == artifact.size) { "$label size mismatch" }
-            require(target.sha256Hex() == artifact.sha256) { "$label sha256 mismatch" }
-            keep = true
-        } finally {
-            if (!keep) {
-                target.delete()
+            val count = DigestOutputStream(target.outputStream().buffered(), digest).use { output ->
+                getGeo(url, label, false) { _, body ->
+                    body.byteStream().use {
+                        it.copyCappedTo(output, artifact.size, label, onProgress)
+                    }
+                }
             }
-        }
-        return target
+            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+            if (count != artifact.size || actual != artifact.sha256) {
+                throw GeoIpFailureException(GeoIpFailure.INTEGRITY, "GeoIP artifact size or SHA-256 differs")
+            }
+            keep = true
+            return target
+        } finally { if (!keep) target.delete() }
     }
 
     private fun guardedClient(): OkHttpClient =
@@ -263,79 +311,50 @@ class GeoIpUpdateClient(
     private fun String.asPublicHttpsUrl(): HttpUrl =
         ensurePublicHttpsUrl(resolveHost = true, resolver = resolver)
 
-    private fun OkHttpClient.getBytes(
-        url: HttpUrl,
-        maxBytes: Long,
+    private suspend fun <T : Any> OkHttpClient.getGeo(
+        initial: HttpUrl,
         label: String,
-    ): ByteArray {
-        url.requirePublicHttpsUrl(resolveHost = true, resolver = resolver)
-        newCall(Request.Builder().url(url).get().build()).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IOException("$label request failed with HTTP ${response.code}")
-            }
-            return requireNotNull(response.body) { "$label response body is empty" }
-                .readBytesCapped(maxBytes)
-        }
-    }
-
-    private fun HttpUrl.signatureUrl(): HttpUrl =
-        newBuilder()
-            .encodedPath("$encodedPath.sig")
-            .build()
-
-    // Streamed digest: the range CSVs are tens of megabytes and must not visit the heap whole.
-    private fun File.sha256Hex(): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        DigestInputStream(inputStream().buffered(), digest).use { input ->
-            val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
-            while (input.read(buffer) != -1) {
-                // DigestInputStream updates the digest.
-            }
-        }
-        return digest.digest().joinToString(separator = "") { byte -> "%02x".format(byte) }
-    }
-
-    private fun OkHttpClient.downloadToTempFile(
-        url: HttpUrl,
-        maxBytes: Long,
-        label: String,
-        onProgress: (Long) -> Unit,
-    ): File {
-        url.requirePublicHttpsUrl(resolveHost = true, resolver = resolver)
-        val target = File.createTempFile("geoip-download", ".csv", appContext.cacheDir)
-        var completed = false
-        try {
-            newCall(Request.Builder().url(url).get().build()).execute().use { response ->
-                if (!response.isSuccessful) {
-                    throw IOException("$label request failed with HTTP ${response.code}")
-                }
-                val total =
-                    requireNotNull(response.body) { "$label response body is empty" }
-                        .streamCappedTo(target, maxBytes, label, onProgress)
-                if (total < MIN_DATABASE_BYTES) {
-                    throw IOException("$label too small: $total bytes")
+        revalidate: Boolean,
+        read: (HttpUrl, ResponseBody) -> T
+    ): T {
+        var url = initial
+        repeat(6) {
+            currentCoroutineContext().ensureActive()
+            url.requirePublicHttpsUrl(resolveHost = true, resolver = resolver)
+            val request = Request.Builder().url(url).apply {
+                if (revalidate) cacheControl(CacheControl.FORCE_NETWORK)
+            }.get().build()
+            var next: HttpUrl? = null
+            val result = executeCancellableResponse(request) { response ->
+                if (response.isRedirect) {
+                    next = validatedRedirect(response.header("Location")?.let(url::resolve), initial)
+                    null
+                } else {
+                    if (!response.isSuccessful) {
+                        throw GeoIpFailureException(
+                            GeoIpFailure.NETWORK,
+                            "GeoIP $label HTTP ${response.code}"
+                        )
+                    }
+                    read(url, requireNotNull(response.body))
                 }
             }
-            completed = true
-        } finally {
-            if (!completed) {
-                target.delete()
-            }
+            if (result != null) return result
+            url = requireNotNull(next)
+        }
+        throw IOException("Too many GeoIP redirects")
+    }
+
+    private fun validatedRedirect(destination: HttpUrl?, initial: HttpUrl): HttpUrl {
+        val target = destination ?: throw IOException("Invalid GeoIP redirect")
+        val sameOrigin = target.scheme == "https" && target.host == initial.host && target.port == initial.port
+        if (!sameOrigin || target.username.isNotEmpty() || target.password.isNotEmpty()) {
+            throw IOException("Invalid GeoIP redirect")
         }
         return target
     }
 
-    private fun ResponseBody.streamCappedTo(
-        target: File,
-        maxBytes: Long,
-        label: String,
-        onProgress: (Long) -> Unit,
-    ): Long =
-        byteStream().use { input ->
-            target.outputStream().buffered().use { output ->
-                input.copyCappedTo(output, maxBytes, label, onProgress)
-            }
-        }
+    private fun HttpUrl.signatureUrl(): HttpUrl = newBuilder().encodedPath("$encodedPath.sig").build()
 
     private fun InputStream.copyCappedTo(
         output: OutputStream,
@@ -352,9 +371,11 @@ class GeoIpUpdateClient(
             }
             total += read
             if (total > maxBytes) {
-                throw IOException("$label exceeded $maxBytes bytes")
+                throw GeoIpFailureException(GeoIpFailure.INTEGRITY, "$label exceeds signed size")
             }
-            output.write(buffer, 0, read)
+            try { output.write(buffer, 0, read) } catch (
+                failure: IOException
+            ) { throw GeoIpFailureException(GeoIpFailure.INSTALL, "Cannot write GeoIP staging file", failure) }
             onProgress(total)
         }
         return total

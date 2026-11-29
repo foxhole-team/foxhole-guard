@@ -31,7 +31,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +64,26 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
+internal fun CliMapSectionHeading(title: Int, icon: Int, tag: String, modifier: Modifier = Modifier) {
+    val color = LocalCliColors.current.accent
+    Row(
+        modifier.fillMaxWidth().padding(vertical = CliSpacing.xs).semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm, Alignment.Start),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CliIcon(icon, null, size = 18.dp, tint = color)
+        val shown = com.foxhole.guard.ui.cli.cliHeadingText(stringResource(title))
+        Text(
+            shown,
+            Modifier.weight(1f, fill = false).testTag(tag),
+            style = com.foxhole.guard.ui.cli.cliPanelTitleStyle(shown),
+            color = color,
+            textAlign = TextAlign.Start
+        )
+    }
+}
+
+@Composable
 internal fun CliRouteScheme(
     state: TrafficMapUiState,
     mode: CliRouteMode,
@@ -70,6 +93,7 @@ internal fun CliRouteScheme(
     torExitCountryCode: String?,
     showHeader: Boolean = true,
     modifier: Modifier = Modifier,
+    prominentHeader: Boolean = false,
 ) {
     val colors = LocalCliColors.current
     val labels = CliRouteLabels(
@@ -78,7 +102,7 @@ internal fun CliRouteScheme(
         proxy = stringResource(
             if (state.lanProxyEnabled) R.string.cli_rt_proxy_lan else R.string.cli_rt_proxy,
         ),
-        direct = stringResource(R.string.traffic_map_route_mode_direct).lowercase(),
+        direct = stringResource(R.string.traffic_map_route_mode_direct),
         firewall = stringResource(R.string.cli_rt_firewall),
         i2pConnection = state.i2pCarrier?.let { carrier ->
             stringResource(i2pRouteConnectionLabelRes(carrier))
@@ -99,7 +123,15 @@ internal fun CliRouteScheme(
     val drift = remember(driftPhase) { derivedStateOf { driftPhase.value * DRIFT_CYCLE } }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CliSpacing.sm)) {
         if (showHeader) {
-            Text(text = stringResource(R.string.cli_rt_header), style = CliType.small, color = colors.dim)
+            if (prominentHeader) {
+                CliMapSectionHeading(
+                    R.string.cli_cfg_home_additional_info_route,
+                    R.drawable.lin_link,
+                    "guard_map_route_title"
+                )
+            } else {
+                Text(text = stringResource(R.string.cli_rt_header), style = CliType.small, color = colors.dim)
+            }
         }
         Row(
             modifier = Modifier.height(IntrinsicSize.Min),
@@ -603,7 +635,7 @@ private fun CliRouteParts.i2pLane(carrier: TrafficMapI2pCarrier): CliRouteLaneMo
             carrier.i2pRouteColor(colors),
             icon = R.drawable.lin_incognito,
             role = CliRouteNodeRole.I2P,
-            caption = "i2p",
+            caption = "I2P",
         ),
     ),
     segments = listOf(

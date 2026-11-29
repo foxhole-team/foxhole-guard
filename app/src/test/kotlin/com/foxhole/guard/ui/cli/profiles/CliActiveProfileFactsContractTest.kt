@@ -38,12 +38,12 @@ class CliActiveProfileFactsContractTest {
 
         assertTrue(profilesPanel.contains("title = stringResource(R.string.cli_prof_available_title)"))
         assertTrue(tableHeader.contains("R.string.cli_prof_table_profile_name"))
-        assertTrue(tableHeader.contains("R.string.cli_prof_table_vpn"))
+        assertTrue(tableHeader.contains("R.string.cli_prof_facts_protocol"))
         assertTrue(!tableHeader.contains("R.string.cli_home_key_profile"))
         assertTrue(!tableHeader.contains("R.string.cli_home_key_protocol"))
         assertTrue(home.contains("R.string.cli_prof_title"))
         assertTrue(home.contains("R.string.cli_home_key_profile"))
-        assertTrue(home.contains("R.string.cli_home_key_protocol"))
+        assertTrue(home.contains("R.string.cli_prof_facts_protocol"))
     }
 
     private fun source(relative: String): String =

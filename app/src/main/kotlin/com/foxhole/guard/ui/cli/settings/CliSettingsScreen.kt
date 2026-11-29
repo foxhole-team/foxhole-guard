@@ -40,8 +40,6 @@ import com.foxhole.core.model.ThemeMode
 import com.foxhole.core.model.TrafficMode
 import com.foxhole.core.model.TunStack
 import com.foxhole.guard.R
-import com.foxhole.guard.ui.cli.help.GuardHelpState
-import com.foxhole.guard.ui.cli.help.rememberGuardHelpState
 import com.foxhole.guard.router.ui.GuardRouterManagementScreen
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.SettingsRouteUiState
@@ -56,8 +54,8 @@ import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.LocalCliPixelArtEnabled
 import com.foxhole.guard.ui.cli.LocalCliType
 import com.foxhole.guard.ui.cli.cliAccentSwatch
-import com.foxhole.guard.ui.cli.cliFontSizeForMode
 import com.foxhole.guard.ui.cli.cliFontPreviewStyle
+import com.foxhole.guard.ui.cli.cliFontSizeForMode
 import com.foxhole.guard.ui.cli.cliPixelFontSizeForMonoSp
 import com.foxhole.guard.ui.cli.cliResolvedThemeMode
 import com.foxhole.guard.ui.cli.cliScreenTag
@@ -78,6 +76,8 @@ import com.foxhole.guard.ui.cli.components.CliStringSetSaver
 import com.foxhole.guard.ui.cli.components.CliToggleRow
 import com.foxhole.guard.ui.cli.components.LocalCliIconMetricOverrides
 import com.foxhole.guard.ui.cli.components.LocalCliPanelRowContentOffset
+import com.foxhole.guard.ui.cli.help.GuardHelpState
+import com.foxhole.guard.ui.cli.help.rememberGuardHelpState
 import com.foxhole.guard.ui.cli.logs.CliLogsScreen
 import com.foxhole.guard.ui.cli.stats.CliStatsScreen
 import com.foxhole.guard.ui.onAccentColorSelected
@@ -85,6 +85,7 @@ import com.foxhole.guard.ui.onAtomicConnectionChanged
 import com.foxhole.guard.ui.onAutoReconnectChanged
 import com.foxhole.guard.ui.onAutoStartChanged
 import com.foxhole.guard.ui.onCoreTuningChanged
+import com.foxhole.guard.ui.onHideHintsChanged
 import com.foxhole.guard.ui.onHomeAdditionalInfoCategorySelected
 import com.foxhole.guard.ui.onInterfaceModeSelected
 import com.foxhole.guard.ui.onLatencyProbeMethodSelected
@@ -105,19 +106,21 @@ import com.foxhole.guard.ui.onWebAppsEnabledChanged
 internal fun CliSettingsScreen(
     viewModel: HomeViewModel,
     modifier: Modifier = Modifier,
-    openRouterRequested: Boolean = false,
-    onRouterRequestConsumed: () -> Unit = {},
+    routerPage: Boolean = false,
+    onOpenRouter: () -> Unit,
     onRouterClosed: () -> Unit = {},
 ) {
     val state by viewModel.settingsRouteState.collectAsStateWithLifecycle()
     var subScreen by rememberSaveable { mutableStateOf<String?>(null) }
     val helpState = rememberGuardHelpState()
-    LaunchedEffect(openRouterRequested) {
-        if (openRouterRequested) {
-            subScreen = SUB_ROUTER
-            onRouterRequestConsumed()
+    // Older saved settings screens stored OpenWrt as a settings subpage.
+    LaunchedEffect(subScreen, routerPage) {
+        if (!routerPage && subScreen == SUB_ROUTER) {
+            subScreen = null
+            onOpenRouter()
         }
     }
+    val visibleSubScreen = if (routerPage) SUB_ROUTER else subScreen
     val pixelArtEnabled = LocalCliPixelArtEnabled.current
     val iconMetrics = cliSettingsIconMetrics(pixelArtEnabled)
     val baseTypography = cliSettingsTypographyFor(LocalCliType.current, pixelArtEnabled)
@@ -151,16 +154,16 @@ internal fun CliSettingsScreen(
     }
 
     val closeSubScreen: () -> Unit = {
-        if (subScreen == SUB_ROUTER) onRouterClosed() else subScreen = null
+        if (routerPage) onRouterClosed() else subScreen = null
     }
-    BackHandler(enabled = subScreen != null, onBack = closeSubScreen)
+    BackHandler(enabled = visibleSubScreen != null, onBack = closeSubScreen)
     CompositionLocalProvider(
         LocalCliIconMetricOverrides provides iconMetrics,
         LocalCliType provides settingsTypography,
         LocalCliPanelRowContentOffset provides CLI_SETTINGS_ROW_CONTENT_LIFT,
     ) {
         AnimatedContent(
-            targetState = subScreen,
+            targetState = visibleSubScreen,
             transitionSpec = { cliSlide(forward = targetState != null) },
             modifier = modifier,
             label = "cfgSub",
@@ -182,7 +185,9 @@ internal fun CliSettingsScreen(
                     state = state,
                     expandedSections = expandedSections,
                     onToggleSection = onToggleSection,
-                    onOpenSub = { subScreen = it },
+                    onOpenSub = { sub ->
+                        if (sub == SUB_ROUTER) onOpenRouter() else subScreen = sub
+                    },
                 )
             }
         }
@@ -323,8 +328,7 @@ private fun CliSettingsRootColumn(
             Spacer(modifier = Modifier.height(CliSpacing.sm))
             CliMoreSection(
                 viewModel = viewModel,
-                statisticsDockIconEnabled = state.settings.ui.statisticsDockIconEnabled,
-                showDiagnostics = expert,
+                showStatistics = !expert || !state.settings.ui.statisticsDockIconEnabled,
                 onOpenSub = onOpenSub,
             )
             CliChromeTailSpacer()
@@ -363,7 +367,7 @@ private fun CliCfgSubScreen(
                 .testTag(cliScreenTag(CliScreen.STATS)),
         )
         SUB_ABOUT -> CliAboutSubScreen(viewModel, modifier)
-        SUB_HELP -> CliHelpSubScreen(modifier, helpState)
+        SUB_HELP -> CliHelpSubScreen(modifier, helpState, onHideHints = viewModel::onHideHintsChanged)
         else -> LaunchedEffect(key) { onBack() }
     }
 }
@@ -569,6 +573,8 @@ private fun CliApplicationSection(
         CliRowDivider()
         CliInterfaceModeRow(settings.ui.interfaceMode, viewModel::onInterfaceModeSelected)
         CliRowDivider()
+        CliHideHintsSettingsRow(settings.ui.hideHints, viewModel::onHideHintsChanged)
+        CliRowDivider()
         val systemAppearanceLabel = stringResource(R.string.cli_cfg_appearance_system)
         val darkAppearanceLabel = stringResource(R.string.cli_cfg_appearance_dark)
         val oledAppearanceLabel = stringResource(R.string.cli_cfg_appearance_oled)
@@ -614,15 +620,17 @@ private fun CliApplicationSection(
             icon = R.drawable.lin_terminal,
         )
         CliRowDivider()
-        CliAccentColorRow(viewModel = viewModel, settings = settings)
-        CliRowDivider()
-        CliToggleRow(
-            label = stringResource(R.string.cli_cfg_monochrome),
-            checked = settings.ui.monochromeEnabled,
-            onToggle = viewModel::onMonochromeEnabledChanged,
-            icon = R.drawable.lin_star,
-        )
-        CliRowDivider()
+        if (settings.ui.themeMode != ThemeMode.OLED) {
+            CliAccentColorRow(viewModel = viewModel, settings = settings)
+            CliRowDivider()
+            CliToggleRow(
+                label = stringResource(R.string.cli_cfg_monochrome),
+                checked = settings.ui.monochromeEnabled,
+                onToggle = viewModel::onMonochromeEnabledChanged,
+                icon = R.drawable.lin_star,
+            )
+            CliRowDivider()
+        }
         CliHomeAdditionalInfoRows(viewModel = viewModel, settings = settings)
         CliRowDivider()
         if (settings.ui.interfaceMode == InterfaceMode.EXPERT) {
@@ -678,6 +686,7 @@ private fun CliLanguageRow(
         },
         selectedId = settings.ui.locale.name,
         onSelect = { id -> viewModel.onLocaleSelected(AppLocale.valueOf(id)) },
+        alignMenuToEnd = true,
         showSelectedOptionIcon = true,
     )
 }
@@ -730,8 +739,7 @@ private fun CliHomeAdditionalInfoRows(
 @Composable
 private fun CliMoreSection(
     viewModel: HomeViewModel,
-    statisticsDockIconEnabled: Boolean,
-    showDiagnostics: Boolean,
+    showStatistics: Boolean,
     onOpenSub: (String) -> Unit,
 ) {
     val iconLift = cliSettingsMoreIconLiftFor(LocalCliPixelArtEnabled.current)
@@ -757,7 +765,7 @@ private fun CliMoreSection(
             headingLabel = true,
             onTap = { onOpenSub(SUB_LOGS) },
         )
-        CliSettingsAnimatedRows(visible = showDiagnostics && !statisticsDockIconEnabled) {
+        CliSettingsAnimatedRows(visible = showStatistics) {
             CliDivider()
             CliActionRow(
                 label = stringResource(R.string.cli_dock_stats),
@@ -771,7 +779,7 @@ private fun CliMoreSection(
         CliDivider()
         CliActionRow(
             label = stringResource(R.string.cli_cfg_more_help),
-            icon = R.drawable.lin_info,
+            icon = R.drawable.lin_help,
             iconOffsetY = iconLift,
             headingLabel = true,
             onTap = { onOpenSub(SUB_HELP) },

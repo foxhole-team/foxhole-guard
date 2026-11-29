@@ -1,17 +1,13 @@
 package com.foxhole.guard.router
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class RouterCompactBootstrapServiceTest {
     private class Client : RouterSshClient {
         var backup = "4096\n"
@@ -31,67 +27,79 @@ class RouterCompactBootstrapServiceTest {
             RouterReadCommand.CONFIGURATION -> byteArrayOf()
             RouterReadCommand.KERNEL_PACKAGE -> """[{"name":"kernel","version":"${RouterCompactBootstrapFixtures.KERNEL}"}]""".toByteArray()
             RouterReadCommand.PACKAGE_MANIFEST -> packageReceipt
-            RouterReadCommand.MOBILE_CERTIFICATE -> requireNotNull(javaClass.getResourceAsStream("/router/router-fixture.crt")).use { it.readBytes() }
+            RouterReadCommand.MOBILE_CERTIFICATE -> requireNotNull(
+                javaClass.getResourceAsStream("/router/router-fixture.crt")
+            ).use { it.readBytes() }
             else -> error("unexpected read")
         }
-        override fun readCompactBackupBytes(): ByteArray { backupReads++; return backup.toByteArray() }
-        override fun install(script: RouterVerifiedInstallScript, command: RouterInstallCommand) { installCount++; this.command = command.command }
+        override fun readCompactBackupBytes(): ByteArray {
+            backupReads++
+            return backup.toByteArray()
+        }
+        override fun install(script: RouterVerifiedInstallScript, command: RouterInstallCommand) {
+            installCount++
+            this.command = command.command
+        }
         override fun bootstrapEnrollment() = """{"schema":1,"status":"already_configured","bootstrapPin":null,"expiresInSeconds":0}""".toByteArray()
         override fun close() { closed = true }
     }
 
-    @Test fun secondInspectionCannotSilentlySwitchAConfirmedStorageModeOrOmitTheNewBackup() = runTest {
+    @Test fun secondInspectionCannotSilentlySwitchAConfirmedStorageModeOrOmitTheNewBackup() = runBlocking {
         val fixture = RouterCompactBootstrapFixtures()
         fixture.release.initialize()
         val client = Client()
-        val service = WifiRouterSetupService(fixture.release, { _, _ -> client }, {}, StandardTestDispatcher(testScheduler))
+        val service = WifiRouterSetupService(fixture.release, { _, _ -> client }, {}, Dispatchers.IO)
         val password = "synthetic".toCharArray()
-        val inspection = async { service.inspect("192.168.1.1", byteArrayOf(1), password, fixture.selection(RouterInstallProtocol.VLESS)) }
-        runCurrent()
-        val proposal = inspection.await()
+        val proposal = service.inspect(
+            "192.168.1.1",
+            byteArrayOf(1),
+            password,
+            fixture.selection(RouterInstallProtocol.VLESS)
+        )
         assertEquals(RouterStorageMode.FLASH, proposal.storageMode)
         assertArrayEquals(CharArray(password.size), password)
         // Original budget fits, but a larger backup no longer fits the current memory facts.
         client.memoryKiB = 70_000
         client.backup = "67108864\n"
-        val install = async { runCatching { service.install(proposal, licenseAccepted = true) }.exceptionOrNull() }
-        runCurrent()
-        val failure = install.await()
+        val failure = runCatching { service.install(proposal, licenseAccepted = true) }.exceptionOrNull()
         assertTrue(failure is RouterSetupFailure && failure.kind == RouterWizardError.STORAGE)
         assertEquals(0, client.installCount)
         assertEquals(2, client.backupReads)
         assertTrue(client.closed)
     }
 
-    @Test fun unknownBackupRefusesInspectionClosesTheSessionAndWipesThePassword() = runTest {
+    @Test fun unknownBackupRefusesInspectionClosesTheSessionAndWipesThePassword() = runBlocking {
         val fixture = RouterCompactBootstrapFixtures()
         fixture.release.initialize()
         val client = Client().apply { backup = "not available" }
-        val service = WifiRouterSetupService(fixture.release, { _, _ -> client }, {}, StandardTestDispatcher(testScheduler))
+        val service = WifiRouterSetupService(fixture.release, { _, _ -> client }, {}, Dispatchers.IO)
         val password = "synthetic".toCharArray()
-        val inspection = async { runCatching { service.inspect("192.168.1.1", byteArrayOf(1), password,
-            fixture.selection(RouterInstallProtocol.VLESS)) }.exceptionOrNull() }
-        runCurrent()
-        assertTrue(inspection.await() is RouterSetupFailure)
+        val failure = runCatching {
+            service.inspect(
+                "192.168.1.1",
+                byteArrayOf(1),
+                password,
+                fixture.selection(RouterInstallProtocol.VLESS)
+            )
+        }.exceptionOrNull()
+        assertTrue(failure is RouterSetupFailure)
         assertEquals(0, client.installCount)
         assertTrue(client.closed)
         assertArrayEquals(CharArray(password.size), password)
     }
 
-    @Test fun successfulClientOnlyInstallUsesExactConfirmedSlotsAndNoServerFlag() = runTest {
+    @Test fun successfulClientOnlyInstallUsesExactConfirmedSlotsAndNoServerFlag() = runBlocking {
         val fixture = RouterCompactBootstrapFixtures()
         fixture.release.initialize()
         val client = Client()
-        val service = WifiRouterSetupService(fixture.release, { _, _ -> client }, {}, StandardTestDispatcher(testScheduler))
+        val service = WifiRouterSetupService(fixture.release, { _, _ -> client }, {}, Dispatchers.IO)
         val selection = fixture.selection(RouterInstallProtocol.VLESS, RouterInstallProtocol.WIREGUARD)
-        val inspection = async { service.inspect("192.168.1.1", byteArrayOf(1), "synthetic".toCharArray(), selection) }
-        runCurrent()
-        val proposal = inspection.await()
-        val plan = requireNotNull(fixture.release.payload(fixture.system, selection).compact).modes.getValue(proposal.storageMode)
+        val proposal = service.inspect("192.168.1.1", byteArrayOf(1), "synthetic".toCharArray(), selection)
+        val plan = requireNotNull(
+            fixture.release.payload(fixture.system, selection).compact
+        ).modes.getValue(proposal.storageMode)
         client.packageReceipt = fixture.readback(proposal.binding, plan.packages)
-        val installation = async { service.install(proposal, licenseAccepted = true) }
-        runCurrent()
-        installation.await()
+        service.install(proposal, licenseAccepted = true)
         assertEquals(1, client.installCount)
         assertTrue("'--flash'" in client.command && "'--vless'" in client.command && "'--wg'" in client.command)
         assertFalse("'--server'" in client.command || "'--auto'" in client.command || "'--hy2'" in client.command)

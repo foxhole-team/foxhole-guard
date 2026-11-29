@@ -72,7 +72,17 @@ internal fun CliLanProxySubScreen(
         CliScreenHeader(
             label = stringResource(R.string.cli_route_lan_proxy),
             icon = R.drawable.lin_device,
-            trailing = { CliTopBarHelpButton(bodyRes = R.string.cli_help_lan_proxy_body) },
+            trailing = if (com.foxhole.guard.ui.cli.LocalHideHints.current) {
+                null
+            } else {
+                (
+                    {
+                        CliTopBarHelpButton(
+                            bodyRes = R.string.cli_help_lan_proxy_body
+                        )
+                    }
+                    )
+            },
         )
 
         Column(

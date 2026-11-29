@@ -81,9 +81,12 @@
 
 **FoxHole Guard** 不包含广告、使用情况分析或遥测。应用列表、统计、日志、路由规则及本地分析结果保留在设备上，除非用户明确导出。
 
-| ![Main](../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main_en.png) | ![Scenarios](../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios_en.png) |
-| :---: | :---: |
-| ![Map](../fastlane/metadata/android/en-US/images/phoneScreenshots/03_map_en.png) | ![Settings](../fastlane/metadata/android/en-US/images/phoneScreenshots/04_settings_en.png) |
+<p align="center">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="主页">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="场景">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_map.png" width="24%" alt="地图">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="设置">
+</p>
 
 ---
 
@@ -91,16 +94,17 @@
 
 <a id="whats-new"></a>
 
-> **🆕 更新内容 - 1.0.7 Stable**
+> **🆕 更新内容 - 1.0.8 Stable**
 >
-> - 修复了通过应用首次安装和设置路由器的问题
-> - 已更新Tor传输组件Lyrebird和conjure-client
-> - 更新了帮助章节
-> - 改进了 Sentinel 报告和扫描历史记录
-> - 更新了路由器管理界面
-> - 改进整体界面
-> - 改进 Sentinel 应用选择和数据下载
-> - 用户模式下可使用 Tor、I2P、防火墙及 Sentinel 设置
+> - 性能改进
+> - 更新了应用主屏幕
+> - 小组件会适配夜间主题
+> - 可以在“帮助”中隐藏提示
+> - 更新了路由器管理功能
+> - 连接家庭 Wi-Fi 时，可以在任意 VPN 模式下管理已配对的路由器。
+> - 更新并改进了应用界面
+> - 更新了主屏幕小组件的外观
+> - 新增紧凑型按钮小组件
 
 [完整更改日志](CHANGELOG.md) · [应用更新连续性与限制](app-update-continuation.md).
 
@@ -590,6 +594,10 @@ connect / send
 
 > [!NOTE]
 > 本地发现、设置和新配对须在关闭 VPN 后使用规定的 Wi-Fi/LAN 流程。现有配对可以在满足下述信任与同意条件时，单独选择通过家庭 VPN 管理。
+
+<p align="center">
+  <a href="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png"><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
+</p>
 
 在设置中打开 OpenWrt，即可配对路由器并管理其 VPN 配置、设备路由、协议软件包和 FoxHole 更新。设备兼容性及安装和更新流程仍在验证中。管理开关仅适用于所选的已保存配对；关闭它不会停止路由器 VPN。
 

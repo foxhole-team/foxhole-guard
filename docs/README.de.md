@@ -79,9 +79,12 @@ Die Anwendung verbindet den eigenen, **in Rust geschriebenen FoxHole Core** mit 
 
 **FoxHole Guard** enthält keine Werbung, Nutzungsanalyse oder Telemetrie. App-Listen, Statistiken, Protokolle, Routingregeln und lokale Analyseergebnisse bleiben auf dem Gerät, sofern der Benutzer sie nicht ausdrücklich exportiert.
 
-| ![Main](../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main_en.png) | ![Scenarios](../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios_en.png) |
-| :---: | :---: |
-| ![Map](../fastlane/metadata/android/en-US/images/phoneScreenshots/03_map_en.png) | ![Settings](../fastlane/metadata/android/en-US/images/phoneScreenshots/04_settings_en.png) |
+<p align="center">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="Startseite">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Szenarien">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_map.png" width="24%" alt="Karte">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="Einstellungen">
+</p>
 
 ---
 
@@ -89,16 +92,17 @@ Die Anwendung verbindet den eigenen, **in Rust geschriebenen FoxHole Core** mit 
 
 <a id="whats-new"></a>
 
-> **🆕 Was ist neu - 1.0.7 Stable**
+> **🆕 Was ist neu - 1.0.8 Stable**
 >
-> - Die Erstinstallation und Einrichtung des Routers über die App wurde korrigiert
-> - Tor-Transporte Lyrebird und conjure-client aktualisiert
-> - Hilfebereiche aktualisiert
-> - Sentinel-Berichte und Scanverlauf verbessert
-> - Oberfläche zur Router-Verwaltung aktualisiert
-> - Allgemeine Verbesserungen der Oberfläche
-> - App-Auswahl und Datendownloads in Sentinel verbessert
-> - Tor-, I2P-, Firewall- und Sentinel-Einstellungen sind im Benutzermodus verfügbar
+> - Leistungsverbesserungen
+> - Die Startseite der App wurde überarbeitet
+> - Widgets passen sich dem Design „Nacht“ an
+> - Hinweise lassen sich unter „Hilfe“ ausblenden
+> - Die Routerverwaltung wurde überarbeitet
+> - Der gekoppelte Router lässt sich im Heim-WLAN in jedem VPN-Modus verwalten.
+> - Die Benutzeroberfläche der App wurde aktualisiert und verbessert
+> - Das Design der Widgets auf dem Startbildschirm wurde überarbeitet
+> - Ein neues kompaktes Schaltflächen-Widget wurde hinzugefügt
 
 [Vollständiges Änderungsprotokoll](CHANGELOG.md) · [Fortsetzung und Grenzen bei App-Updates](app-update-continuation.md).
 
@@ -590,6 +594,10 @@ Ein eigener Hintergrunddienst stellt Web-App-Benachrichtigungen zu.
 
 > [!NOTE]
 > Lokale Suche, Einrichtung und neue Kopplung benötigen den vorgesehenen WLAN/LAN-Pfad bei ausgeschaltetem VPN. Für bestehende Kopplungen ist die gesonderte Verwaltung über Heim-VPN unter den unten beschriebenen Vertrauens- und Zustimmungsbedingungen möglich.
+
+<p align="center">
+  <a href="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png"><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
+</p>
 
 Öffnen Sie OpenWrt in den Einstellungen, um einen Router zu koppeln und seine VPN-Profile, Geräterouten, Protokollpakete und FoxHole-Updates zu verwalten. Gerätekompatibilität sowie Installation und Updates werden noch geprüft. Der Verwaltungsschalter gilt für die ausgewählte gespeicherte Kopplung; sein Ausschalten stoppt das Router-VPN nicht.
 

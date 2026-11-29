@@ -31,8 +31,10 @@ internal class I2pdSocksCredentialGate(
     private val sleeper: (Long) -> Unit = { millis -> Thread.sleep(millis) },
     private val retryBudgetMs: Long = B32_RETRY_BUDGET_MS,
     private val retryDelayMs: Long = B32_RETRY_DELAY_MS,
+    initiallyAvailable: Boolean = true,
 ) : I2pdSocksGate {
     private val closed = AtomicBoolean(false)
+    private val backendAvailable = AtomicBoolean(initiallyAvailable)
     private val started = AtomicBoolean(false)
     private val lifecycleLock = Any()
     private val sockets = mutableSetOf<Socket>()
@@ -140,7 +142,7 @@ internal class I2pdSocksCredentialGate(
 
     private fun claimClient(client: Socket): Boolean {
         val accepted = synchronized(lifecycleLock) {
-            if (closed.get() || !capacity.tryAcquire()) {
+            if (closed.get() || !backendAvailable.get() || !capacity.tryAcquire()) {
                 false
             } else {
                 sockets.add(client)
@@ -157,9 +159,10 @@ internal class I2pdSocksCredentialGate(
     }
 
     private fun openUpstream(port: Int): Socket {
+        if (!backendAvailable.get()) throw IOException("I2P backend unavailable")
         val socket = upstreamFactory(port)
         synchronized(lifecycleLock) {
-            if (!closed.get()) {
+            if (!closed.get() && backendAvailable.get()) {
                 sockets.add(socket)
                 return socket
             }
@@ -328,6 +331,14 @@ internal class I2pdSocksCredentialGate(
         runCatching { listener.close() }
         captured.first.forEach { socket -> runCatching { socket.close() } }
         captured.second.forEach(Thread::interrupt)
+    }
+
+    override fun setBackendAvailable(available: Boolean) {
+        val detached = synchronized(lifecycleLock) {
+            if (closed.get() || backendAvailable.getAndSet(available) == available || available) return
+            sockets.toList()
+        }
+        detached.forEach(::closeSocket)
     }
 
     private companion object {
@@ -525,6 +536,7 @@ private fun constantTimeEquals(
 
 internal interface I2pdSocksGate : Closeable {
     val port: Int
+    fun setBackendAvailable(available: Boolean) {}
 }
 
 internal fun openI2pdSocksGate(
@@ -537,3 +549,17 @@ internal fun openI2pdSocksGate(
     gate.start()
     return gate
 }
+
+internal fun reserveI2pdSocksGate(
+    routerSocksPort: Int,
+    routerHttpProxyPort: Int,
+    username: String,
+    password: String,
+): I2pdSocksGate =
+    I2pdSocksCredentialGate(
+        routerSocksPort,
+        routerHttpProxyPort,
+        username,
+        password,
+        initiallyAvailable = false,
+    ).apply { start() }

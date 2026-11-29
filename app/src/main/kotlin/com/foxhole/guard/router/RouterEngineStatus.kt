@@ -51,19 +51,33 @@ internal fun parseRouterEngineStatus(value: JsonObject): RouterEngineStatus {
             item.engineNullableNumber("archiveBytes"), item.engineNullableNumber("installedBytes"),
         )
     }
-    if (entries.map { it.protocol }.distinct().size != entries.size) invalidEngineResponse()
     val active = value.engineNullableText("activeEngineId")?.let(::engineProtocol)
-    if (active != null && entries.none { it.protocol == active && it.active && it.installed }) invalidEngineResponse()
-    if (entries.count { it.active } > 1 || entries.any { it.active && it.protocol != active }) invalidEngineResponse()
-    return RouterEngineStatus(value.engineId("routerId"), value.engineNumber("revision"), value.engineHash("catalogSha256"),
+    validateActiveEngine(entries, active)
+    return RouterEngineStatus(
+        value.engineId("routerId"), value.engineNumber("revision"), value.engineHash("catalogSha256"),
         active, value.engineNullableId("activeProfileId"), entries, value.engineBoolean("busy"),
         value.engineNullableObject("activeOwnJob")?.let(::parseRouterEngineJobRef),
-        value.engineNullableObject("lastOwnJob")?.let(::parseRouterEngineJobRef))
+        value.engineNullableObject("lastOwnJob")?.let(::parseRouterEngineJobRef)
+    )
 }
 
-internal fun invalidEngineResponse(): Nothing = throw RouterApiFailure(RouterApiError.INVALID_RESPONSE)
+private fun validateActiveEngine(entries: List<RouterEngineEntry>, active: RouterInstallProtocol?) {
+    if (entries.distinctBy { it.protocol }.size != entries.size) invalidEngineResponse()
+    val activeEntries = entries.filter { it.active }
+    if (active == null) {
+        if (activeEntries.isNotEmpty()) invalidEngineResponse()
+        return
+    }
+    val selected = activeEntries.singleOrNull() ?: invalidEngineResponse()
+    if (selected.protocol != active || !selected.installed) invalidEngineResponse()
+}
+
+internal fun invalidEngineResponse(): Nothing = invalidRouterResponse()
 internal fun JsonObject.engineSchema() { if (engineNumber("schema") != 1L) invalidEngineResponse() }
-internal fun JsonObject.engineText(name: String, maximum: Int = 160): String = engineNullableText(name, maximum) ?: invalidEngineResponse()
+internal fun JsonObject.engineText(
+    name: String,
+    maximum: Int = 160
+): String = engineNullableText(name, maximum) ?: invalidEngineResponse()
 internal fun JsonObject.engineNullableText(name: String, maximum: Int = 160): String? {
     val value = get(name)
     if (value == null || value == JsonNull) return null

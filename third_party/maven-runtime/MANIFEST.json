@@ -5,7 +5,7 @@
     {
       "path": "L8-INPUTS.json",
       "bytes": 542,
-      "sha256": "fc88e94b455db7de1144713373ddc39fbe2aba242775062ef4ee437562088c4b"
+      "sha256": "44fb03301b459f9ad1ffb47a44a04fe954d8bfa4a88bce7787a7cdd490016401"
     },
     {
       "path": "NIO-CONFIGURATION.json",
@@ -19,8 +19,8 @@
     },
     {
       "path": "PRODUCER.json",
-      "bytes": 121021,
-      "sha256": "d15be1746409265404e7d86bb64bd60a7bf97947ca8de2667abf12b24a12fb63"
+      "bytes": 121020,
+      "sha256": "b0c9e128ddd105f4abb1796b6146a0b5dfea6b7f8f94fc03db5882781f31f607"
     },
     {
       "path": "files/maven/androidx.activity/activity/1.13.0/activity-1.13.0.aar/META-INF/androidx/activity/activity/LICENSE.txt",
@@ -455,12 +455,12 @@
     {
       "path": "maven-notice-report.json",
       "bytes": 235985,
-      "sha256": "c94e85946eee7734065c3093acd5a5e2ab2ff5ee01db633f48c7dd398cc91f99"
+      "sha256": "c3e505d8bb2692b90d9ab794d79fcc629dacbb76f897666b173c115a20681ffb"
     },
     {
       "path": "maven-runtime.cdx.json",
       "bytes": 194397,
-      "sha256": "c2f2f273f79866972d1341dda671647ca2e6bfe646cb6302e3b497f5462f3f7f"
+      "sha256": "01379f8fd7db7840e2a875d5309e6e9d5d1c9635d2fd7d8add2ace5b8fff26d4"
     },
     {
       "path": "poms/014b9497197f5177e39543d6785e7e4c37cacab647f17d476d4f6224fa6c2372.pom",
@@ -1320,7 +1320,7 @@
     {
       "path": "runtime-inventory.json",
       "bytes": 876601,
-      "sha256": "960523348984859393ff87d91d6d85d34bf9a828280052ca0ce71bafefc2b6be"
+      "sha256": "86a00fe8ff751923063dc8e7764b77940239e9d8df2188fe69ed5c2736bbf33f"
     }
   ]
 }

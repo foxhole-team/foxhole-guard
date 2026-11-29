@@ -23,8 +23,11 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-internal class EncryptedRouterPairingStore(context: Context, private val io: CoroutineDispatcher = Dispatchers.IO,
-    storageId: String = "router-pairing.v1") : RouterPairingStore, RouterPersonalVpnOrigins {
+internal class EncryptedRouterPairingStore(
+    context: Context,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    storageId: String = "router-pairing.v1"
+) : RouterPairingStore, RouterPersonalVpnOrigins {
     init { require(storageId == "router-pairing.v1" || storageId.matches(Regex("router-pairing-qa-[a-f0-9]{32}"))) }
     private val lock = locks.computeIfAbsent(File(context.noBackupFilesDir, "vpn-$storageId").absolutePath) { Mutex() }
     private val file = AtomicFile(File(context.noBackupFilesDir, "vpn-$storageId"))
@@ -33,30 +36,59 @@ internal class EncryptedRouterPairingStore(context: Context, private val io: Cor
     override val startRevision: Long get() = changesMutable.value
     private val alias = "${context.packageName}.$storageId"
     private val aad = "$alias:1".toByteArray(Charsets.UTF_8)
-    private val json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = false
+        encodeDefaults = true
+    }
 
-    override suspend fun read(): RouterPairing? = readVault { value -> value.routers.singleOrNull { it.pairing.id == value.selectedId }?.pairing?.copy() }
+    override suspend fun read(): RouterPairing? = readVault { value ->
+        value.routers.singleOrNull {
+            it.pairing.id == value.selectedId
+        }?.pairing?.copy()
+    }
     override suspend fun readAll(): List<RouterPairing> = readVault { value -> value.routers.map { it.pairing.copy() } }
-    override suspend fun readById(id: String): RouterPairing? = readVault { value -> value.routers.singleOrNull { it.pairing.id == id }?.pairing?.copy() }
+    override suspend fun readById(id: String): RouterPairing? = readVault { value ->
+        value.routers.singleOrNull {
+            it.pairing.id == id
+        }?.pairing?.copy()
+    }
     override suspend fun listSaved(): RouterSavedInventory = readVault(RouterSavedVault::inventory)
     override suspend fun selectSaved(id: String) = changeVault { it.selected(id) }
     override suspend fun renameSaved(id: String, label: String) = changeVault { it.withLabel(id, label) }
     override suspend fun save(pairing: RouterPairing) = changeVault { it.withPairing(pairing) }
     override suspend fun remove(expectedId: String) = changeVault { it.without(expectedId) }
-    internal suspend fun readPreferences(id: String): RouterControlPreferences? = readVault { value -> value.routers.singleOrNull { it.pairing.id == id }?.preferences }
-    internal suspend fun savePreferences(preferences: RouterControlPreferences) = changeVault { it.withPreferences(preferences) }
+    internal suspend fun readPreferences(
+        id: String
+    ): RouterControlPreferences? = readVault { value ->
+        value.routers.singleOrNull {
+            it.pairing.id == id
+        }?.preferences
+    }
+    internal suspend fun savePreferences(preferences: RouterControlPreferences) = changeVault {
+        it.withPreferences(
+            preferences
+        )
+    }
 
     internal suspend fun trustedProfile(profileId: String, configSha256: String): RouterTrustedProfile? = readVault { vault ->
         vault.routers.singleOrNull { it.pairing.id == vault.selectedId }?.let { entry ->
-            entry.trustedProfiles.singleOrNull { routerLocalProfileMatches(profileId, configSha256, it.profileId, it.configSha256) &&
-                it.certificateSha256 == entry.pairing.identity.certificateSha256 && it.marker.pairingId == entry.pairing.id }
+            entry.trustedProfiles.singleOrNull {
+                routerLocalProfileMatches(profileId, configSha256, it.profileId, it.configSha256) &&
+                    it.certificateSha256 == entry.pairing.identity.certificateSha256 && it.marker.pairingId == entry.pairing.id
+            }
         }
     }
+
     // Start protection may concern any saved router, not only the selected control panel.
-    override suspend fun trustedProfileForStart(profileId: String, configSha256: String): RouterTrustedProfile? = readVault { vault ->
+    override suspend fun trustedProfileForStart(
+        profileId: String,
+        configSha256: String
+    ): RouterTrustedProfile? = readVault { vault ->
         vault.routers.filter { it.pairing.active }.flatMap { entry ->
-            entry.trustedProfiles.filter { routerLocalProfileMatches(profileId, configSha256, it.profileId, it.configSha256) &&
-                it.certificateSha256 == entry.pairing.identity.certificateSha256 && it.marker.pairingId == entry.pairing.id }
+            entry.trustedProfiles.filter {
+                routerLocalProfileMatches(profileId, configSha256, it.profileId, it.configSha256) &&
+                    it.certificateSha256 == entry.pairing.identity.certificateSha256 && it.marker.pairingId == entry.pairing.id
+            }
         }.singleOrNull()
     }
 
@@ -64,20 +96,34 @@ internal class EncryptedRouterPairingStore(context: Context, private val io: Cor
         it.withTrustedProfile(identity, profile)
     }
 
-    private suspend fun <T> readVault(block: (RouterSavedVault) -> T): T = withContext(io) { lock.withLock {
-        val value = readLocked()
-        try { block(value) } finally { value.cleared() }
-    } }
+    private suspend fun <T> readVault(block: (RouterSavedVault) -> T): T = withContext(io) {
+        lock.withLock {
+            val value = readLocked()
+            try { block(value) } finally { value.cleared() }
+        }
+    }
 
-    private suspend fun changeVault(block: (RouterSavedVault) -> RouterSavedVault) = withContext(io) { lock.withLock {
-        val previous = readLocked()
-        var updated: RouterSavedVault? = null
-        try { val next = block(previous); updated = next; writeLocked(next); changesMutable.update { it + 1 } }
-        finally { updated?.cleared(); previous.cleared() }
-    } }
+    private suspend fun changeVault(block: (RouterSavedVault) -> RouterSavedVault) = withContext(io) {
+        lock.withLock {
+            val previous = readLocked()
+            var updated: RouterSavedVault? = null
+            try {
+                val next = block(previous)
+                updated = next
+                writeLocked(next)
+                changesMutable.update { it + 1 }
+            } finally {
+                updated?.cleared()
+                previous.cleared()
+            }
+        }
+    }
 
     private fun writeLocked(value: RouterSavedVault) {
-        if (value.routers.isEmpty()) { file.delete(); return }
+        if (value.routers.isEmpty()) {
+            file.delete()
+            return
+        }
         val plaintext = RouterSavedVaultCodec.encode(value).toByteArray(Charsets.UTF_8)
         require(plaintext.size <= MAX_BYTES)
         val encrypted = try {
@@ -89,8 +135,13 @@ internal class EncryptedRouterPairingStore(context: Context, private val io: Cor
             ByteBuffer.allocate(5 + 12 + result.size).putInt(MAGIC).put(12.toByte()).put(cipher.iv).put(result).array()
         } finally { plaintext.fill(0) }
         val output = file.startWrite()
-        try { output.write(encrypted); file.finishWrite(output) }
-        catch (error: Throwable) { file.failWrite(output); throw error }
+        try {
+            output.write(encrypted)
+            file.finishWrite(output)
+        } catch (error: Throwable) {
+            file.failWrite(output)
+            throw error
+        }
     }
 
     private fun readLocked(): RouterSavedVault {
@@ -111,7 +162,10 @@ internal class EncryptedRouterPairingStore(context: Context, private val io: Cor
             val text = plaintext.toString(Charsets.UTF_8)
             val value = RouterSavedVaultCodec.decode(text)
             if (!json.parseToJsonElement(text).jsonObject.containsKey("schema")) {
-                try { writeLocked(value) } catch (failure: Exception) { value.cleared(); throw failure }
+                try { writeLocked(value) } catch (failure: Exception) {
+                    value.cleared()
+                    throw failure
+                }
             }
             value
         } finally { plaintext.fill(0) }
@@ -120,11 +174,17 @@ internal class EncryptedRouterPairingStore(context: Context, private val io: Cor
     private fun key(create: Boolean): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(alias, null) as? SecretKey)?.let { return it }
-        check(create && !file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) { "router_key_unavailable" }
+        check(
+            create && !file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()
+        ) { "router_key_unavailable" }
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
-            init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setRandomizedEncryptionRequired(true).setKeySize(256).build())
+            init(
+                KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(
+                        KeyProperties.BLOCK_MODE_GCM
+                    ).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setRandomizedEncryptionRequired(true).setKeySize(256).build()
+            )
         }.generateKey()
     }
 

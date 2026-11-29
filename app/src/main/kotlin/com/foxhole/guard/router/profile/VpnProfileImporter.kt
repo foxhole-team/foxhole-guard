@@ -10,8 +10,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import java.security.MessageDigest
 import java.net.URI
+import java.security.MessageDigest
 import java.util.UUID
 
 internal data class ImportedVpnProfiles(val profiles: List<VpnProfile>, val rejected: Int)
@@ -19,7 +19,7 @@ internal data class ImportedVpnProfiles(val profiles: List<VpnProfile>, val reje
 internal class VpnProfileImporter(private val json: Json = Json { ignoreUnknownKeys = false }) {
     private val parser = ProfileImportParser(json)
 
-    fun subscriptionUrlOrNull(input: String, allowInsecureTls: Boolean): String? =
+    fun subscriptionUrlOrNull(input: String): String? =
         parseSafely {
             require(input.toByteArray().size in 1..MAX_IMPORT_BYTES)
             val parsed = parser.parseUserInput(input, allowInsecureTls = true)
@@ -66,7 +66,9 @@ internal class VpnProfileImporter(private val json: Json = Json { ignoreUnknownK
         require(body.toByteArray().size in 1..MAX_IMPORT_BYTES)
         val title = displayName?.takeIf(String::isNotBlank) ?: if (sourceUrl.startsWith("ssconf://", ignoreCase = true)) {
             runCatching { URI(sourceUrl).fragment }.getOrNull()?.takeIf(String::isNotBlank)
-        } else null
+        } else {
+            null
+        }
         val parsed = parser.parseSubscriptionProfiles(
             body,
             "VPN",

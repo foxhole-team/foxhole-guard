@@ -7,7 +7,9 @@ internal class RouterAuthenticatedClock {
     fun clear() { basis = null }
 
     fun observe(uptime: Long, requestedAt: Long, receivedAt: Long): Boolean {
-        require(uptime in 0..9007199254740991L && requestedAt >= 0 && receivedAt >= requestedAt && receivedAt - requestedAt <= 5000)
+        require(
+            uptime in 0..9007199254740991L && requestedAt >= 0 && receivedAt >= requestedAt && receivedAt - requestedAt <= 5000
+        )
         val old = basis
         val rebooted = old != null && (receivedAt < old.receivedAt || uptime < old.uptime)
         basis = Basis(uptime, receivedAt)

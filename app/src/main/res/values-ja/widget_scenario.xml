@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_scenario_whole_device">端末全体</string>
     <string name="widget_scenario_selected_apps">選択したアプリ</string>
+    <string name="widget_status_vpn_connected">接続済み</string>
+    <string name="widget_status_vpn_disconnected">未接続</string>
 </resources>

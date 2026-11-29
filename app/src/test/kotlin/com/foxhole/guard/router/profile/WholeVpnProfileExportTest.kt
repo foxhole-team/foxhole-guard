@@ -17,7 +17,7 @@ class WholeVpnProfileExportTest {
 
         assertEquals("TROJAN", selected.protocol)
         assertEquals(source, exportWholeVpnProfile(selected))
-        assertEquals(source, importer.subscriptionUrlOrNull(exportWholeVpnProfile(selected), false))
+        assertEquals(source, importer.subscriptionUrlOrNull(exportWholeVpnProfile(selected)))
     }
 
     @Test fun aLocalProfileCopiesEveryProtocolAndKeepsTheSelectedProtocolFirst() {

@@ -1,4 +1,4 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout android:id="@+id/widget_preview_root" xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -14,81 +14,65 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <FrameLayout android:layout_width="48dp" android:layout_height="48dp">
-            <ImageView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_gravity="start|center_vertical"
-                android:contentDescription="@string/widget_status_open_app"
-                android:src="@drawable/ic_launcher_openwrt" />
-        </FrameLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:gravity="start|center_vertical"
-            android:orientation="vertical">
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/tiny5_regular"
-                android:gravity="start|center_vertical"
-                android:maxLines="2"
-                android:text="@string/widget_status_unprotected"
-                android:textAllCaps="true"
-                android:textColor="@color/cli_dim"
-                android:textSize="14sp" />
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-                <ImageView
-                    android:layout_width="15dp"
-                    android:layout_height="15dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/lin_device"
-                    app:tint="@color/cli_dim" />
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="3dp"
-                    android:fontFamily="@font/jetbrains_mono_bold"
-                    android:text="—"
-                    android:textColor="@color/cli_fg"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:minWidth="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="center_horizontal"
-        android:paddingHorizontal="12dp"
-        android:layout_marginTop="6dp"
-        android:background="@drawable/widget_simple_action_connect"
         android:gravity="center"
         android:orientation="horizontal">
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/lin_power"
-            app:tint="@color/cli_ok" />
-        <TextView
+        <FrameLayout android:layout_width="48dp" android:layout_height="48dp">
+            <ImageView android:id="@+id/widget_preview_logo"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/widget_status_open_app"
+                android:src="@drawable/fox_brand" />
+        </FrameLayout>
+
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:fontFamily="@font/jetbrains_mono_bold"
-            android:text="@string/widget_status_connect_action"
-            android:textColor="@color/cli_ok"
-            android:textSize="12sp" />
+            android:layout_marginEnd="8dp"
+            android:gravity="start|center_vertical"
+            android:orientation="vertical">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView android:id="@+id/widget_preview_globe"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="3dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/lin_globe"
+                    app:tint="@color/cli_dim" />
+                <TextView android:id="@+id/widget_preview_heading"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/tiny5_regular"
+                    android:gravity="start|center_vertical"
+                    android:maxLines="2"
+                    android:text="@string/widget_status_vpn_disconnected"
+                    android:textAllCaps="false"
+                    android:textColor="@color/cli_dim"
+                    android:textSize="14sp" />
+            </LinearLayout>
+            <TextView android:id="@+id/widget_preview_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/jetbrains_mono_bold"
+                android:text="—"
+                android:textColor="@color/cli_fg"
+                android:textSize="13sp" />
+        </LinearLayout>
+        <FrameLayout android:id="@+id/widget_preview_action"
+            android:layout_width="38dp" android:layout_height="38dp" android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_power_outline">
+            <ImageView android:id="@+id/widget_preview_power"
+                android:layout_width="19dp" android:layout_height="19dp" android:layout_gravity="center"
+                android:contentDescription="@string/widget_status_connect_action"
+                android:src="@drawable/lin_power" app:tint="@color/cli_ok" />
+        </FrameLayout>
     </LinearLayout>
+
 </LinearLayout>

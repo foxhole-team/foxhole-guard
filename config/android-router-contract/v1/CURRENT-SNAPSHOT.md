@@ -1,3 +1,7 @@
 # Current consumer snapshot
 
-The pinned canonical origin defines the base v1 schema and checker. This content-addressed consumer snapshot updates only the shared `RouterPackageUpdate.kt` mirror hash for the already implemented optional Core cohort status and relay fields. Guard and VPN normalized sources are identical. The JNI facade, wire revision, fixtures, native producer pins and APK runtime code are unchanged. The original canonical manifest is retained.
+Both apps derive compact protocol availability from supported install modes and verify the completed update against the confirmed plan and observed inventory.
+
+The pinned Core origin supplies the v1 schema and checker. The content-addressed manifest records the normalized Kotlin source shared by Guard and VPN.
+
+This revision also binds the refactored catalog and update-plan validators and their shared contract test. Both applications use the same Kotlin sources after package-name normalization.

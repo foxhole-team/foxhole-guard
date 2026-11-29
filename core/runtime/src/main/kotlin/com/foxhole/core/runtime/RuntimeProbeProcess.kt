@@ -13,14 +13,16 @@ internal suspend fun runRuntimeProbeProcess(
     val coroutine = currentCoroutineContext()
     val deadline = RuntimeLaunchDeadline(timeoutMs.coerceAtLeast(1L))
     var spawned: Process? = null
-    var primary: Throwable? = null
-    try {
+    val result = try {
         val process = startRuntimeProcess(
             ProcessBuilder(command).redirectErrorStream(true),
             RuntimeProcessLaunchControl(
                 deadline = deadline,
                 checkActive = { coroutine.ensureActive() },
-                authorizeExec = { acknowledge -> coroutine.ensureActive(); acknowledge() },
+                authorizeExec = { acknowledge ->
+                    coroutine.ensureActive()
+                    acknowledge()
+                },
                 onSpawn = { spawned = it },
             ),
         )
@@ -37,21 +39,24 @@ internal suspend fun runRuntimeProbeProcess(
         if (process is OwnedLegacyProcess) coroutine.ensureActive()
         val output = process.inputStream.bufferedReader().use { it.readText() }
         if (process.exitValue() != 0) error("$failureLabel failed")
-        return output
+        output
     } catch (failure: Throwable) {
-        primary = failure
+        val cleanup = finishRuntimeProbe(spawned)
+        if (cleanup != null && cleanup !== failure) failure.addSuppressed(cleanup)
         throw failure
-    } finally {
-        val owned = spawned as? OwnedLegacyProcess
-        if (owned != null) {
-            try {
-                if (owned.isAliveCompat(24)) owned.forceOwned()
-                if (owned.isAliveCompat(24)) LegacyProcessRecovery.retain(owned) else owned.closeStreams()
-            } catch (cleanup: Throwable) {
-                LegacyProcessRecovery.retain(owned)
-                if (primary == null) throw cleanup
-                if (cleanup !== primary) primary.addSuppressed(cleanup)
-            }
-        }
+    }
+    finishRuntimeProbe(spawned)?.let { throw it }
+    return result
+}
+
+private fun finishRuntimeProbe(process: Process?): Throwable? {
+    val owned = process as? OwnedLegacyProcess ?: return null
+    return try {
+        if (owned.isAliveCompat(24)) owned.forceOwned()
+        if (owned.isAliveCompat(24)) LegacyProcessRecovery.retain(owned) else owned.closeStreams()
+        null
+    } catch (failure: Throwable) {
+        LegacyProcessRecovery.retain(owned)
+        failure
     }
 }

@@ -5,22 +5,31 @@ import java.security.MessageDigest
 internal fun routerPhoneTransferCapabilities(
     capability: RouterPanelCapabilities,
     installed: Set<RouterInstallProtocol>?,
-): RouterPanelCapabilities = if (installed == null) capability else capability.copy(
-    coreProtocols = capability.coreProtocols.intersect(installed.map { it.canonical }.toSet()),
-)
+): RouterPanelCapabilities = if (installed == null) {
+    capability
+} else {
+    capability.copy(
+        coreProtocols = capability.coreProtocols.intersect(installed.map { it.canonical }.toSet()),
+    )
+}
 
 internal data class RouterPhoneTransferRequest(val profileId: String, val optionId: String?) {
     init {
         require(profileId.isNotBlank() && profileId.length <= 160 && profileId.none(Char::isISOControl))
-        require(optionId == null || optionId.isNotBlank() && optionId.length <= 160 && optionId.none(Char::isISOControl))
+        require(
+            optionId == null || optionId.isNotBlank() && optionId.length <= 160 && optionId.none(Char::isISOControl)
+        )
     }
     val choiceId: String = routerProfileDigest(profileId + '\u0000' + optionId.orEmpty())
     override fun toString(): String = "RouterPhoneTransferRequest"
 }
 
 internal fun routerPhoneTransferRequests(profileId: String, optionIds: List<String>): List<RouterPhoneTransferRequest> =
-    if (optionIds.isEmpty()) listOf(RouterPhoneTransferRequest(profileId, null))
-    else optionIds.distinct().map { RouterPhoneTransferRequest(profileId, it) }
+    if (optionIds.isEmpty()) {
+        listOf(RouterPhoneTransferRequest(profileId, null))
+    } else {
+        optionIds.distinct().map { RouterPhoneTransferRequest(profileId, it) }
+    }
 
 internal class RouterPhoneTransferChoice private constructor(
     val phoneProfileId: String,
@@ -44,15 +53,21 @@ internal class RouterPhoneTransferChoice private constructor(
 
     companion object {
         fun capture(selection: RouterProfileSelection): RouterPhoneTransferChoice = RouterPhoneTransferChoice(
-            selection.phoneProfileId, selection.displayName, selection.selectedProtocol,
-            selection.selectedNodeName, selection.selectedOptionId,
-            fingerprint(selection.selectedConfiguration), fingerprint(selection.sourceUrl.orEmpty()),
+            selection.phoneProfileId,
+            selection.displayName,
+            selection.selectedProtocol,
+            selection.selectedNodeName,
+            selection.selectedOptionId,
+            fingerprint(selection.selectedConfiguration),
+            fingerprint(selection.sourceUrl.orEmpty()),
         )
 
         private fun fingerprint(value: String): String {
             val bytes = value.toByteArray(Charsets.UTF_8)
             return try {
-                MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+                MessageDigest.getInstance(
+                    "SHA-256"
+                ).digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
             } finally { bytes.fill(0) }
         }
     }

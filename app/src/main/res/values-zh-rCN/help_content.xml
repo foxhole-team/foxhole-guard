@@ -17,9 +17,9 @@
     <string name="help_router_wifi">连接到 OpenWrt 路由器的 Wi-Fi 网络。首次配对时，请关闭手机上正在运行的 VPN。如果 Android 请求访问本地网络，请授予权限。</string>
     <string name="help_router_install_unavailable">请按照官方说明安装兼容的 FoxHole OpenWrt Client。</string>
     <string name="help_router_install_available">请按照官方说明安装兼容的 FoxHole OpenWrt Client，或使用应用内安装向导（测试版）在受支持的路由器上安装软件包。</string>
-    <string name="help_router_pin">手动安装软件包后，打开 LuCI → Services → FoxHole；如果尚未设置，请设置所有者 PIN。没有预设 PIN。</string>
+    <string name="help_router_pin">手动安装软件包后，打开 LuCI → Services → FoxHole OpenWRT Client；如果尚未设置，请设置所有者 PIN。没有预设 PIN。</string>
     <string name="help_router_pair">在应用中打开“路由器”。查找路由器或输入其私有本地地址，点按“连接”并输入 PIN。</string>
-    <string name="help_router_footer">FoxHole 不会安装或更新 OpenWrt 固件。你需要自己的 VPN 配置或服务商订阅。可通过 Web 面板或 FoxHole 应用管理路由器 VPN。使用路由器地址打开 FoxHole OpenWRT，并通过 Web 面板按钮在 FoxHole 和 LuCI 之间切换。</string>
+    <string name="help_router_footer">FoxHole OpenWRT Client 不会安装或更新 OpenWrt 固件。你需要自己的 VPN 配置或服务商订阅。可通过 Web 面板或 FoxHole OpenWRT Client 应用管理路由器 VPN。使用路由器地址打开 FoxHole OpenWRT，并通过 Web 面板按钮在 FoxHole OpenWRT Client 和 LuCI 之间切换。</string>
     <string name="help_profile_secret">配置、导出的设置及订阅 URL 可能包含访问凭据。仅向可信的人和路由器共享。传输并非持续的双向同步。</string>
     <string name="help_router_reverse">在路由器设置中启用“家庭 VPN 服务器”并确认操作。 路由器 → 手机：打开“VPN 客户端”，创建客户端配置并点击“导入到手机”。此入站 VPN 配置将手机连接到家庭路由器，并应用路由器当前的路由规则。需要配置好的入站 Hysteria2 服务器、可访问的公网 IPv4 地址和 UDP 端口。例如，可以使用互联网提供商的静态 IP 服务。</string>
     <string name="help_router_public_ip">通过 VPN 连接路由器需要与当前配置兼容的可访问公网 IPv4 地址和已开放的 UDP 端口。本地与境外流量的路由在设置中指定。</string>
@@ -27,7 +27,7 @@
     <string name="help_router_trust">如果路由器证书发生变化，请先检查设备及原因。不要忽略身份不匹配，也不要绕过证书验证。</string>
     <string name="help_modules_compatible">附加模块可单独运行或与受支持的模式一起运行。可用性取决于协议和场景；应用会在启动前检查兼容性。</string>
     <string name="help_atomic_limits">受支持的规则更改会一致应用。更改捕获模式或隧道设置可能需要停止并重新启动。如更改被拒绝，请检查原因及当前状态；拒绝并不保证一切均未改变。</string>
-    <string name="help_tor_udp">Tor 不传输 UDP。在 VPN + Tor 中，所选策略将 UDP 交给 VPN 或阻止；经 VPN 的 UDP 不获得 Tor 匿名性。仅 Tor 模式阻止普通 UDP，DNS 单独处理。</string>
+    <string name="help_tor_udp">TOR 不传输 UDP。在 VPN + TOR 中，所选策略将 UDP 交给 VPN 或阻止；经 VPN 的 UDP 不获得 TOR 匿名性。仅 TOR 模式阻止普通 UDP，DNS 单独处理。</string>
     <string name="help_i2p_limits">I2P 使用独立 i2pd 进程和仅 TCP 的本地 SOCKS5 路由。它需要 Guard DNS 处理，不能在严格 Android 私人 DNS 下启动。当前 WireGuard/AmneziaWG 数据包隧道不提供 I2P 路径。</string>
     <string name="help_i2p_transparent">I2P 透明模式启动的防火墙不应用通用路由规则：阻止和 DNS 拦截关闭，仅路由 .i2p 流量。</string>
     <string name="help_webapps_limits">通知采用定期检查，不是实时推送。轮询需要指定路由及已验证的 loopback 代理；WireGuard/AmneziaWG 不提供此桥接。路由不可用或代理覆盖失败时会阻止轮询。存储隔离取决于 WebView；不支持多配置时共享具有来源隔离的配置。</string>
@@ -52,7 +52,7 @@
     <string name="help_connect_select">选择保存的配置，必要时选择服务器/协议。</string>
     <string name="help_connect_start">点按“启动”并允许 Android 系统 VPN 请求。</string>
     <string name="help_connect_result">检查连接状态。“停止”取消连接过程并断开 VPN。</string>
-    <string name="help_sentinel_intro">Sentinel 检查可访问的应用信息和网络指标。匹配或风险提示需要核实，并不一定表示感染。APK 静态扫描需要单独启用；覆盖范围取决于 Android 操作系统中的访问权限。</string>
+    <string name="help_sentinel_intro">FoxHole Sentinel 检查可访问的应用信息和网络指标。匹配或风险提示需要核实，并不一定表示感染。APK 静态扫描需要单独启用；覆盖范围取决于 Android 操作系统中的访问权限。</string>
     <string name="help_sentinel_results">查看发现的来源、置信度和覆盖范围。静态 API 引用不证明执行。部分、不可用或不支持不表示安全；无匹配仅适用于已检查区域。</string>
     <string name="help_import_manual">在添加配置栏中手动输入受支持的连接链接。</string>
     <string name="help_router_transfer">手机 → 路由器：长按已保存的配置，然后点击“发送配置到路由器”。不会完整传输 v2rayTun 订阅，只会发送所选的兼容节点。也可以在路由器管理页面顶部的“管理”标题中点击“+”。应用会搜索所有已保存配置和订阅中的兼容项。选择一个或多个并点击“传送”。只会传输所选节点；之后请在路由器上选择配置并单独启动 VPN。</string>
@@ -77,7 +77,7 @@
     <string name="help_sentinel_monitoring_title">监控</string>
     <string name="help_sentinel_privacy_title">隐私与覆盖范围</string>
     <string name="help_sentinel_expert_title">静态 APK 检查专家设置</string>
-    <string name="help_sentinel_choose">在 Sentinel 日志或 APK 检查设置中，从“选择应用”字段选择已安装的选择应用。只能选择 Android 操作系统可见的选择应用。</string>
+    <string name="help_sentinel_choose">在 FoxHole Sentinel 日志或 APK 检查设置中，从“选择应用”字段选择已安装的选择应用。只能选择 Android 操作系统可见的选择应用。</string>
     <string name="help_sentinel_run_actions">使用“检查所选应用”检查所选应用，或“检查已安装应用”检查当前可见应用。“取消检查”取消请求；跳过和未完成的检查仍会明确标示。</string>
     <string name="help_sentinel_open_report">有报告时，“查看此报告”打开该具体报告。保存历史加密且有数量限制，清除需确认。缓存结果保留原始扫描日期，未保存或日志延迟的结果会明确标示。</string>
     <string name="help_sentinel_assessment">收集状态与置信度相互独立。声明的能力、已启用组件和已授予访问是不同观察；未知仍是未知。暴露面不等于威胁结论。完成的扫描仅覆盖有限 APK/DEX 数据，不涵盖原生执行、动态行为或整个设备。</string>
@@ -85,7 +85,7 @@
     <string name="help_sentinel_privacy_detail">安装元数据未变时复用缓存的签名事实。大量应用变更按有限批次处理；软件包可见性不完整不被视为已移除或安全结论。启用密码和事件监测后，封存的哈希链日志记录观察到的安装、更新、移除和监测间断。队列缺口明确报告。</string>
     <string name="help_sentinel_network_detail">被动网络 IOC 匹配独立于可选完整网络历史。按应用确认网络归属需要 Android 10 或更新版本，且并非所有短连接或共享 UID 流量都可归属。后台流量和国家分析分别需主动启用。</string>
     <string name="help_sentinel_monitoring_detail">节能模式使用事件和系统计划修复，无持续前台宿主；增强模式增加前台服务及通知。两者都不绕过 Android Doze，也不保证精确修复间隔。强制停止、Root 访问和系统清除应用数据不在控制范围内。不暗示任何已测电量节省比例。</string>
-    <string name="help_sentinel_expert_detail">静态 APK 检查为可选项，在独立隔离进程运行。可选择已安装应用或 Android 当前可见应用。在 Sentinel 的专家静态检查设置中管理 DEX 引用、YARA 规则、发现通知、新装/更新应用自动检查、充电和电池限制，以及 16 或 64 MiB 文件预算。重型和自动检查默认关闭。电池严重不足、状态未知或存储不足时暂停。取消、策略变更和应用替换会阻止过期结果发布。不完整检查保持部分状态，不作为完整结果缓存。内置规则报告静态 API 引用；MITRE 候选映射不证明技术已执行。日志锁定时结果推迟至解锁；可选发现通知共享冷却时间。</string>
+    <string name="help_sentinel_expert_detail">静态 APK 检查为可选项，在独立隔离进程运行。可选择已安装应用或 Android 当前可见应用。在 FoxHole Sentinel 的专家静态检查设置中管理 DEX 引用、YARA 规则、发现通知、新装/更新应用自动检查、充电和电池限制，以及 16 或 64 MiB 文件预算。重型和自动检查默认关闭。电池严重不足、状态未知或存储不足时暂停。取消、策略变更和应用替换会阻止过期结果发布。不完整检查保持部分状态，不作为完整结果缓存。内置规则报告静态 API 引用；MITRE 候选映射不证明技术已执行。日志锁定时结果推迟至解锁；可选发现通知共享冷却时间。</string>
     <string name="help_router_protocols">该软件包支持 VLESS、Hysteria2 和 WireGuard VPN 客户端。入站连接使用单独的 Hysteria2 服务器模块。</string>
     <string name="help_router_profile_secret">配置文件、导出的配置和订阅地址可能包含访问密钥。请仅与可信的人和路由器共享。你可以随时删除 VPN 客户端配置。</string>
 </resources>

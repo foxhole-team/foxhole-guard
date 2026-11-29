@@ -35,7 +35,7 @@ class SentinelP0PresentationAndroidTest {
             SentinelScanActions(apps, SentinelScanControlState(stage = SentinelScanStage.IDLE), true, true, { requests += it }, {}, {})
         } } }
         compose.onNodeWithText(context.getString(R.string.sentinel_static_select_app), ignoreCase = true).performClick()
-        compose.onNodeWithText("Owned app · org.owned.second", ignoreCase = true).performClick()
+        compose.onNodeWithText("org.owned.second", ignoreCase = true).performClick()
         compose.onNodeWithText(context.getString(R.string.sentinel_static_run), ignoreCase = true).performClick()
         compose.runOnIdle { assertEquals(listOf("org.owned.second"), requests) }
     }

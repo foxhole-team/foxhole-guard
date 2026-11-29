@@ -13,8 +13,13 @@ internal data class RouterInstallBudget(
 
 internal fun chooseRouterStorage(facts: RouterResourceFacts, budget: RouterInstallBudget): RouterStorageMode? {
     if (facts.availableFlashBytes < 0 || facts.availableRamBytes < 0 ||
-        listOf(budget.flashPersistentBytes, budget.ramPersistentBytes,
-            budget.flashWorkingMemoryBytes, budget.ramWorkingMemoryBytes).any { it <= 0 }) return null
+        listOf(
+            budget.flashPersistentBytes, budget.ramPersistentBytes,
+            budget.flashWorkingMemoryBytes, budget.ramWorkingMemoryBytes
+        ).any { it <= 0 }
+    ) {
+        return null
+    }
     // Budgets include verified payloads, dependencies, staging and reserves.
     if (facts.availableFlashBytes >= budget.flashPersistentBytes && facts.availableRamBytes >= budget.flashWorkingMemoryBytes) {
         return RouterStorageMode.FLASH

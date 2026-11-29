@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="router_models_title">أجهزة التوجيه المدعومة</string>
+    <string name="router_models_model">الطراز</string>
+    <string name="router_models_storage">مكان التثبيت</string>
+    <string name="router_models_megabytes">%1$d م.ب.</string>
+    <string name="router_models_ram_only">RAM فقط</string>
+    <string name="router_authorizing">جارٍ التحقق من الهوية</string>
+</resources>

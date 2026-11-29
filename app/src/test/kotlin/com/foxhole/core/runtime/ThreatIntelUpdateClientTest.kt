@@ -186,8 +186,12 @@ class ThreatIntelUpdateClientTest {
         val manifest = testManifest(document.size.toLong(), document.sha256Hex())
         val encoded = json.encodeToString(manifest).toByteArray()
         val store = RecordingThreatIntelStore(manifest.generatedAt, document.sha256Hex())
-        val client = ThreatIntelUpdateClient(testHttpClient(encoded, keys.sign(encoded), document), json,
-            publicKeyPem = keys.publicKeyPem(), resolver = { listOf(InetAddress.getByName("8.8.8.8")) })
+        val client = ThreatIntelUpdateClient(
+            testHttpClient(encoded, keys.sign(encoded), document),
+            json,
+            publicKeyPem = keys.publicKeyPem(),
+            resolver = { listOf(InetAddress.getByName("8.8.8.8")) }
+        )
         assertEquals(ThreatIntelUpdateStatus.UPDATED, client.update(MANIFEST_URL, store).status)
         assertArrayEquals(document, store.documentBytes)
     }
@@ -200,15 +204,21 @@ class ThreatIntelUpdateClientTest {
         val encoded = json.encodeToString(manifest).toByteArray()
         for (oldHash in listOf(null, "0".repeat(64))) {
             val store = RecordingThreatIntelStore(manifest.generatedAt, oldHash)
-            val client = ThreatIntelUpdateClient(testHttpClient(encoded, keys.sign(encoded), document), json,
-                publicKeyPem = keys.publicKeyPem(), resolver = { listOf(InetAddress.getByName("8.8.8.8")) })
+            val client = ThreatIntelUpdateClient(
+                testHttpClient(encoded, keys.sign(encoded), document),
+                json,
+                publicKeyPem = keys.publicKeyPem(),
+                resolver = { listOf(InetAddress.getByName("8.8.8.8")) }
+            )
             assertEquals(ThreatIntelUpdateStatus.FAILED, client.update(MANIFEST_URL, store).status)
             assertNull(store.documentBytes)
         }
     }
 
-    private class RecordingThreatIntelStore(private val existingGeneration: String? = null,
-        private val existingHash: String? = null) : ThreatIntelStore {
+    private class RecordingThreatIntelStore(
+        private val existingGeneration: String? = null,
+        private val existingHash: String? = null
+    ) : ThreatIntelStore {
         override fun installedGeneratedAt(): String? = existingGeneration
         override fun installedArtifactSha256(): String? = existingHash
         var documentBytes: ByteArray? = null

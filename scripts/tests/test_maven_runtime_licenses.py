@@ -204,6 +204,8 @@ class MavenRuntimeLicenseTests(unittest.TestCase):
         fixture = {
             '633f3b0609e2b4acffac2921c71d2a3aaeb0cbf1f93b36ad87e80f6023a0e605': 'guard181-unsigned-app.gradle.kts',
             'bb3fc5290b204bb9dad942787ba64c7949cf19cf0e46876749238e6ba9cbfd31': 'guard181-delivery-arm64-unsigned-app.gradle.kts',
+            '3e5a0a074afc8dfedf90fae95c2284e774bc91894509bc3d738c66d6cf2bf1b5': 'guard182-unsigned-app.gradle.kts',
+            'b72d49a903c9ec2f0698771ab12f365fb7d453c5d0ed721da6df6e88ec615775': 'guard182-supported-abis-unsigned-app.gradle.kts',
         }[self.producer['sourceInputs']['app/build.gradle.kts']]
         unsigned = (ROOT / 'scripts/tests/fixtures/fdroid' / fixture).read_bytes()
         path.write_bytes(unsigned)

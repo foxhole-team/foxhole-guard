@@ -147,7 +147,13 @@ internal fun FoxholeVpnService.registerVpnNetworkCallbackIfNeeded() {
         runCatching {
             androidApi26Value(
                 legacy = { connectivityManager.registerNetworkCallback(trackedVpnNetworkRequest, vpnNetworkCallback) },
-                modern = { connectivityManager.registerNetworkCallback(trackedVpnNetworkRequest, vpnNetworkCallback, mainHandler) },
+                modern = {
+                    connectivityManager.registerNetworkCallback(
+                        trackedVpnNetworkRequest,
+                        vpnNetworkCallback,
+                        mainHandler
+                    )
+                },
             )
         }.recoverCatching {
             connectivityManager.registerNetworkCallback(trackedVpnNetworkRequest, vpnNetworkCallback)

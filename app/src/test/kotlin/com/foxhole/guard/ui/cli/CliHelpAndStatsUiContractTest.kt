@@ -3,6 +3,7 @@ package com.foxhole.guard.ui.cli
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foxhole.guard.R
+import com.foxhole.guard.kotlinSnippet
 import com.foxhole.guard.ui.cli.components.CLI_HEADER_ICON_LIFT
 import com.foxhole.guard.ui.cli.components.CLI_PANEL_HEADER_LEADING_CONTROL_WIDTH
 import com.foxhole.guard.ui.cli.components.CLI_PANEL_HEADER_LEADING_GAP
@@ -11,7 +12,6 @@ import com.foxhole.guard.ui.cli.components.CLI_SCREEN_HEADER_ICON_LIFT
 import com.foxhole.guard.ui.cli.components.CLI_SCREEN_HEADER_ICON_SIZE
 import com.foxhole.guard.ui.cli.components.CLI_SECTION_HEADER_ICON_SIZE
 import com.foxhole.guard.ui.cli.components.CLI_TOP_BAR_ACTION_ICON_SIZE
-import com.foxhole.guard.ui.cli.components.CLI_TOP_BAR_ICON_LIFT
 import com.foxhole.guard.ui.cli.components.CliSheetHeaderIconRole
 import com.foxhole.guard.ui.cli.components.cliHeaderHelpIconOffsetFor
 import com.foxhole.guard.ui.cli.components.cliHeaderIconFirstLineOffsetFor
@@ -23,7 +23,6 @@ import com.foxhole.guard.ui.cli.components.cliScreenHeaderIconOffsetFor
 import com.foxhole.guard.ui.cli.components.cliScreenHeaderRowOffsetFor
 import com.foxhole.guard.ui.cli.components.cliTopBarGlyphSizeFor
 import com.foxhole.guard.ui.cli.components.cliTopBarHelpBody
-import com.foxhole.guard.ui.cli.components.cliTopBarIconLiftFor
 import com.foxhole.guard.ui.cli.settings.cliSettingsIconMetrics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,7 +44,7 @@ class CliHelpAndStatsUiContractTest {
         assertTrue(header.contains(".fillMaxWidth()"))
         assertTrue(header.contains(".heightIn(min = CliScreenHeaderContentHeight)"))
         assertTrue(header.contains("CliScreenHeaderContentHeight = CliTopBarControlSize"))
-        assertTrue(header.contains("CliScreenHeaderBottomGap = 2.dp"))
+        assertTrue(header.contains("CliScreenHeaderBottomGap = 0.dp"))
         assertEquals(0.dp, CliTopContentGap)
         assertEquals(6.dp, CliTopBarLift)
         assertTrue(glass.contains(".statusBarsPadding()"))
@@ -75,12 +74,9 @@ class CliHelpAndStatsUiContractTest {
         assertEquals(15.sp, monoSettings.panelHeaderFontSize)
         assertEquals(21.sp, monoSettings.panelHeaderLineHeight)
         assertEquals((-6).dp, CLI_SCREEN_HEADER_ICON_LIFT)
-        assertEquals((-7).dp, CLI_TOP_BAR_ICON_LIFT)
         assertEquals(0.dp, cliScreenHeaderRowOffsetFor(pixelArtEnabled = true))
         assertEquals(0.dp, cliScreenHeaderRowOffsetFor(pixelArtEnabled = false))
-        assertEquals(20.dp, CLI_TOP_BAR_ACTION_ICON_SIZE)
-        assertEquals((-9).dp, cliTopBarIconLiftFor(pixelArtEnabled = true))
-        assertEquals((-9).dp, cliTopBarIconLiftFor(pixelArtEnabled = false))
+        assertEquals(24.dp, CLI_TOP_BAR_ACTION_ICON_SIZE)
         assertEquals((-8).dp, cliScreenHeaderIconOffsetFor("Настройки"))
         assertEquals((-8).dp, cliScreenHeaderIconOffsetFor("Settings"))
         assertEquals((-8).dp, cliScreenHeaderIconOffsetFor("Settings", pixelArtEnabled = false))
@@ -110,7 +106,11 @@ class CliHelpAndStatsUiContractTest {
         val help = cli("components/CliContextHelp.kt")
 
         assertTrue(routing.contains("icon = R.drawable.lin_apps"))
-        assertTrue(routing.contains("trailing = {"))
+        assertTrue(
+            kotlinSnippet(
+                "trailing = if (com.foxhole.guard.ui.cli.LocalHideHints.current) { null } else { ( {"
+            ).containsMatchIn(routing)
+        )
         assertTrue(routing.contains("CliTopBarHelpButton("))
         assertTrue(routing.contains("titleRes = R.string.cli_help_routing_title"))
         assertTrue(routing.contains("itemIcons = ROUTING_HELP_ICONS"))
@@ -157,10 +157,8 @@ class CliHelpAndStatsUiContractTest {
         assertTrue(profileAdd.contains("tint = colors.accent"))
         assertTrue(statistics.contains("CliTopBarSettingsButton("))
         assertTrue(help.contains("CliTopBarControlSize = 48.dp"))
-        assertTrue(help.contains("CliTopBarIconSize = CLI_TOP_BAR_ACTION_ICON_SIZE"))
-        assertTrue(help.contains("CLI_TOP_BAR_ACTION_ICON_SIZE = 20.dp"))
-        assertTrue(help.contains("CLI_TOP_BAR_ICON_LIFT = (-7).dp"))
-        assertTrue(help.contains("iconOffsetY = cliTopBarIconLiftFor(pixelArtEnabled)"))
+        assertTrue(help.contains("com.foxhole.guard.router.ui.GuardRouterHeaderIconSize"))
+        assertEquals(24.dp, CLI_TOP_BAR_ACTION_ICON_SIZE)
         assertTrue(help.contains("iconOffsetY = iconOffsetY ?: cliHeaderHelpIconOffsetFor("))
         assertTrue(help.contains("iconSize ?: CLI_SECTION_HEADER_ICON_SIZE"))
         val headerHelp = help
@@ -283,7 +281,11 @@ class CliHelpAndStatsUiContractTest {
         assertTrue(infoSheet.contains("icon = R.drawable.lin_info.takeIf"))
         assertTrue(infoSheet.contains("LocalCliInfoSheetBodyIconVisible.current"))
         assertFalse(infoSheet.contains("CliDashedInfoNote("))
-        assertTrue(manual.contains("trailing = { CliTopBarHelpButton("))
+        assertTrue(
+            kotlinSnippet(
+                "trailing = if (com.foxhole.guard.ui.cli.LocalHideHints.current) { null } else { ( { CliTopBarHelpButton("
+            ).containsMatchIn(manual)
+        )
         assertTrue(
             cliTopBarHelpBody("first section\nsecond section") ==
                 "first section\n\nsecond section",
@@ -325,12 +327,14 @@ class CliHelpAndStatsUiContractTest {
         assertTrue(home.contains("onHelpRequested = { quickStartOpen = true }"))
         assertTrue(terminal.contains("CliHeaderHelpButton("))
         assertTrue(terminal.contains("contentDescription = stringResource(R.string.cli_quick_start_title)"))
-        assertTrue(terminal.contains("alignIconToFirstLine = true"))
+        assertTrue(terminal.contains("val opticalCenter = titleTop + inkCenter"))
         assertFalse(terminal.contains("HOME_HEADER_QUICK_START_ICON_OFFSET"))
-        assertFalse(terminal.contains("iconOffsetY ="))
+        val helpButton = terminal.substringAfter("CliHeaderHelpButton(").substringBefore("onClick = onHelpRequested")
+        assertTrue(helpButton.contains("iconOffsetY = glyphOffset"))
+        assertTrue(terminal.contains("val glyphOffset = opticalCenter - targetOffset - actionSize / 2 - 2.dp"))
         assertFalse(terminal.contains("iconOffsetX"))
         assertFalse(cli("home/CliHomeSectionStyle.kt").contains("TopBarHelpIconOffset"))
-        assertTrue(terminal.contains("BoxWithConstraints(modifier = Modifier.weight(1f))"))
+        assertTrue(terminal.contains("widths.sum() + with(density) { HOME_HEADER_GAP.roundToPx() } <= widthPx"))
     }
 
     @Test

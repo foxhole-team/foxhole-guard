@@ -7,7 +7,9 @@ import com.foxhole.guard.ui.cli.help.guardHelpTopic
 import com.foxhole.guard.ui.cli.help.guardHelpTopicForResource
 import com.foxhole.guard.ui.cli.help.guardHelpTopics
 import com.foxhole.guard.ui.cli.help.helpUsesVerticalRows
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -23,9 +25,20 @@ class CliHelpFormattingTest {
     }
 
     @Test fun `every locale contains every typed help resource`() {
-        val required = (guardHelpTopics().flatMap { it.blocks } + guardHelpTopic("router", false, false).blocks).flatMap(::resourceIds).toSet()
+        val required = (guardHelpTopics().flatMap { it.blocks } + guardHelpTopic("router", false, false).blocks).flatMap(
+            ::resourceIds
+        ).toSet()
         val names = R.string::class.java.fields.associate { it.getInt(null) to it.name }
-        listOf("values", "values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar").forEach { locale ->
+        listOf(
+            "values",
+            "values-ru",
+            "values-de",
+            "values-fr",
+            "values-es",
+            "values-ja",
+            "values-zh-rCN",
+            "values-ar"
+        ).forEach { locale ->
             val available = localizedStrings(locale)
             required.forEach { id ->
                 val key = requireNotNull(names[id])
@@ -38,7 +51,16 @@ class CliHelpFormattingTest {
         val links = guardHelpTopic("router").blocks.filterIsInstance<HelpBlock.Items>().first().links
         assertEquals(3, links.size)
         val names = R.string::class.java.fields.associate { it.getInt(null) to it.name }
-        listOf("values", "values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar").forEach { locale ->
+        listOf(
+            "values",
+            "values-ru",
+            "values-de",
+            "values-fr",
+            "values-es",
+            "values-ja",
+            "values-zh-rCN",
+            "values-ar"
+        ).forEach { locale ->
             val strings = localizedStrings(locale)
             links.forEach { (id, link) ->
                 val full = strings.getValue(names.getValue(id))
@@ -58,7 +80,13 @@ class CliHelpFormattingTest {
         assertFalse(installText(false).contains(R.string.help_router_install_available))
         assertTrue(installText(true).contains(R.string.help_router_install_available))
         assertFalse(installText(true).contains(R.string.help_router_install_unavailable))
-        assertTrue(guardHelpTopic("router", false, false).blocks.flatMap(::resourceIds).contains(R.string.help_router_install_manual))
+        assertTrue(
+            guardHelpTopic(
+                "router",
+                false,
+                false
+            ).blocks.flatMap(::resourceIds).contains(R.string.help_router_install_manual)
+        )
     }
 
     @Test fun `narrow and enlarged text use vertical comparisons`() {
@@ -85,13 +113,16 @@ class CliHelpFormattingTest {
         }
         is HelpBlock.Chips -> emptyList()
         is HelpBlock.Details -> listOf(block.title) + block.blocks.flatMap(::resourceIds)
+        HelpBlock.RouterModels -> listOf(R.string.router_models_title)
         is HelpBlock.Link -> listOf(block.label)
     }
 
     private fun localizedStrings(locale: String): Map<String, String> {
         val root = File(requireNotNull(System.getProperty("user.dir")), "src/main/res/$locale")
         return root.listFiles().orEmpty().filter { it.extension == "xml" }.flatMap { file ->
-            val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
+            val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
+                file
+            ).getElementsByTagName("string")
             (0 until nodes.length).map { index ->
                 val node = nodes.item(index)
                 node.attributes.getNamedItem("name").nodeValue to node.textContent

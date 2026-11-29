@@ -3,15 +3,19 @@ package com.foxhole.guard.ui.cli.settings
 import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -24,9 +28,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -87,28 +95,20 @@ internal fun CliAboutSubScreen(
                 icon = R.drawable.lin_info,
                 titleModifier = Modifier.offset(x = ABOUT_PRIMARY_TITLE_LIFT, y = ABOUT_PRIMARY_TITLE_LIFT),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CliAboutAnimatedFox()
-                    Spacer(modifier = Modifier.size(CliSpacing.sm))
-                    CliAboutVersionTable(
-                        appVersion = state.appVersion,
-                        onReadReleaseNotes = viewModel::reopenUpdateNotice,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(CliSpacing.sm))
-            CliAboutDashedBlock(
-                title = stringResource(R.string.about_licenses_title),
-                icon = R.drawable.lin_info,
-                titleModifier = Modifier.offset(x = ABOUT_PRIMARY_TITLE_LIFT, y = ABOUT_PRIMARY_TITLE_LIFT),
-            ) {
-                ABOUT_LICENSES.forEachIndexed { index, (component, license) ->
-                    if (index > 0) CliRowDivider()
-                    CliKeyValue(key = component, value = license)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val foxWidth = (maxWidth * .28f).coerceAtMost(92.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CliAboutAnimatedFox(Modifier.width(foxWidth).fillMaxHeight())
+                        Spacer(modifier = Modifier.width(4.dp))
+                        CliAboutVersionTable(
+                            appVersion = state.appVersion,
+                            onReadReleaseNotes = viewModel::reopenUpdateNotice,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(CliSpacing.sm))
@@ -163,6 +163,17 @@ internal fun CliAboutSubScreen(
                 )
             }
             Spacer(modifier = Modifier.height(CliSpacing.sm))
+            CliAboutDashedBlock(
+                title = stringResource(R.string.about_licenses_title),
+                icon = R.drawable.lin_info,
+                titleModifier = Modifier.offset(x = ABOUT_PRIMARY_TITLE_LIFT, y = ABOUT_PRIMARY_TITLE_LIFT),
+            ) {
+                ABOUT_LICENSES.forEachIndexed { index, (component, license) ->
+                    if (index > 0) CliRowDivider()
+                    CliKeyValue(key = component, value = license)
+                }
+            }
+            Spacer(modifier = Modifier.height(CliSpacing.sm))
         }
     }
     pendingExternalUrl?.let { url ->
@@ -171,12 +182,20 @@ internal fun CliAboutSubScreen(
 }
 
 @Composable
-private fun CliAboutAnimatedFox() {
+private fun CliAboutAnimatedFox(modifier: Modifier) {
     val frameIndex by rememberCliAboutFoxFrame()
+    val frame = ImageBitmap.imageResource(FOX_STATUS_ANIMATION_FRAMES[frameIndex])
+    val painter = remember(frame) {
+        // All six frames share transparent margins. Use the same crop to keep the fox still as it animates.
+        val offset = IntOffset((frame.width * .31f).toInt(), (frame.height * .105f).toInt())
+        val size = IntSize((frame.width * .53f).toInt(), (frame.height * .87f).toInt())
+        BitmapPainter(frame, srcOffset = offset, srcSize = size)
+    }
     Image(
-        painter = painterResource(FOX_STATUS_ANIMATION_FRAMES[frameIndex]),
+        painter = painter,
         contentDescription = null,
-        modifier = Modifier.size(ABOUT_FOX_SIZE),
+        modifier = modifier,
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
     )
 }
 
@@ -200,11 +219,11 @@ private fun CliAboutVersionTable(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        CliKeyValue(key = "FoxHole Guard", value = appVersion)
+        CliKeyValue(key = "FoxHole Guard", value = appVersion, valueMaxLines = 2)
         CliRowDivider()
-        CliKeyValue(key = "FoxHole Core", value = BuildConfig.FOXCORE_SOURCE_VERSION)
+        CliKeyValue(key = "FoxHole Core", value = BuildConfig.FOXCORE_SOURCE_VERSION, valueMaxLines = 2)
         CliRowDivider()
-        CliKeyValue(key = "Arti", value = BuildConfig.ARTI_VERSION)
+        CliKeyValue(key = "Arti", value = BuildConfig.ARTI_VERSION, valueMaxLines = 2)
         CliRowDivider()
         CliActionRow(
             label = stringResource(R.string.cli_release_notes_title),
@@ -233,7 +252,6 @@ private fun CliAboutDashedBlock(
     }
 }
 
-private val ABOUT_FOX_SIZE = 72.dp
 private val ABOUT_PRIMARY_TITLE_LIFT = (-2).dp
 
 private val ABOUT_LICENSES =

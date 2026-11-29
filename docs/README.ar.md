@@ -55,16 +55,17 @@
 
 <a id="whats-new"></a>
 
-> **ما الجديد — 1.0.7 Stable**
+> **ما الجديد — 1.0.8 Stable**
 >
-> - تم إصلاح التثبيت والإعداد الأولي للموجّه من التطبيق
-> - تم تحديث وسائل نقل Tor، وهي Lyrebird وconjure-client
-> - تم تحديث أقسام المساعدة
-> - تم تحسين تقارير Sentinel وسجل الفحوصات
-> - تحديث واجهة إدارة الموجّه
-> - تحسينات عامة على الواجهة
-> - تحسين اختيار التطبيقات وتنزيل بيانات Sentinel
-> - إتاحة إعدادات Tor وI2P والجدار الناري وSentinel في وضع المستخدم
+> - تحسين الأداء
+> - تحديث الشاشة الرئيسية للتطبيق
+> - تتبع الأدوات المصغّرة السمة الليلية
+> - يمكنك إخفاء التلميحات في «المساعدة»
+> - تحديث إدارة جهاز التوجيه
+> - يمكنك إدارة الموجّه المقترن عبر شبكة Wi-Fi المنزلية في أي وضع VPN نشط.
+> - تحديث واجهة التطبيق وتحسينها
+> - تحديث تصميم الأدوات المصغّرة على الشاشة الرئيسية
+> - إضافة أداة مصغّرة جديدة على شكل زر مدمج
 
 [سجل التغييرات الكامل](CHANGELOG.md) · [استمرارية تحديث التطبيق وحدودها](app-update-continuation.md).
 
@@ -83,6 +84,13 @@
 راجع [خطوات التحقق من الإصدار](../README.md#-release-verification) للمفاتيح والتوقيعات وملفات SHA256SUMS. لا تتجاوز فحوص التوقيع أو الشهادة.
 
 <a id="features"></a>
+
+<p align="center">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="الرئيسية">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="السيناريوهات">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_map.png" width="24%" alt="الخريطة">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="الإعدادات">
+</p>
 
 ## الأوضاع والواجهة والوحدات
 
@@ -326,6 +334,10 @@ connect / send
 ## الموجّه — نسخة تجريبية عامة
 
 تتطلب عمليات الاكتشاف والإعداد والاقتران الجديدة المسار المحلي المحدد عبر Wi-Fi/LAN مع إيقاف VPN. يمكن لاقتران موجود استخدام الموافقة المنفصلة للإدارة عبر VPN المنزلي، وفق شروط الثقة والموافقات المبينة أدناه.
+
+<p align="center">
+  <a href="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png"><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
+</p>
 
 إدارة الموجّه والإعداد والاقتران ميزة مشتركة مع FoxHole VPN. يلزم OpenWrt 25.12.5 مع مدير apk وكتالوج إصدار موثَّق للمعمارية وABI والتبعيات ومساحة flash/RAM الفعلية. تسمح سياسة الحزم الحالية بـ `x86/64` و`mediatek/filogic`، ولا يثبت الاسم توافق كل طراز. تتطلب عمليات البحث والإعداد والاقتران الجديدة اتصال الهاتف بشبكة Wi-Fi للموجّه والتحقق من هويتي SSH وTLS. يظل منفذ الإدارة خاصًا؛ ولا يفتح الاقتران منفذ إدارة WAN.
 

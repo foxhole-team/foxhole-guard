@@ -3,6 +3,7 @@ package com.foxhole.guard.runtime
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkRequest
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -21,9 +23,12 @@ class FoxholeVpnServiceNetworkRequestAndroidTest {
     fun vpnLossRequestCanMatchAnActualVpnNetwork() {
         val request = FoxholeVpnService().trackedVpnNetworkRequest
 
-        assertTrue(request.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
-        assertTrue(request.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
-        assertFalse(request.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN))
+        val expected = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+            .build()
+        assertEquals(expected, request)
     }
 
     @Test

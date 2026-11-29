@@ -25,6 +25,7 @@ import java.util.UUID
 internal class SettingsEncryptedStore(
     context: Context,
     private val defaultSettings: () -> Settings,
+    private val cachedHideHints: () -> Boolean?,
 ) {
     private val appContext = context.applicationContext
     private val json =
@@ -43,7 +44,8 @@ internal class SettingsEncryptedStore(
         withContext(Dispatchers.IO) {
             when (val encryptedResult = readEncryptedResult()) {
                 EncryptedSettingsLoadResult.Missing -> {
-                    val migrated = (readLegacySettingsOrNull() ?: defaultSettings()).normalized()
+                    val initial = (readLegacySettingsOrNull() ?: defaultSettings()).normalized()
+                    val migrated = cachedHideHints()?.let { initial.copy(ui = initial.ui.copy(hideHints = it)) } ?: initial
                     write(migrated)
                     deleteLegacySettings()
                     migrated
@@ -67,6 +69,7 @@ internal class SettingsEncryptedStore(
         return ensureStoredThemeModePayload(
             payload = json.encodeToString(Settings.serializer(), normalized),
             themeMode = normalized.ui.themeMode,
+            hideHints = normalized.ui.hideHints,
         )
     }
 
@@ -115,7 +118,7 @@ internal class SettingsEncryptedStore(
 
     private fun migratedPayload(payload: String): String {
         val root = json.parseToJsonElement(payload) as? JsonObject ?: return payload
-        var migratedRoot = migrateLegacyCachedProfileTokens(root)
+        var migratedRoot = migrateLegacyCachedProfileTokens(restoreLegacyHintChoice(root))
         val expert = migratedRoot["expert"] as? JsonObject
         if (expert != null) {
             val migratedExpert =
@@ -137,6 +140,14 @@ internal class SettingsEncryptedStore(
         } else {
             json.encodeToString(JsonObject.serializer(), migratedRoot)
         }
+    }
+
+    private fun restoreLegacyHintChoice(root: JsonObject): JsonObject {
+        // The old serializer omitted false. The fast snapshot still records that value.
+        val ui = root["ui"]?.let { it as? JsonObject ?: return root }.orEmpty()
+        if ("hideHints" in ui) return root
+        val saved = cachedHideHints() ?: return root
+        return JsonObject(root + ("ui" to JsonObject(ui + ("hideHints" to JsonPrimitive(saved)))))
     }
 
     private fun migrateLegacyCachedProfileTokens(root: JsonObject): JsonObject {

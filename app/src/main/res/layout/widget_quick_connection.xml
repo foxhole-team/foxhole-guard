@@ -1,0 +1,26 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:clipToOutline="true" android:outlineProvider="bounds"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <FrameLayout android:id="@+id/quick_connection_action"
+        android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="center"
+        android:focusable="true" android:contentDescription="@string/widget_quick_connection">
+        <ImageView android:id="@+id/quick_connection_background"
+            android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY"
+            android:src="@drawable/widget_quick_dark" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:orientation="vertical">
+            <ImageView android:id="@+id/quick_connection_icon"
+                android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/lin_power"
+                android:importantForAccessibility="no" />
+            <TextView android:id="@+id/quick_connection_state"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                android:text="@string/widget_vpn_off" android:textColor="#F0E6D6" android:fontFamily="sans-serif-medium"
+                android:maxLines="1" android:textSize="9sp" android:importantForAccessibility="no" />
+        </LinearLayout>
+        <ProgressBar android:id="@+id/quick_connection_progress"
+            android:layout_width="50dp" android:layout_height="50dp" android:layout_gravity="center"
+            android:indeterminate="true" android:indeterminateDrawable="@drawable/widget_quick_progress"
+            android:visibility="gone" android:importantForAccessibility="no" />
+    </FrameLayout>
+</FrameLayout>

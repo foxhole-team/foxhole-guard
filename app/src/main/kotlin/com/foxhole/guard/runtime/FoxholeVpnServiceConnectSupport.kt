@@ -5,6 +5,7 @@ import android.net.Network
 import android.os.SystemClock
 import com.foxhole.core.model.ConnectionSnapshot
 import com.foxhole.core.model.ConnectionState
+import com.foxhole.core.model.I2pNetworkPhase
 import com.foxhole.core.model.Settings
 import com.foxhole.core.model.TrafficMode
 import com.foxhole.core.model.VpnSession
@@ -36,7 +37,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 internal suspend fun FoxholeVpnService.startRuntimeWithHealthMetrics(
     session: VpnSession,
@@ -233,44 +233,51 @@ internal fun FoxholeVpnService.startI2pdReadinessProbe(
     vpnNetwork: Network,
 ) {
     val expectedEndpointGeneration = session.i2pEndpointGeneration
-    if (!settings.i2pRuntimeActive() || expectedEndpointGeneration == null) {
-        return
-    }
+    if (!settings.i2pRuntimeActive() || expectedEndpointGeneration == null) return
     val expectedVpnNetworkHandle = vpnNetwork.networkHandle
     val expectedRuntimeGeneration = runtimeSupervisor.currentGeneration()
-    scope.launch(Dispatchers.IO) {
-        fun probeOwned(): Boolean =
-            isI2pReadinessProbeOwned(
-                expectedRuntimeGeneration = expectedRuntimeGeneration,
-                currentRuntimeGeneration = runtimeSupervisor.currentGeneration(),
-                expectedEndpointGeneration = expectedEndpointGeneration,
-                currentEndpointGeneration = container.i2pdManager.snapshot().endpoints?.generation,
-                expectedVpnNetworkHandle = expectedVpnNetworkHandle,
-                activeVpnNetworkHandle = activeVpnNetworkHandle,
-                expectedRuntimeFingerprint = session.runtimeConfigFingerprint,
-                appliedRuntimeFingerprint = container.connectionController.appliedRuntimeSignature.value,
-                sessionOwned = ownsI2pCarrierSession(session),
-            )
+    val owner = I2pdReadinessOwner(expectedRuntimeGeneration, expectedEndpointGeneration, expectedVpnNetworkHandle)
 
-        val deadline = SystemClock.elapsedRealtime() + I2PD_COLD_READY_TOTAL_BUDGET_MS
-        var outcome = I2pdReadinessOutcome.RETRY
-        while (SystemClock.elapsedRealtime() < deadline && outcome == I2pdReadinessOutcome.RETRY) {
-            val remainingMs = deadline - SystemClock.elapsedRealtime()
-            outcome =
-                if (remainingMs <= 0L) {
-                    I2pdReadinessOutcome.EXHAUSTED
-                } else {
-                    val attemptBudgetMs = remainingMs.coerceAtMost(I2PD_READY_ATTEMPT_TIMEOUT_MS)
-                    awaitI2pdReadyWhileOwned(
-                        timeoutMs = attemptBudgetMs,
-                        probeOwned = ::probeOwned,
-                        awaitReady = container.i2pdManager::awaitReady,
-                    ).toI2pdReadinessOutcome()
+    fun probeOwned(): Boolean =
+        isI2pReadinessProbeOwned(
+            expectedRuntimeGeneration = expectedRuntimeGeneration,
+            currentRuntimeGeneration = runtimeSupervisor.currentGeneration(),
+            expectedEndpointGeneration = expectedEndpointGeneration,
+            currentEndpointGeneration = container.i2pdManager.snapshot().endpoints?.generation,
+            expectedVpnNetworkHandle = expectedVpnNetworkHandle,
+            activeVpnNetworkHandle = activeVpnNetworkHandle,
+            expectedRuntimeFingerprint = session.runtimeConfigFingerprint,
+            appliedRuntimeFingerprint = container.connectionController.appliedRuntimeSignature.value,
+            sessionOwned = ownsI2pCarrierSession(session),
+        )
+
+    i2pdReadinessProbe.start(scope, owner, ::probeOwned) {
+        watchI2pdReadiness(
+            clock = SystemClock::elapsedRealtime,
+            owned = ::probeOwned,
+            alreadyDelayed = FoxholeVpnRuntimeBridge.i2pPhase.value.phase == I2pNetworkPhase.WAITING_FOR_TUNNELS,
+            onDelayed = {
+                val published = i2pdReadinessProbe.publishIfOwned(owner, ::probeOwned) {
+                    container.i2pdManager.markCarrierReadinessDelayed(expectedEndpointGeneration)
                 }
-        }
-        when (outcome) {
-            I2pdReadinessOutcome.READY -> {
-                val carrierCurrent =
+                if (published) {
+                    container.diagnosticsLogger.recordStructured(
+                        "i2pd",
+                        "i2pd readiness budget exhausted; continuing periodic checks",
+                        "sessionId=${session.correlationId}",
+                        "budget_ms=$I2PD_COLD_READY_TOTAL_BUDGET_MS",
+                    )
+                }
+            },
+            probe = { timeoutMs ->
+                awaitI2pdReadyWhileOwned(
+                    timeoutMs = timeoutMs,
+                    probeOwned = ::probeOwned,
+                    awaitReady = container.i2pdManager::awaitReady,
+                )
+            },
+            confirm = {
+                i2pdReadinessProbe.publishIfOwned(owner, ::probeOwned) {
                     isI2pCarrierConfirmationCurrent(
                         expectedEndpointGeneration = expectedEndpointGeneration,
                         currentEndpointGeneration = container.i2pdManager.snapshot().endpoints?.generation,
@@ -280,44 +287,12 @@ internal fun FoxholeVpnService.startI2pdReadinessProbe(
                         expectedRuntimeFingerprint = session.runtimeConfigFingerprint,
                         appliedRuntimeFingerprint = container.connectionController.appliedRuntimeSignature.value,
                         sessionOwned = ownsI2pCarrierSession(session),
-                    )
-                if (!carrierCurrent || !container.i2pdManager.confirmCarrierReady(expectedEndpointGeneration)) {
-                    container.diagnosticsLogger.recordStructured(
-                        "i2pd",
-                        "i2pd connected publication refused: carrier is not current",
-                        "sessionId=${session.correlationId}",
-                        "vpn_handle=$expectedVpnNetworkHandle",
-                    )
+                    ) && container.i2pdManager.confirmCarrierReady(expectedEndpointGeneration)
                 }
-            }
-            I2pdReadinessOutcome.RETRY,
-            I2pdReadinessOutcome.EXHAUSTED,
-            -> if (probeOwned()) {
-                container.diagnosticsLogger.recordStructured(
-                    "i2pd",
-                    "i2pd readiness budget exhausted",
-                    "sessionId=${session.correlationId}",
-                    "budget_ms=$I2PD_COLD_READY_TOTAL_BUDGET_MS",
-                )
-            }
-            I2pdReadinessOutcome.STALE -> Unit
-        }
+            },
+        )
     }
 }
-
-private enum class I2pdReadinessOutcome {
-    RETRY,
-    READY,
-    STALE,
-    EXHAUSTED,
-}
-
-private fun Boolean?.toI2pdReadinessOutcome(): I2pdReadinessOutcome =
-    when (this) {
-        true -> I2pdReadinessOutcome.READY
-        false -> I2pdReadinessOutcome.RETRY
-        null -> I2pdReadinessOutcome.STALE
-    }
 
 private suspend fun awaitI2pdReadyWhileOwned(
     timeoutMs: Long,
@@ -386,8 +361,6 @@ internal fun isI2pReadinessProbeOwned(
         expectedRuntimeFingerprint != null &&
         expectedRuntimeFingerprint == appliedRuntimeFingerprint
 
-internal const val I2PD_READY_ATTEMPT_TIMEOUT_MS = 60_000L
-internal const val I2PD_COLD_READY_TOTAL_BUDGET_MS = 420_000L
 private const val I2PD_READY_OWNERSHIP_POLL_MS = 250L
 
 private suspend fun FoxholeVpnService.buildConnectSession(
@@ -436,19 +409,11 @@ internal suspend fun FoxholeVpnService.connect(
     replaceActiveTunnel: Boolean = false,
     smartPrepared: RouterSmartPreparedStart? = null,
 ) {
-    if (runtimeInstanceStore.current()?.atomicPolicyUpdateActive == true) {
-        if (smartPrepared != null) return
-        fail(getString(R.string.guard_atomic_update_failed), commandStartId)
-        return
-    }
-    if (smartPrepared != null && !container.connectionController.routerSmartQueuedCurrent(smartPrepared.owner)) return
-    val start = if (smartPrepared == null) resolveVpnStartOrReject(
-        requestedProfileId = profileId, protocolOptionId = protocolOptionIdOverride, commandStartId = commandStartId,
-        subscriptionRefreshPrepared = subscriptionRefreshPrepared, protocolTestTrafficFreeze = protocolTestTrafficFreeze) ?: return else null
-    val settings = smartPrepared?.settings ?: requireNotNull(start).settings
-    val connectProfileId = smartPrepared?.owner?.profileId ?: requireNotNull(start).profileId
-    val resolvedProtocolOptionId = smartPrepared?.owner?.protocolOptionId ?: start?.protocolOptionId
-    val torOnlyConnect = smartPrepared == null && requireNotNull(start).torOnly
+    val start = resolveRequestedStart(profileId, protocolOptionIdOverride, commandStartId, subscriptionRefreshPrepared, protocolTestTrafficFreeze, smartPrepared) ?: return
+    val settings = start.settings
+    val connectProfileId = start.profileId
+    val resolvedProtocolOptionId = start.protocolOptionId
+    val torOnlyConnect = start.torOnly
     val trafficMode = if (torOnlyConnect) TrafficMode.TUNNEL else settings.traffic.mode
     if (trafficMode != TrafficMode.TUNNEL) {
         delegateConnectToForegroundService(
@@ -461,14 +426,9 @@ internal suspend fun FoxholeVpnService.connect(
         return
     }
 
-    if (settings.expert.strictRoute && !isSystemVpnLockdownActive()) {
-        container.diagnosticsLogger.record(
-            "connection",
-            "strict route without Android VPN lockdown: tunnel carries everything, no system-level kill switch",
-        )
-    }
+    recordStrictRouteMode(settings)
     val privateDnsState = smartPrepared?.privateDnsState ?: PrivateDnsSettings.currentState(this)
-    if (smartPrepared == null && !validatePrivateDnsState(privateDnsState, commandStartId)) {
+    if (!canStartWithPrivateDns(smartPrepared, privateDnsState, commandStartId)) {
         return
     }
     val transitionGeneration = beginRuntimeTransition("connect")
@@ -482,8 +442,9 @@ internal suspend fun FoxholeVpnService.connect(
     if (smartPrepared == null) applyI2pCarrierPlan(I2pTunnelTransition.TUNNEL_STARTING, settings)
 
     val handover =
-        if (smartPrepared != null) RuntimeHandoverPreparation(true, null, null)
-        else if (replaceActiveTunnel && activeSession != null) {
+        if (smartPrepared != null) {
+            RuntimeHandoverPreparation(true, null, null)
+        } else if (replaceActiveTunnel && activeSession != null) {
             retireActiveTunnelForTunnelHandover()
         } else {
             retireActiveLocalGuardForTunnelHandover()
@@ -494,12 +455,9 @@ internal suspend fun FoxholeVpnService.connect(
     }
     // Always closes the retired master TUN, including failure and cancellation.
     val establishNextInterface: suspend () -> PendingTunnelValidation? = {
-        val validationExcludedVpnNetworkHandle =
-            previousVpnNetworkHandle ?: handover.previousVpnNetworkHandle
-        val validationExcludedVpnInterfaceName =
-            handover.previousVpnInterfaceName.takeIf {
-                handover.previousVpnNetworkHandle == validationExcludedVpnNetworkHandle
-            }
+        val (validationExcludedVpnNetworkHandle, validationExcludedVpnInterfaceName) = handover.validationExclusion(
+            previousVpnNetworkHandle
+        )
         establishTunnelSession(
             torOnlyConnect = torOnlyConnect,
             connectProfileId = connectProfileId,
@@ -507,7 +465,6 @@ internal suspend fun FoxholeVpnService.connect(
             privateDnsState = privateDnsState,
             deferTorRoute = deferTorRoute,
             protocolTestTrafficFreeze = protocolTestTrafficFreeze,
-            trafficMode = trafficMode,
             commandStartId = commandStartId,
             transitionGeneration = transitionGeneration,
             validationExcludedVpnNetworkHandle = validationExcludedVpnNetworkHandle,
@@ -516,8 +473,9 @@ internal suspend fun FoxholeVpnService.connect(
         )
     }
     val pendingTunnelValidation =
-        if (smartPrepared != null) establishNextInterface()
-        else if (protocolTestTrafficFreeze) {
+        if (smartPrepared != null) {
+            establishNextInterface()
+        } else if (protocolTestTrafficFreeze) {
             establishProtocolTestInterfaceThenStopRetiredOnSuccess(
                 reason = "protocol_test_handoff",
                 establishNextInterface = establishNextInterface,
@@ -541,15 +499,14 @@ private suspend fun FoxholeVpnService.establishTunnelSession(
     privateDnsState: PrivateDnsState?,
     deferTorRoute: Boolean,
     protocolTestTrafficFreeze: Boolean,
-    trafficMode: TrafficMode,
     commandStartId: Int,
     transitionGeneration: Long,
     validationExcludedVpnNetworkHandle: Long?,
     validationExcludedVpnInterfaceName: String?,
     smartPrepared: RouterSmartPreparedStart? = null,
 ): PendingTunnelValidation? {
-    val session = smartPrepared?.session ?:
-        buildConnectSession(
+    val session = smartPrepared?.session
+        ?: buildConnectSession(
             torOnlyConnect = torOnlyConnect,
             resolvedProfileId = connectProfileId,
             protocolOptionIdOverride = protocolOptionIdOverride,
@@ -562,19 +519,19 @@ private suspend fun FoxholeVpnService.establishTunnelSession(
     if (!isCurrentRuntimeTransition(transitionGeneration, "connect_session_loaded")) {
         return null
     }
-    if (smartPrepared != null && !container.connectionController.routerSmartQueuedCurrent(smartPrepared.owner)) return null
+    if (!preparedRouterStartCurrent(smartPrepared)) return null
     if (smartPrepared == null) rememberI2pRelayNetworkClass()
 
     pendingTorRouteUpgradeSessionId = if (deferTorRoute) session.correlationId else null
 
-    renewBridgeWriter(trafficMode)
+    renewBridgeWriter(TrafficMode.TUNNEL)
     activeSession = session
     activeLocalGuardMode = null
     container.diagnosticsLogger.recordStructured(
         "connection",
         "session started",
         "sessionId=${session.correlationId}",
-        "mode=${trafficMode.name.lowercase()}",
+        "mode=${TrafficMode.TUNNEL.name.lowercase()}",
     )
     val tcpReadinessTarget = tcpRuntimeReadinessTarget(session)
     val tcpReadiness = prepareTcpRuntimeReadiness(tcpReadinessTarget)
@@ -591,7 +548,7 @@ private suspend fun FoxholeVpnService.establishTunnelSession(
     bridgeWriter.update(
         ConnectionSnapshot(
             state = ConnectionState.CONNECTING,
-            trafficMode = trafficMode,
+            trafficMode = TrafficMode.TUNNEL,
             profileId = session.profileId,
             profileName = session.profileName,
             protocolHint = session.protocolHint,
@@ -603,29 +560,24 @@ private suspend fun FoxholeVpnService.establishTunnelSession(
         ),
     )
     updateNotification()
-    if (trafficMode == TrafficMode.TUNNEL) {
-        registerNetworkCallbackIfNeeded()
-        registerVpnNetworkCallbackIfNeeded()
-    }
+    registerNetworkCallbackIfNeeded()
+    registerVpnNetworkCallbackIfNeeded()
     registerDefaultNetworkCallbackIfNeeded()
     acquireRuntimeWakeLock()
     startNotificationHealthMonitoring()
     startChildProcessWatchdog()
-    if (!isI2pEndpointLeaseCurrent(session)) {
-        container.i2pdManager.markCarrierUnavailable()
-        container.diagnosticsLogger.record(
-            "i2pd",
-            "native start refused: assembled I2P endpoint lease is stale",
-        )
-        fail(getString(R.string.status_child_component_degraded, "I2P"), commandStartId)
-        return null
-    }
-    if (smartPrepared != null && !container.connectionController.routerSmartQueuedCurrent(smartPrepared.owner)) {
+    if (!requireCurrentI2pLease(session, commandStartId)) return null
+    if (!preparedRouterStartCurrent(smartPrepared)) {
         if (activeSession?.correlationId == session.correlationId) activeSession = null
         return null
     }
-    val result = startRuntimeWithHealthMetrics(session = session, owner = "vpn",
-        ownedAuthority = { smartPrepared == null || container.connectionController.routerSmartQueuedCurrent(smartPrepared.owner) })
+    val result = startRuntimeWithHealthMetrics(
+        session = session,
+        owner = "vpn",
+        ownedAuthority = {
+            smartPrepared == null || container.connectionController.smartRouter.routerSmartQueuedCurrent(smartPrepared.owner)
+        }
+    )
     if (result.nativeForceStopOutcomeOrNull() != null) {
         return null
     }
@@ -636,11 +588,70 @@ private suspend fun FoxholeVpnService.establishTunnelSession(
     return handleRuntimeStartResult(
         result = result,
         session = session,
-        trafficMode = trafficMode,
+        trafficMode = TrafficMode.TUNNEL,
         tcpReadinessTarget = tcpReadinessTarget,
         previousVpnNetworkHandle = validationExcludedVpnNetworkHandle,
         previousVpnInterfaceName = validationExcludedVpnInterfaceName,
         commandStartId = commandStartId,
         transitionGeneration = transitionGeneration,
     )
+}
+
+private fun RouterSmartPreparedStart.resolvedStart(): ResolvedVpnStart =
+    ResolvedVpnStart(
+        settings = settings,
+        profileId = owner.profileId,
+        protocolOptionId = owner.protocolOptionId,
+        torOnly = false
+    )
+
+private fun FoxholeVpnService.preparedRouterStartCurrent(prepared: RouterSmartPreparedStart?): Boolean =
+    prepared == null || container.connectionController.smartRouter.routerSmartQueuedCurrent(prepared.owner)
+
+private suspend fun FoxholeVpnService.requireCurrentI2pLease(session: VpnSession, commandStartId: Int): Boolean {
+    if (!isI2pEndpointLeaseCurrent(session)) {
+        container.i2pdManager.markCarrierUnavailable()
+        container.diagnosticsLogger.record(
+            "i2pd",
+            "native start refused: assembled I2P endpoint lease is stale",
+        )
+        fail(getString(R.string.status_child_component_degraded, "I2P"), commandStartId)
+        return false
+    }
+    return true
+}
+
+private suspend fun FoxholeVpnService.resolveRequestedStart(profileId: Long, protocolOptionIdOverride: String?, commandStartId: Int, subscriptionRefreshPrepared: Boolean, protocolTestTrafficFreeze: Boolean, smartPrepared: RouterSmartPreparedStart?): ResolvedVpnStart? {
+    if (runtimeInstanceStore.current()?.atomicPolicyUpdateActive == true) {
+        if (smartPrepared != null) return null
+        fail(getString(R.string.guard_atomic_update_failed), commandStartId)
+        return null
+    }
+    if (!preparedRouterStartCurrent(smartPrepared)) return null
+    return smartPrepared?.resolvedStart() ?: resolveVpnStartOrReject(
+        requestedProfileId = profileId, protocolOptionId = protocolOptionIdOverride, commandStartId = commandStartId,
+        subscriptionRefreshPrepared = subscriptionRefreshPrepared, protocolTestTrafficFreeze = protocolTestTrafficFreeze,
+    )
+}
+
+private fun FoxholeVpnService.recordStrictRouteMode(settings: Settings) {
+    if (settings.expert.strictRoute && !isSystemVpnLockdownActive()) {
+        container.diagnosticsLogger.record(
+            "connection",
+            "strict route without Android VPN lockdown: tunnel carries everything, no system-level kill switch",
+        )
+    }
+}
+
+private suspend fun FoxholeVpnService.canStartWithPrivateDns(prepared: RouterSmartPreparedStart?, dns: PrivateDnsState, startId: Int): Boolean =
+    prepared != null || validatePrivateDnsState(dns, startId)
+
+private fun RuntimeHandoverPreparation.validationExclusion(previous: Long?): Pair<Long?, String?> {
+    val validationExcludedVpnNetworkHandle =
+        previous ?: previousVpnNetworkHandle
+    val validationExcludedVpnInterfaceName =
+        previousVpnInterfaceName.takeIf {
+            previousVpnNetworkHandle == validationExcludedVpnNetworkHandle
+        }
+    return validationExcludedVpnNetworkHandle to validationExcludedVpnInterfaceName
 }

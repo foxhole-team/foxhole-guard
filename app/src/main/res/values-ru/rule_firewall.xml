@@ -1,0 +1,7 @@
+<resources>
+    <string name="rule_firewall_confirm_title">Требуется подтверждение</string>
+    <string name="rule_firewall_block_message">Для постоянной блокировки трафика выбранных приложений включите фаервол. Если оставить его выключенным, правило будет действовать только при активном подключении Guard: TOR, VPN, I2P или фильтрации DNS.</string>
+    <string name="rule_firewall_exclude_message">Чтобы исключение для выбранных приложений действовало постоянно, включите фаервол. Если оставить его выключенным, правило будет действовать только при активном подключении Guard: TOR, VPN, I2P или фильтрации DNS.</string>
+    <string name="rule_firewall_keep_off">Оставить выключенным</string>
+    <string name="rule_firewall_enable_now">Включить сейчас</string>
+</resources>

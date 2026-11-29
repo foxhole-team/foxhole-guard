@@ -12,8 +12,8 @@ internal class SettingsRepositoryStorage(
     context: Context,
 ) {
     private val appContext = context.applicationContext
-    private val encryptedStore = SettingsEncryptedStore(appContext, ::defaultSettings)
     private val fastUiStore = SettingsFastUiStore(appContext)
+    private val encryptedStore = SettingsEncryptedStore(appContext, ::defaultSettings, fastUiStore::readSavedHideHints)
 
     fun bootstrapInitialSettings(): Settings {
         val defaults = defaultSettings()

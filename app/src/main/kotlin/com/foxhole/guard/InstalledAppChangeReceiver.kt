@@ -6,8 +6,8 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
-import com.foxhole.core.model.InstalledAppChangeType
 import com.foxhole.core.model.InstalledAppAssessment
+import com.foxhole.core.model.InstalledAppChangeType
 import com.foxhole.core.model.InstalledAppRiskLevel
 import com.foxhole.core.model.InstalledAppRiskSignal
 import com.foxhole.core.model.KnownApplicationIdentity
@@ -19,6 +19,7 @@ import com.foxhole.guard.core.sentinel.InstalledAppSecurityNotifier
 import com.foxhole.guard.core.sentinel.InstalledAppSecuritySummary
 import com.foxhole.guard.core.sentinel.SentinelThreatIntelProvider
 import com.foxhole.guard.core.sentinel.sentinelAttempt
+import com.foxhole.guard.core.settings.currentQuarantineIdentity
 import com.foxhole.guard.core.settings.enrichInstalledAppChange
 import com.foxhole.guard.core.settings.incompleteQuarantineAnalyses
 import com.foxhole.guard.core.settings.recordInstalledAppChange
@@ -26,6 +27,7 @@ import com.foxhole.guard.core.settings.removeMissingIncompleteQuarantine
 import com.foxhole.guard.guardian.GuardEventType
 import com.foxhole.guard.guardian.enqueuePendingQuarantineAnalysis
 import com.foxhole.guard.runtime.QuarantineEnforcementOutcome
+import com.foxhole.guard.runtime.enforceQuarantinePolicy
 import com.foxhole.guard.runtime.enqueueQuarantineRuntimeEnforcement
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

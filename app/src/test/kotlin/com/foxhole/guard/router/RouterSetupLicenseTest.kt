@@ -49,16 +49,21 @@ class RouterSetupLicenseTest {
     }
 
     @Test fun freshUnlockCarriesItsExactRequiredAgreement() {
-        val requirement = routerLicenseRequirement(Json.parseToJsonElement(
-            """{"licenseRequired":true,"licenseVersion":1}""").jsonObject)
+        val requirement = routerLicenseRequirement(
+            Json.parseToJsonElement(
+                """{"licenseRequired":true,"licenseVersion":1}"""
+            ).jsonObject
+        )
         assertTrue(requirement.required)
         assertEquals(1, requirement.version)
     }
 
     @Test fun quotedBooleanOrVersionCannotBecomeAnAcknowledgment() {
-        for (raw in listOf("""{"licenseRequired":"true","licenseVersion":1}""",
-                           """{"licenseRequired":true,"licenseVersion":"1"}""",
-                           """{"licenseRequired":true,"licenseVersion":1.0}""")) {
+        for (raw in listOf(
+            """{"licenseRequired":"true","licenseVersion":1}""",
+            """{"licenseRequired":true,"licenseVersion":"1"}""",
+            """{"licenseRequired":true,"licenseVersion":1.0}"""
+        )) {
             assertThrows(IllegalArgumentException::class.java) {
                 routerLicenseRequirement(Json.parseToJsonElement(raw).jsonObject)
             }

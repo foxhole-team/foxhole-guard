@@ -4,5 +4,5 @@
     <string name="router_loader_data">正在加载数据</string>
     <string name="router_loader_paired_version">版本：%1$s</string>
     <string name="router_loader_version_unknown">无法确定版本。</string>
-    <string name="router_loader_connecting">正在连接</string>
+    <string name="router_loader_connecting">正在初始化连接</string>
 </resources>

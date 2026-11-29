@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,9 +19,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.foxhole.core.model.InterfaceMode
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.cli.CliScreen
 import com.foxhole.guard.ui.cli.CliTheme
+import com.foxhole.guard.ui.cli.cliDockScreens
+import com.foxhole.guard.ui.cli.cliDockSelectedScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -28,6 +33,27 @@ import org.junit.Test
 class CliDockGeometryTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun routerSelectionFollowsShortcutVisibilityAndTheSelectedHomeRemainsClickable() {
+        val route = mutableStateOf(CliScreen.ROUTER)
+        val showShortcut = mutableStateOf(true)
+        composeRule.setContent {
+            val screens = cliDockScreens(false, false, InterfaceMode.USER, routerShortcutVisible = showShortcut.value)
+            CliTheme {
+                CliHintBar(
+                    current = cliDockSelectedScreen(route.value, InterfaceMode.USER, routerShortcutVisible = showShortcut.value),
+                    onSelect = { route.value = it },
+                    screens = screens,
+                )
+            }
+        }
+        composeRule.onNodeWithTag(cliDockItemTag(CliScreen.ROUTER)).assertIsSelected()
+        composeRule.runOnIdle { showShortcut.value = false }
+        composeRule.onNodeWithTag(cliDockItemTag(CliScreen.HOME)).assertIsSelected().performClick()
+        composeRule.runOnIdle { assertEquals(CliScreen.HOME, route.value) }
+        composeRule.onNodeWithTag(cliDockItemTag(CliScreen.SETTINGS)).performClick().assertIsSelected()
+    }
 
     @Test
     fun visualDropKeepsLayoutAndTouchBoundsAboveGestureNavigation() {
@@ -42,14 +68,14 @@ class CliDockGeometryTest {
     @Test
     fun sixScreenDockShowsCalibratedLabels() {
         assertNarrowDockLabelPresentation(
-            screens = CliScreen.entries.filter { it != CliScreen.WEBAPPS },
+            screens = CliScreen.entries.filter { it != CliScreen.WEBAPPS && it != CliScreen.ROUTER },
         )
     }
 
     @Test
     fun sevenScreenDockAutoSizesInsteadOfHidingLabels() {
         assertNarrowDockLabelPresentation(
-            screens = CliScreen.entries.toList(),
+            screens = CliScreen.entries.filterNot { it == CliScreen.ROUTER },
         )
     }
 
@@ -90,6 +116,9 @@ class CliDockGeometryTest {
         val safeBottom = root.bottom - with(density) { navigationInset.toPx() }
         val touchFloor = with(density) { MIN_TOUCH_TARGET.toPx() }
 
+        val pageInset = with(density) { 12.dp.toPx() }
+        assertEquals(root.left + pageInset, dock.left, POSITION_TOLERANCE_PX)
+        assertEquals(root.right - pageInset, dock.right, POSITION_TOLERANCE_PX)
         assertEquals(safeBottom, dock.bottom, POSITION_TOLERANCE_PX)
         assertTrue(dock.bottom <= root.bottom)
         assertTrue(dock.top >= root.top)

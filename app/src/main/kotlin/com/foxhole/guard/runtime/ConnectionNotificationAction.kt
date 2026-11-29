@@ -19,6 +19,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.foxhole.core.model.ConnectionState
 import com.foxhole.core.model.ConnectivityHealthState
+import com.foxhole.core.model.I2pNetworkPhase
 import com.foxhole.core.model.NotificationSnapshot
 import com.foxhole.core.model.RuntimeTeardownPhase
 import com.foxhole.core.model.Settings
@@ -248,7 +249,7 @@ internal fun FoxholeVpnService.notificationExpandedTextInternal(snapshot: Notifi
                 add(getString(R.string.notification_body_profile, snapshot.profileName))
             }
             notificationTorExitLine()?.let(::add)
-            addAll(notificationI2pLines(settings))
+            addAll(notificationI2pLines(settings, snapshot.state))
             addAll(notificationProxySurfaceLines(settings))
         }
     return lines.takeIf(List<String>::isNotEmpty)?.joinToString(separator = "\n")
@@ -266,11 +267,18 @@ private fun FoxholeVpnService.notificationTorExitLine(): String? {
     return exit.takeIf(String::isNotBlank)?.let { getString(R.string.notification_body_tor_exit, it) }
 }
 
-private fun FoxholeVpnService.notificationI2pLines(settings: Settings): List<String> {
+private fun FoxholeVpnService.notificationI2pLines(settings: Settings, carrier: ConnectionState): List<String> {
     if (!settings.i2pRuntimeActive()) {
         return emptyList()
     }
-    val up = FoxholeVpnRuntimeBridge.i2pPhase.value.phase.networkUp
+    val phase = i2pPresentationPhase(
+        child = FoxholeVpnRuntimeBridge.i2pPhase.value.phase,
+        carrier = carrier,
+        outsideTunnelAllowed = settings.i2p.allowOutsideTunnel,
+        inPlaceRuntimeReload = FoxholeVpnRuntimeBridge.snapshot.value.inPlaceRuntimeReload,
+    )
+    if (phase == I2pNetworkPhase.OFFLINE) return emptyList()
+    val up = phase.networkUp
     val relaying = settings.i2p.relayTransitTraffic
     return buildList {
         add(
@@ -278,6 +286,7 @@ private fun FoxholeVpnService.notificationI2pLines(settings: Settings): List<Str
                 when {
                     up && relaying -> R.string.notification_status_i2p_relay_connected
                     up -> R.string.notification_status_i2p_connected
+                    phase == I2pNetworkPhase.WAITING_FOR_TUNNELS -> R.string.i2p_readiness_waiting
                     else -> R.string.notification_status_i2p_starting
                 },
             ),

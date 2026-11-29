@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_games_direct">ألعاب دون VPN</string>
+    <string name="router_games_direct_help">عندما تكون شبكة VPN على جهاز التوجيه متصلة ويسري الاتصال المباشر لبلدك على الشبكة المحلية بالكامل، تمر مباشرة الاتصالات المدعومة عبر مرحلات Steam في Dota 2 وCS2 وعبر Riot Direct في League of Legends وVALORANT. في Fortnite، تمر مباشرة اختبارات زمن الاستجابة الإقليمية فقط. تبقى قواعد VPN الصريحة للأجهزة والمواقع سارية.</string>
+</resources>

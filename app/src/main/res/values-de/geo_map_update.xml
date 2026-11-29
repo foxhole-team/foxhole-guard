@@ -1,0 +1,9 @@
+<resources>
+    <string name="geo_map_checking">Signiertes GeoIP-Manifest wird geprüft</string>
+    <string name="geo_map_installing">IP-Bereiche werden geprüft und GeoIP wird installiert</string>
+    <string name="geo_map_network_failed">GeoIP-Daten konnten nicht geladen werden. Prüfen Sie die Verbindung.</string>
+    <string name="geo_map_signature_failed">Die Signatur des GeoIP-Manifests konnte nicht bestätigt werden. Die Datenbank wurde nicht installiert.</string>
+    <string name="geo_map_manifest_failed">Das signierte GeoIP-Manifest ist ungültig, inkompatibel oder veraltet.</string>
+    <string name="geo_map_integrity_failed">Die geladenen GeoIP-Daten entsprechen nicht dem signierten Manifest.</string>
+    <string name="geo_map_install_failed">Die GeoIP-Datenbank konnte nicht geprüft oder gespeichert werden. Prüfen Sie den freien Speicher.</string>
+</resources>

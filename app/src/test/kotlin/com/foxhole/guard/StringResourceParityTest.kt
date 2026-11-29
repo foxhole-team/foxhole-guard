@@ -2,13 +2,14 @@ package com.foxhole.guard
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Document
 import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 class StringResourceParityTest {
-    private val translatedQualifiers = listOf("values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar")
+    private val translatedQualifiers =
+        listOf("values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar")
     private val allQualifiers = listOf("values") + translatedQualifiers
     private val stringEntry =
         Regex(
@@ -17,10 +18,15 @@ class StringResourceParityTest {
         )
     private val formatPlaceholder =
         Regex("""%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z%]""")
-    private val incompleteFoxHoleBrand = Regex("""\bFoxHole\b(?! (?:Guard|Sentinel|Core|DB|Team|mirror|VPN\b|OpenWrt Client\b))""")
+    private val incompleteFoxHoleBrand =
+        Regex("""\bFoxHole\b(?! (?:Guard|Sentinel|Core|DB|Team|mirror|VPN\b|OpenW(?:rt|RT)\b))""")
     private val bareSentinelBrand = Regex("""(?<!FoxHole )\bSentinel\b""")
     private val umbrellaFoxHoleAllowedKeys = setOf("router_table_version")
     private val bareSentinelAllowedKeys = setOf(
+        // Preserve the release copy published in 1.0.7.
+        "cli_release_notes_sentinel_107",
+        "cli_release_notes_sentinel_apps_data_107",
+        "cli_release_notes_user_modules_107",
         "cli_foxdb_group_security",
         "cli_logs_tab_sentinel",
         "cli_sentinel_module_history_note",
@@ -116,8 +122,14 @@ class StringResourceParityTest {
     @Test
     fun `language names remain readable in every selected language`() {
         val endonyms = mapOf(
-            "ru" to "русский", "en" to "english", "ja" to "日本語", "de" to "Deutsch",
-            "fr" to "français", "es" to "español", "zh" to "简体中文", "ar" to "العربية",
+            "ru" to "русский",
+            "en" to "english",
+            "ja" to "日本語",
+            "de" to "Deutsch",
+            "fr" to "français",
+            "es" to "español",
+            "zh" to "简体中文",
+            "ar" to "العربية",
         )
         allQualifiers.forEach { qualifier ->
             val translated = entries(qualifier)
@@ -191,7 +203,9 @@ class StringResourceParityTest {
                     for (itemIndex in 0 until items.length) {
                         val item = items.item(itemIndex) as Element
                         val quantity = item.getAttribute("quantity")
-                        check(put(quantity, item.textContent) == null) { "Duplicate quantity $name/$quantity in $qualifier" }
+                        check(
+                            put(quantity, item.textContent) == null
+                        ) { "Duplicate quantity $name/$quantity in $qualifier" }
                     }
                 }
                 check(put(name, quantities) == null) { "Duplicate plural $name in $qualifier" }

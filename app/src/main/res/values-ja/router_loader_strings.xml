@@ -4,5 +4,5 @@
     <string name="router_loader_data">データを読み込み中</string>
     <string name="router_loader_paired_version">バージョン: %1$s</string>
     <string name="router_loader_version_unknown">バージョンを確認できませんでした。</string>
-    <string name="router_loader_connecting">接続中</string>
+    <string name="router_loader_connecting">接続を初期化中</string>
 </resources>

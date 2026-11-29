@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cli_wizard_license_save_failed">No se pudo guardar su aceptación de la licencia. Inténtelo de nuevo.</string>
-    <string name="guard_router_dock_shortcut_label">Acceso rápido en el dock</string>
+    <string name="guard_router_dock_shortcut_label">Mostrar el acceso directo en el dock</string>
     <string name="guard_router_dock_title">OpenWrt</string>
-    <string name="guard_router_home_shortcut_label">Acceso rápido en la pantalla de inicio</string>
+    <string name="guard_router_home_shortcut_label">Acceso directo en la pantalla de inicio</string>
     <string name="guard_router_router_discovery_api_absent">La API HTTPS de FoxHole no respondió en esta dirección. Compruebe la dirección del router o inténtelo de nuevo.</string>
     <string name="guard_router_router_discovery_network">No se pudo acceder al router a través de esta red Wi-Fi. Inténtelo de nuevo o introduzca su dirección.</string>
     <string name="guard_router_router_discovery_package_check">El servicio HTTPS respondió, pero no se pudo verificar FoxHole. Compruebe la configuración web del router o inténtelo de nuevo.</string>

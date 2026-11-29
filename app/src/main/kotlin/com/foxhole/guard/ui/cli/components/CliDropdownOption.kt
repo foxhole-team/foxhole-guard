@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,15 +34,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.foxhole.guard.ui.cli.CliColors
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.LocalCliPanelAppearance
@@ -75,13 +78,15 @@ internal fun CliDropdownRow(
     @DrawableRes icon: Int? = null,
     leading: (@Composable () -> Unit)? = null,
     showSelectedOptionIcon: Boolean = false,
+    alignMenuToEnd: Boolean = false,
 ) {
     val colors = LocalCliColors.current
     var infoOpen by rememberSaveable(label) { mutableStateOf(false) }
     if (infoOpen && infoText != null) {
         CliInfoSheet(text = infoText, onDismiss = { infoOpen = false })
     }
-    var open by remember { mutableStateOf(false) }
+    val openBinding = remember { mutableStateOf(false) }
+    var open by openBinding
     var everOpened by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val maxMenuWidth = (LocalConfiguration.current.screenWidthDp - CLI_DROPDOWN_WINDOW_MARGIN).dp
@@ -94,7 +99,7 @@ internal fun CliDropdownRow(
         Row(
             modifier = Modifier
                 .cliPanelRowPressable(enabled = enabled, role = Role.DropdownList) {
-                    everOpened = true
+                    everOpened = !alignMenuToEnd
                     open = !open
                 }
                 .alpha(if (enabled) 1f else 0.4f),
@@ -123,7 +128,10 @@ internal fun CliDropdownRow(
             } else {
                 DpOffset.Zero
             }
-            Box(modifier = Modifier.onSizeChanged { anchorWidthPx = it.width }) {
+            Box(
+                Modifier.onSizeChanged { anchorWidthPx = it.width }
+                    .then(if (alignMenuToEnd) Modifier.testTag("language-menu-anchor") else Modifier)
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CliSelectedOptionIcon(
                         option = options.firstOrNull { option -> option.id == selectedId },
@@ -142,32 +150,17 @@ internal fun CliDropdownRow(
                         color = if (enabled) colors.accent else colors.dim,
                     )
                 }
-                DropdownMenu(
-                    expanded = open,
-                    onDismissRequest = { open = false },
-                    offset = menuOffset,
-                    modifier = if (menuWidth != Dp.Unspecified) {
-                        Modifier.widthIn(min = menuWidth, max = maxMenuWidth)
-                    } else {
-                        Modifier
-                    },
-                    shape = RoundedCornerShape(CLI_DROPDOWN_WINDOW_CORNER),
-                    containerColor = cliDropdownContainerColor(colors.panel),
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp,
-                    border = BorderStroke(1.dp, colors.border),
-                ) {
-                    options.forEach { option ->
-                        CliDropdownOptionLine(
-                            option = option,
-                            selected = option.id == selectedId,
-                            onClick = {
-                                open = false
-                                onSelect(option.id)
-                            },
-                        )
-                    }
-                }
+                CliDropdownChoices(
+                    options,
+                    selectedId,
+                    onSelect,
+                    colors,
+                    openBinding,
+                    maxMenuWidth,
+                    menuWidth,
+                    menuOffset,
+                    alignMenuToEnd,
+                )
             }
         }
         note?.let {
@@ -205,7 +198,7 @@ private fun RowScope.CliDropdownLabel(
 }
 
 @Composable
-private fun cliDropdownContainerColor(panel: Color): Color =
+internal fun cliDropdownContainerColor(panel: Color): Color =
     cliModalSurfaceColor(LocalCliPanelAppearance.current, panel)
 
 @Composable
@@ -282,7 +275,7 @@ private fun rememberCliDropdownMenuWidth(
 }
 
 @Composable
-private fun CliDropdownOptionLine(
+internal fun CliDropdownOptionLine(
     option: CliDropdownOption,
     selected: Boolean,
     onClick: () -> Unit,
@@ -338,6 +331,48 @@ private val CliDropdownItemPadding = 12.dp
 
 internal val CLI_DROPDOWN_OPTION_ICON_SIZE = 16.dp
 
-private val CLI_DROPDOWN_WINDOW_CORNER = 14.dp
+internal val CLI_DROPDOWN_WINDOW_CORNER = 14.dp
 
 private const val CLI_DROPDOWN_WINDOW_MARGIN = 24
+
+@Composable
+private fun CliDropdownChoices(
+    options: List<CliDropdownOption>,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    colors: CliColors,
+    openBinding: MutableState<Boolean>,
+    maxMenuWidth: Dp,
+    menuWidth: Dp,
+    menuOffset: DpOffset,
+    alignMenuToEnd: Boolean,
+) {
+    var open by openBinding
+    val choices: @Composable () -> Unit = {
+        options.forEach { option ->
+            CliDropdownOptionLine(option, selected = option.id == selectedId) {
+                open = false
+                onSelect(option.id)
+            }
+        }
+    }
+    if (alignMenuToEnd) {
+        if (open) CliLanguageMenu(onDismiss = { open = false }, content = choices)
+        return
+    }
+    DropdownMenu(
+        expanded = open,
+        onDismissRequest = { open = false },
+        offset = menuOffset,
+        modifier = if (menuWidth != Dp.Unspecified) {
+            Modifier.widthIn(min = menuWidth, max = maxMenuWidth)
+        } else {
+            Modifier
+        },
+        shape = RoundedCornerShape(CLI_DROPDOWN_WINDOW_CORNER),
+        containerColor = cliDropdownContainerColor(colors.panel),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(1.dp, colors.border),
+    ) { choices() }
+}

@@ -83,7 +83,14 @@ internal fun HomeViewModel.saveSiteRule(
         runCatching {
             require(domains.all { siteMaskValidationErrorRes(it) == null }) {
                 getApplication<Application>().getString(
-                    if (domains.any(::unsupportedSiteMask)) R.string.site_mask_unsupported else R.string.site_exception_invalid_error,
+                    if (domains.any(
+                            ::unsupportedSiteMask
+                        )
+                    ) {
+                        R.string.site_mask_unsupported
+                    } else {
+                        R.string.site_exception_invalid_error
+                    },
                 )
             }
             val matches = siteRuleMaskParts(domains)

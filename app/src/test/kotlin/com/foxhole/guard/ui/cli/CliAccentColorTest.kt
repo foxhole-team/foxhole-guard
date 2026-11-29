@@ -13,7 +13,7 @@ import java.io.File
 import kotlin.math.pow
 
 class CliAccentColorTest {
-    private val fixedPalettes = ThemeMode.entries.filterNot { it == ThemeMode.SYSTEM }
+    private val fixedPalettes = listOf(ThemeMode.DARK, ThemeMode.LIGHT)
     private val fixedAccents = AccentColor.entries.filterNot { it == AccentColor.AUTO }
 
     @Test

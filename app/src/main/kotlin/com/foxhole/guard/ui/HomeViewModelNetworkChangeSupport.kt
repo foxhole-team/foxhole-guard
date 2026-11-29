@@ -25,21 +25,37 @@ internal fun HomeViewModel.observeDefaultNetworkChangesInternal() {
         getApplication<Application>().getSystemService(ConnectivityManager::class.java) ?: return
     viewModelScope.launch {
         callbackFlow {
+            var active: Network? = null
+            var lastProperties: LinkProperties? = null
             val callback =
                 object : ConnectivityManager.NetworkCallback() {
                     override fun onAvailable(network: Network) {
-                        trySend(Unit)
+                        if (active == network) return
+                        active = network
+                        lastProperties = null
+                        trySend(true)
                     }
 
                     override fun onLost(network: Network) {
-                        trySend(Unit)
+                        if (active != network) return
+                        active = null
+                        lastProperties = null
+                        trySend(true)
                     }
 
                     override fun onLinkPropertiesChanged(
                         network: Network,
                         linkProperties: LinkProperties,
                     ) {
-                        trySend(Unit)
+                        if (active != network) return
+                        val previous = lastProperties
+                        lastProperties = linkProperties
+                        if (previous == null || previous == linkProperties) return
+                        trySend(
+                            previous.interfaceName != linkProperties.interfaceName ||
+                                previous.linkAddresses.toSet() != linkProperties.linkAddresses.toSet() ||
+                                previous.routes.toSet() != linkProperties.routes.toSet()
+                        )
                     }
                 }
             runCatching { connectivityManager.registerDefaultNetworkCallback(callback) }
@@ -52,7 +68,9 @@ internal fun HomeViewModel.observeDefaultNetworkChangesInternal() {
                 }
             awaitClose { runCatching { connectivityManager.unregisterNetworkCallback(callback) } }
         }
-            .onEach {
+            .onEach { identityChanged ->
+                if (!identityChanged) return@onEach
+                defaultNetworkIdentityChangedAt.value = System.currentTimeMillis()
                 container.ipInfoRepository.markDefaultNetworkChanged()
                 invalidateIpInfoRefreshes()
                 val snapshot = container.connectionController.snapshot.value
@@ -103,7 +121,7 @@ private fun HomeViewModel.refreshDashboardAfterDefaultNetworkChange() {
         startIpInfoRefresh(
             reportFailures = false,
             showLoading = dashboardVisible,
-            clearExistingIp = true,
+            clearExistingIp = false,
             fetchMode = IpInfoFetchMode.ENTRY_QUICK,
             minimumLoadingDurationMs = HomeViewModel.AUTO_IP_REFRESH_MIN_LOADING_MS,
             reason = IpInfoRefreshReason.NETWORK_CHANGE,

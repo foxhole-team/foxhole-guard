@@ -44,15 +44,22 @@ internal fun StyledWidgetText(
     maxWidth: Dp? = null,
 ) {
     val pixelArtEnabled = LocalWidgetPixelArtEnabled.current
-    val displayText = if (uppercase) text.uppercase() else text
+    val displayText = if (uppercase) text.uppercase(context.resources.configuration.locales[0]) else text
+    val textColor = widgetInk(color, LocalWidgetNight.current)
     val rendered = remember(
-        context, displayText, color, fontSize, pixelArtEnabled, maxWidth,
-        context.resources.configuration.fontScale, context.resources.displayMetrics.densityDpi,
+        context,
+        displayText,
+        textColor,
+        fontSize,
+        pixelArtEnabled,
+        maxWidth,
+        context.resources.configuration.fontScale,
+        context.resources.displayMetrics.densityDpi,
     ) {
         renderStyledWidgetText(
             context = context,
             text = displayText,
-            color = color,
+            color = textColor,
             fontSizeSp = fontSize,
             pixelArtEnabled = pixelArtEnabled,
             maxWidth = maxWidth,
@@ -97,9 +104,17 @@ internal fun measureStyledWidgetTextWidth(
 
 internal fun measureStyledWidgetTextHeight(context: Context, fontSize: Int): Dp {
     val pixel = widgetTextPaint(context, R.font.tiny5_regular, Color.Transparent, fontSize, pixelArt = true).fontMetrics
-    val mono = widgetTextPaint(context, R.font.jetbrains_mono_bold, Color.Transparent, fontSize, pixelArt = false).fontMetrics
-    return (ceil(max(pixel.descent, mono.descent) - min(pixel.ascent, mono.ascent)) /
-        context.resources.displayMetrics.density).dp
+    val mono = widgetTextPaint(
+        context,
+        R.font.jetbrains_mono_bold,
+        Color.Transparent,
+        fontSize,
+        pixelArt = false
+    ).fontMetrics
+    return (
+        ceil(max(pixel.descent, mono.descent) - min(pixel.ascent, mono.ascent)) /
+            context.resources.displayMetrics.density
+        ).dp
 }
 
 private data class RenderedWidgetText(
@@ -194,7 +209,9 @@ private fun fitWidgetText(
 private fun widgetTextWidth(text: String, firstPaint: Paint, secondPaint: Paint): Float =
     max(firstPaint.measureText(text), secondPaint.measureText(text))
 
-private fun String.hasArabicGlyphs(): Boolean = any { it in '\u0600'..'\u06ff' || it in '\u0750'..'\u077f' || it in '\u08a0'..'\u08ff' }
+private fun String.hasArabicGlyphs(): Boolean = any {
+    it in '\u0600'..'\u06ff' || it in '\u0750'..'\u077f' || it in '\u08a0'..'\u08ff'
+}
 
 private fun arabicWidgetPaint(context: Context, color: Color, fontSizeSp: Int): TextPaint =
     TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -205,7 +222,11 @@ private fun arabicWidgetPaint(context: Context, color: Color, fontSizeSp: Int): 
     }
 
 private fun renderArabicWidgetText(
-    context: Context, text: String, color: Color, fontSizeSp: Int, maxWidth: Dp?,
+    context: Context,
+    text: String,
+    color: Color,
+    fontSizeSp: Int,
+    maxWidth: Dp?,
 ): RenderedWidgetText {
     val metrics = context.resources.displayMetrics
     val paint = arabicWidgetPaint(context, color, fontSizeSp)

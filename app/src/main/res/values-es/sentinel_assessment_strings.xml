@@ -35,7 +35,7 @@
     <string name="sentinel_assessment_copy">Copiar valor</string>
     <string name="sentinel_assessment_limitations">Limitaciones</string>
     <string name="sentinel_assessment_coverage">Ámbito comprobado</string>
-    <string name="sentinel_report_title">Informe Sentinel</string>
+    <string name="sentinel_report_title">Informe FoxHole Sentinel</string>
     <string name="sentinel_report_open">Ver este informe</string>
     <string name="sentinel_report_history">Historial de análisis</string>
     <string name="sentinel_report_empty">Sin informes guardados</string>

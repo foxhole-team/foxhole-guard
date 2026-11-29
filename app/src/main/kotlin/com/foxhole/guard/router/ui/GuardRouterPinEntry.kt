@@ -1,8 +1,6 @@
 package com.foxhole.guard.router.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,8 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.foxhole.guard.ui.cli.components.CliButton
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -45,19 +41,23 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.foxhole.guard.router.ROUTER_PIN_DIGITS
 import com.foxhole.guard.R
+import com.foxhole.guard.router.ROUTER_PIN_DIGITS
 import com.foxhole.guard.ui.cli.CliSpacing
+import com.foxhole.guard.ui.cli.components.CliButton
+import com.foxhole.guard.ui.cli.guardFoxArtwork
 
 @Composable
 internal fun GuardRouterPinEntry(
@@ -70,30 +70,73 @@ internal fun GuardRouterPinEntry(
     retryAfterSeconds: Int = 0,
     errorLabel: Int? = null,
     refocusGeneration: Long = 0,
+    authorizing: Boolean = false,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().imePadding().padding(horizontal = CliSpacing.md, vertical = CliSpacing.xs)) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().imePadding().padding(
+            start = CliSpacing.md,
+            end = CliSpacing.md,
+            top = CliSpacing.xs,
+            bottom = LocalGuardRouterFooterGap.current
+        )
+    ) {
         val split = maxWidth >= 560.dp && maxWidth > maxHeight
         val compact = maxHeight < 420.dp
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                GuardRouterHelpButton(R.string.guard_router_vpn_router_pin, R.string.guard_router_router_help_pin)
+            if (!com.foxhole.guard.ui.cli.LocalHideHints.current) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    GuardRouterHelpButton(
+                        R.string.guard_router_vpn_router_pin,
+                        R.string.guard_router_router_help_pin,
+                        iconSize = GuardRouterHeaderIconSize
+                    )
+                }
             }
-            val body = Modifier.weight(1f).fillMaxWidth().then(LocalGuardRouterSheetBodyGestures.current).verticalScroll(rememberScrollState())
+            val body = Modifier.weight(
+                1f
+            ).fillMaxWidth().then(LocalGuardRouterSheetBodyGestures.current).verticalScroll(rememberScrollState())
             if (split) {
-                Row(body, horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    body,
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     GuardRouterPinBrand(address, packageVersion, compact = true, modifier = Modifier.weight(1f))
-                    GuardRouterPinDetails(credential, active, enabled, retryAfterSeconds, errorLabel, refocusGeneration, Modifier.weight(1f))
+                    GuardRouterPinDetails(
+                        credential,
+                        active,
+                        enabled,
+                        retryAfterSeconds,
+                        errorLabel,
+                        refocusGeneration,
+                        authorizing,
+                        Modifier.weight(1f)
+                    )
                 }
             } else {
-                Column(body, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp)) {
+                Column(
+                    body,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp)
+                ) {
                     GuardRouterPinBrand(address, packageVersion, compact)
-                    GuardRouterPinDetails(credential, active, enabled, retryAfterSeconds, errorLabel, refocusGeneration)
+                    GuardRouterPinDetails(
+                        credential,
+                        active,
+                        enabled,
+                        retryAfterSeconds,
+                        errorLabel,
+                        refocusGeneration,
+                        authorizing
+                    )
                 }
             }
             CliButton(
                 label = stringResource(R.string.guard_router_vpn_cancel),
                 onClick = { onClose?.invoke() },
-                modifier = Modifier.fillMaxWidth().then(LocalGuardRouterSheetBodyGestures.current).heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth().then(
+                    LocalGuardRouterSheetBodyGestures.current
+                ).heightIn(min = 48.dp),
                 enabled = active && onClose != null,
                 color = com.foxhole.guard.ui.cli.LocalCliColors.current.err,
                 filled = false,
@@ -103,41 +146,101 @@ internal fun GuardRouterPinEntry(
 }
 
 @Composable
-private fun GuardRouterPinBrand(address: String, packageVersion: String?, compact: Boolean, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Image(painterResource(R.drawable.ic_launcher_openwrt), contentDescription = null,
-            modifier = Modifier.size(if (compact) 48.dp else 68.dp), contentScale = ContentScale.Fit)
-        Text(stringResource(R.string.guard_router_router_login_brand), modifier = Modifier.fillMaxWidth(),
+private fun GuardRouterPinBrand(
+    address: String,
+    packageVersion: String?,
+    compact: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Image(
+            painterResource(guardFoxArtwork()),
+            contentDescription = null,
+            modifier = Modifier.size(if (compact) 48.dp else 68.dp),
+            contentScale = ContentScale.Fit
+        )
+        Text(
+            stringResource(R.string.guard_router_router_login_brand),
+            modifier = Modifier.fillMaxWidth(),
             style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center, maxLines = 2)
-        Text(if (packageVersion == null) stringResource(R.string.guard_router_router_login_version_unknown)
-            else stringResource(R.string.guard_router_router_login_version, packageVersion),
-            modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Text(address, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
+        Text(
+            if (packageVersion == null) {
+                stringResource(R.string.guard_router_router_login_version_unknown)
+            } else {
+                stringResource(R.string.guard_router_router_login_version, packageVersion)
+            },
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            address,
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
 @Composable
-private fun GuardRouterPinDetails(credential: TextFieldState, active: Boolean,
-    enabled: Boolean, retryAfterSeconds: Int, errorLabel: Int?, refocusGeneration: Long, modifier: Modifier = Modifier) {
+private fun GuardRouterPinDetails(
+    credential: TextFieldState,
+    active: Boolean,
+    enabled: Boolean,
+    retryAfterSeconds: Int,
+    errorLabel: Int?,
+    refocusGeneration: Long,
+    authorizing: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (authorizing) {
+        RouterLoading(R.string.router_authorizing, modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        return
+    }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.guard_router_router_login_enter_pin), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.guard_router_router_login_enter_pin),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
         GuardRouterPinSlots(credential, active, enabled, refocusGeneration)
-        if (retryAfterSeconds > 0) Text(stringResource(R.string.guard_router_router_pin_cooldown, retryAfterSeconds),
-            modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        else if (errorLabel != null) Text(stringResource(errorLabel), modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+        if (retryAfterSeconds > 0) {
+            Text(
+                stringResource(R.string.guard_router_router_pin_cooldown, retryAfterSeconds),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center
+            )
+        } else if (errorLabel != null) {
+            Text(
+                stringResource(errorLabel),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
 @Composable
-private fun GuardRouterPinSlots(credential: TextFieldState, active: Boolean, enabled: Boolean,
-    refocusGeneration: Long) {
+private fun GuardRouterPinSlots(
+    credential: TextFieldState,
+    active: Boolean,
+    enabled: Boolean,
+    refocusGeneration: Long
+) {
     val requester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val window = LocalWindowInfo.current
@@ -146,9 +249,11 @@ private fun GuardRouterPinSlots(credential: TextFieldState, active: Boolean, ena
     var focused by remember { mutableStateOf(false) }
     val prompt = stringResource(R.string.guard_router_router_login_enter_pin)
     val digitsOnly = remember {
-        InputTransformation.maxLength(ROUTER_PIN_DIGITS).then(InputTransformation {
-            if (asCharSequence().any { it !in '0'..'9' }) revertAllChanges()
-        })
+        InputTransformation.maxLength(ROUTER_PIN_DIGITS).then(
+            InputTransformation {
+                if (asCharSequence().any { it !in '0'..'9' }) revertAllChanges()
+            }
+        )
     }
     LaunchedEffect(active, enabled, focusedWindow, refocusGeneration) {
         if (active && enabled && focusedWindow) {
@@ -174,13 +279,33 @@ private fun GuardRouterPinSlots(credential: TextFieldState, active: Boolean, ena
             BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val spacing = 8.dp
                 val slotWidth = minOf(46.dp, (maxWidth - spacing * (ROUTER_PIN_DIGITS - 1)) / ROUTER_PIN_DIGITS)
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing), modifier = Modifier.clearAndSetSemantics { }) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(
+                        spacing
+                    ),
+                    modifier = Modifier.testTag("router-pin-dots").clearAndSetSemantics {
+                    }
+                ) {
                     repeat(ROUTER_PIN_DIGITS) { index ->
-                        Box(Modifier.size(slotWidth, 52.dp).border(1.dp,
-                            if (focused && index == minOf(credential.text.length, ROUTER_PIN_DIGITS - 1)) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outlineVariant, RectangleShape), contentAlignment = Alignment.Center) {
-                            Text(if (index < credential.text.length) "●" else "○", fontSize = 25.sp,
-                                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Box(Modifier.size(slotWidth, 52.dp), contentAlignment = Alignment.Center) {
+                            val ink = when {
+                                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                                focused && index == credential.text.length -> MaterialTheme.colorScheme.primary
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                            val filled = index < credential.text.length
+                            androidx.compose.foundation.Canvas(Modifier.size(minOf(slotWidth, 16.dp))) {
+                                val stroke = 1.5.dp.toPx()
+                                drawCircle(
+                                    ink,
+                                    radius = (size.minDimension / 2f - stroke / 2f).coerceAtLeast(0f),
+                                    style = if (filled) {
+                                        androidx.compose.ui.graphics.drawscope.Fill
+                                    } else {
+                                        androidx.compose.ui.graphics.drawscope.Stroke(stroke)
+                                    }
+                                )
+                            }
                         }
                     }
                 }

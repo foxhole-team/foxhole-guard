@@ -245,7 +245,7 @@
     <string name="privacy_route_bootstrap_timeout">Torネットワークに接続できませんでした。もう一度試してください</string>
     <string name="privacy_route_connected_banner">Torネットワークに接続されています: %1$s</string>
     <string name="home_network_tor_title">Torネットワーク</string>
-    <string name="tor_badge">Tor</string>
+    <string name="tor_badge">TOR</string>
     <string name="home_connection_feature_firewall_short">FW</string>
     <string name="home_lan_proxy_short">LP</string>
     <string name="home_connection_feature_i2p">I2P</string>
@@ -309,7 +309,7 @@
     <string name="cli_dock_home">ホーム</string>
     <string name="cli_dock_profiles">プロファイル</string>
     <string name="cli_dock_apps">シナリオ</string>
-    <string name="cli_dock_map">マップ</string>
+    <string name="cli_dock_map">アクティビティ</string>
     <string name="cli_dock_webapps">ウェブ</string>
     <string name="cli_webapps_empty">Webアプリを追加するには、サポートされているHTML5アプリへのリンクを貼り付けます</string>
     <string name="cli_webapps_yours">追加済みWebアプリ</string>
@@ -330,7 +330,7 @@
     <string name="cli_webapps_notifications_disabled">システム通知はオフ</string>
     <string name="cli_webapps_close">閉じる</string>
     <string name="cli_webapps_external_blocked">外部リンクがブロックされました: %1$s</string>
-    <string name="cli_webapps_route_required">Webアプリの起動がブロックされました: アクティブなTUN VPN、Tor、またはファイアウォールが必要です。ローカル プロキシはWebViewコンポーネントを分離しません。</string>
+    <string name="cli_webapps_route_required">Webアプリの起動がブロックされました: アクティブなTUN VPN、TOR、またはファイアウォールが必要です。ローカル プロキシはWebViewコンポーネントを分離しません。</string>
     <string name="cli_webapps_route_unavailable">ルートを初期化できません。TorおよびI2Pモジュールにはコアに直接インターフェイスがありませんが、VPNルートにはアクティブなトンネルが必要です。直接ルートを選択するか、最初に接続します。</string>
     <string name="cli_webapps_channel_name">Webアプリ</string>
     <string name="cli_webapps_notification_text">通知: %1$d</string>
@@ -361,7 +361,7 @@
     <string name="widget_status_error">接続エラー</string>
     <string name="widget_status_latency_value">%1$d ms</string>
     <string name="widget_component_firewall">FW</string>
-    <string name="widget_component_tor">Tor</string>
+    <string name="widget_component_tor">TOR</string>
     <string name="widget_component_i2p">I2P</string>
     <string name="widget_component_sentinel">FHS</string>
     <string name="widget_status_start">開始</string>
@@ -413,7 +413,7 @@
     <string name="cli_home_tor_title">Torネットワーク</string>
     <string name="cli_home_profile_none">未選択</string>
     <string name="cli_home_key_profile">VPNプロファイル</string>
-    <string name="cli_home_key_status">シナリオ</string>
+    <string name="cli_home_key_status">ステータス</string>
     <string name="cli_home_status_route">ルート</string>
     <string name="cli_home_status_lane_tor">Torルール</string>
     <string name="cli_home_status_lane_vpn">VPNルール</string>
@@ -429,7 +429,7 @@
     <string name="cli_home_status_i2p_connected">I2P接続済み</string>
     <string name="cli_home_status_mode">動作モード</string>
     <string name="cli_home_status_scenario">シナリオ</string>
-    <string name="cli_home_status_mode_vpn_tor">VPN + Tor</string>
+    <string name="cli_home_status_mode_vpn_tor">VPN + TOR</string>
     <string name="cli_home_status_scenario_proxy_selected">プロキシ · 選択したアプリ</string>
     <string name="cli_home_status_scenario_proxy_except">プロキシ · 選択外のアプリ</string>
     <string name="cli_home_status_scenario_proxy_server">プロキシサーバー</string>
@@ -471,7 +471,9 @@
     <string name="cli_home_torprompt_vpn_over_tor">Torは接続済みです。VPN「%1$s」をどの方法で開始しますか？</string>
     <string name="cli_home_torprompt_udp_unsupported">VPNトンネル内のTorカプセル化は、UDPトランスポート (%1$s) を使用する構成ではサポートされていません。</string>
     <string name="cli_home_torprompt_direct">VPNトンネルは停止中です。Torへ直接接続しますか？</string>
-    <string name="cli_home_torprompt_beside">UDPプロファイルではVPNトンネル内でTorを利用できません。VPNと並行してTorを開始しますか？</string>
+    <string name="tor_beside_start_vpn">VPN と TOR を並行して起動しますか？ 選択したアプリは VPN トンネルの外で TOR を使用します。</string>
+    <string name="tor_beside_confirm_reconnect">選択したアプリで VPN の外の TOR を有効にしますか？ 必要に応じて Guard は VPN を切断して再接続します。Android で VPN なしの接続をブロックしていない場合、中断中の通信は VPN の外を通る可能性があります。</string>
+    <string name="cli_home_torprompt_beside">選択したアプリ向けに VPN トンネルの外で TOR を開始しますか？ VPN 接続は維持されます。</string>
     <string name="cli_home_torprompt_yes_no_tor">キャンセル</string>
     <string name="cli_home_torprompt_tor_into_vpn">VPNトンネル内のTOR</string>
     <string name="cli_home_torprompt_tor_beside">VPNトンネルの外側のTOR</string>
@@ -487,7 +489,7 @@
     <string name="cli_home_vpn_tor_mode_tor">Torモード</string>
     <string name="cli_home_vpn_tor_mode_vpn">VPNモード</string>
     <string name="cli_home_state_offline">未接続</string>
-    <string name="cli_home_status_none">接続がありません</string>
+    <string name="cli_home_status_none">接続なし</string>
     <string name="cli_home_status_connecting">接続中</string>
     <string name="cli_home_status_reconnecting">再接続中</string>
     <string name="cli_home_status_error">エラー</string>
@@ -690,9 +692,6 @@
     <string name="cli_stats_key_tor_uptime">時間</string>
     <string name="cli_map_title">通信マップ</string>
     <string name="cli_map_disabled">通信マップがオフになっています</string>
-    <plurals name="cli_map_session_summary">
-        <item quantity="other">セッション · %1$d 国 · %2$s · %3$d 接続</item>
-    </plurals>
     <string name="cli_map_key_total">国の総数</string>
     <string name="cli_map_column_country">国</string>
     <string name="cli_map_column_traffic">通信量</string>
@@ -749,7 +748,7 @@
     <string name="cli_cfg_group_rules">ネットワークルール</string>
     <string name="cli_cfg_group_extras">追加機能</string>
     <string name="cli_cfg_atomic_connection">アトミックなシナリオ切り替え</string>
-    <string name="cli_cfg_atomic_connection_note">オンの場合、対応するルーティング変更では、新しいルールが適用されるまでトラフィックをブロックします。失敗するとブロックが続く場合があるため、再試行する前に VPN を停止してください。対応していない変更は保存前に拒否されます。オフの場合、動作モードや VPN/Tor シナリオの切り替えに確認が必要です</string>
+    <string name="cli_cfg_atomic_connection_note">オンの場合、対応するルーティング変更では、新しいルールが適用されるまでトラフィックをブロックします。失敗するとブロックが続く場合があるため、再試行する前に VPN を停止してください。対応していない変更は保存前に拒否されます。オフの場合、動作モードや VPN/TOR シナリオの切り替えに確認が必要です</string>
     <string name="cli_cfg_auto_reconnect">自動再接続</string>
     <string name="cli_cfg_auto_reconnect_note">切断時に接続を復旧</string>
     <string name="cli_cfg_auto_start">端末起動時に開始</string>
@@ -765,7 +764,6 @@
     <string name="cli_cfg_i2p_core">I2Pネットワーク接続</string>
     <string name="cli_i2p_transparent_guard_body">I2Pにはファイアウォールサービスが必要です。ファイアウォールモジュールが無効な場合、アプリやDNSのフィルタリングルールを適用しない透過モードで起動します。続行しますか？</string>
     <string name="cli_i2p_transparent_guard_yes">オンにする</string>
-    <string name="cli_i2p_start_in_session">I2Pは実行中のセッション内で開始 · 別のトンネルは作成しない</string>
     <string name="cli_i2p_start_body">I2Pへ接続するにはモジュールを有効化</string>
     <string name="cli_i2p_runtime">透過ファイアウォールモード</string>
     <string name="cli_i2p_runtime_note">アクティブなトンネルまたはファイアウォール サービスが利用できない場合、ファイアウォールはトランスペアレント モードで起動します。</string>
@@ -818,9 +816,7 @@
     <string name="cli_route_split_include">選択したアプリのみ</string>
     <string name="cli_route_split_exclude">選択したアプリ以外</string>
     <string name="cli_route_lane_block">ブロック</string>
-    <string name="cli_route_lane_blocked">ブロック済み</string>
     <string name="cli_route_lane_exclude">除外</string>
-    <string name="cli_route_lane_excluded">除外済み</string>
     <string name="cli_route_apps_traffic_title">シナリオコントロール</string>
     <string name="cli_route_change_confirm_title">操作の確認</string>
     <string name="cli_route_change_confirm_question">この変更を適用しますか?</string>
@@ -952,7 +948,7 @@
     <string name="cli_sentinel_type_dormant">休止中のアプリ</string>
     <string name="cli_sentinel_type_threat">脅威IOC</string>
     <string name="cli_dataset_source">データソース</string>
-    <string name="cli_dataset_source_tor_project">Tor Project</string>
+    <string name="cli_dataset_source_tor_project">TOR Project</string>
     <string name="cli_dataset_source_foxhole_db">FoxHole DB</string>
     <string name="cli_dataset_do_not_use">使用しない</string>
     <string name="cli_dataset_use">使用</string>
@@ -1033,17 +1029,17 @@
     <string name="cli_help_start_title">素早い行動</string>
     <string name="cli_quick_start_title">クイックスタート</string>
     <string name="cli_help_start_body">領域|タップ|長押し\n状態|保存済みVPNプロファイルの選択画面を開く|現在のIPアドレスと位置情報を更新\nコンソール|操作なし|コンソール履歴を消去\nSTART|選択中の動作モードを開始|接続せずにv2raytunプロファイルを更新\nSTATUS|モジュール状態と有効なルールをコンソールに表示|詳細な状態と最新のジャーナル項目をコンソールに表示</string>
-    <string name="cli_help_start_details">\n「プロファイル」でv2raytunリンク、設定ファイル、またはQRコードをインポートし、VPNプロファイルを追加します。\n制御方式 - 主な動作モードはVPN、Tor、VPN + Torの3つです。各モードは「端末全体」または「プロキシ」のルーティングシナリオで制御されます。シナリオはアプリとWebアドレスのルールで構成されます。\n 「端末全体」シナリオはVPNを主な経路に設定します。適用可能なアプリの除外・ブロックとサイトルールは維持されます。VPNを使うアプリの選択リストは「プロキシ」シナリオで使用します。\n追加モジュール: ファイアウォール、Tor、I2P、DNSフィルタリング。各モジュールは任意の動作モードと併用でき、単独でも動作します。\n「シナリオをアトミックに適用」: 有効時はVPNとTorのシナリオを確認なしで適用します。無効時はシナリオ変更のたびに確認します。Wi-Fi/モバイルネットワークのVPNルールは常にアトミックに適用されます。\n対応プロトコル: VLESS、VMess、Hysteria2、WireGuard、AmneziaWG、Trojan、Shadowsocks、Naive、TUIC、AnyTLS。\nFoxHole DBは、有効な機能に必要なデータセットだけをダウンロードします。\n設定とプロファイルはすべて端末内に暗号化して保存され、暗号鍵はAndroid Keystoreで保護されます。さらにFoxHole GuardのPINまたはシステム生体認証で保護できます。\nアプリ監視モジュールはインスTorと削除を記録します。検疫は、ユーザーが許可するまで新しいアプリのネットワーク接続をブロックします。トンネルまたはファイアウォールの動作中に有効です。</string>
+    <string name="cli_help_start_details">\n「プロファイル」でv2raytunリンク、設定ファイル、またはQRコードをインポートし、VPNプロファイルを追加します。\n制御方式 - 主な動作モードはVPN、TOR、VPN + Torの3つです。各モードは「端末全体」または「プロキシ」のルーティングシナリオで制御されます。シナリオはアプリとWebアドレスのルールで構成されます。\n 「端末全体」シナリオはVPNを主な経路に設定します。適用可能なアプリの除外・ブロックとサイトルールは維持されます。VPNを使うアプリの選択リストは「プロキシ」シナリオで使用します。\n追加モジュール: ファイアウォール、TOR、I2P、DNSフィルタリング。各モジュールは任意の動作モードと併用でき、単独でも動作します。\n「シナリオをアトミックに適用」: 有効時はVPNとTorのシナリオを確認なしで適用します。無効時はシナリオ変更のたびに確認します。Wi-Fi/モバイルネットワークのVPNルールは常にアトミックに適用されます。\n対応プロトコル: VLESS、VMess、Hysteria2、WireGuard、AmneziaWG、Trojan、Shadowsocks、Naive、TUIC、AnyTLS。\nFoxHole DBは、有効な機能に必要なデータセットだけをダウンロードします。\n設定とプロファイルはすべて端末内に暗号化して保存され、暗号鍵はAndroid Keystoreで保護されます。さらにFoxHole GuardのPINまたはシステム生体認証で保護できます。\nアプリ監視モジュールはインスTorと削除を記録します。検疫は、ユーザーが許可するまで新しいアプリのネットワーク接続をブロックします。トンネルまたはファイアウォールの動作中に有効です。</string>
     <string name="cli_home_network_geo_refreshing">ネットワーク地理データの更新</string>
     <string name="cli_home_network_geo_updated">ネットワーク地理データが更新されました</string>
     <string name="cli_help_modes_title">VPNシナリオ</string>
     <string name="cli_help_modes_body">「端末全体」シナリオはVPNを主な経路に設定します。適用可能なアプリの除外・ブロックとサイトルールは維持されます。VPNを使うアプリの選択リストは「プロキシ」シナリオで使用します。「プロキシ」シナリオには「選択したアプリのみ」と「選択したアプリ以外すべて」があり、ルーティングルールが適用されます。シナリオは「ルーティング → アプリルール」で設定します。VPNとTorのシナリオは個別に設定しますが、組み合わせには制限があります。「端末全体をVPN + 選択したアプリをTor」は利用できますが、逆の構成は利用できません。ローカルネットワークのプロキシ設定は「追加機能」にあります。</string>
     <string name="cli_help_tor_title">Torシナリオ</string>
-    <string name="cli_help_tor_body">現在、UDPベースのVPNプロトコルでは、VPNトンネル内にTorを通せません。VPN内でTorを使うにはTCPベースのプロトコルを選ぶか、TorをVPNと並行して動作させてください。TorはTCP専用のため、VoIP通話などのUDP通信はTorを通りません。HTTP/HTTPSストリーミングは利用できますが、低速になる場合があります。TorをVPN経由で使うと、インターネット事業者にはVPN接続だけが見えますが、VPN事業者にはTor入口ノードまたはブリッジへの接続と関連メタデータが見える場合があります。ホーム画面のMODEボタンでVPN / VPN + Tor / Torを切り替えます。Torへの直接接続がブロックされる場合は、Tor設定でブリッジを有効にしてください。ブリッジ一覧はFoxHole TeamのミラーまたはTor ProjectのサーバーからFoxHole DB経由で取得します。</string>
+    <string name="cli_help_tor_body">現在、UDPベースのVPNプロトコルでは、VPNトンネル内にTorを通せません。VPN内でTorを使うにはTCPベースのプロトコルを選ぶか、TorをVPNと並行して動作させてください。TorはTCP専用のため、VoIP通話などのUDP通信はTorを通りません。HTTP/HTTPSストリーミングは利用できますが、低速になる場合があります。TorをVPN経由で使うと、インターネット事業者にはVPN接続だけが見えますが、VPN事業者にはTor入口ノードまたはブリッジへの接続と関連メタデータが見える場合があります。ホーム画面のMODEボタンでVPN / VPN + TOR / Torを切り替えます。Torへの直接接続がブロックされる場合は、Tor設定でブリッジを有効にしてください。ブリッジ一覧はFoxHole TeamのミラーまたはTor ProjectのサーバーからFoxHole DB経由で取得します。</string>
     <string name="cli_help_smart_title">スマートVPNプロファイル</string>
     <string name="cli_help_smart_body">スマートVPNプロファイルは、1台のサーバーで使える複数のVPNプロトコルをまとめ、すばやい切り替えと接続テストを可能にします。\n凡例|T 接続時間 · P ping · L 遅延\n遅延の色|150 ms以下 · 151～300 ms · 301～600 ms · 600 ms超\nサブスクリプション内の全プロトコルをテストできます。テスト中は端末の全通信を停止し、「端末全体」VPNモードへ切り替えて3項目を測定します。完了後は直前の接続を復元し、最良の接続に★を表示します。</string>
     <string name="cli_help_routing_title">ルーティングルール</string>
-    <string name="cli_help_routing_body">アプリとWebリソースのルーティングルールはアトミックに適用されます。\n「端末全体」シナリオはVPNを主な経路に設定します。適用可能なアプリの除外・ブロックとサイトルールは維持されます。VPNを使うアプリの選択リストは「プロキシ」シナリオで使用します。\nアプリのネットワーク接続ブロックは、VPN/Torトンネルまたはファイアウォールの動作中に有効です。\n重要: I2Pが透過モードで起動するファイアウォールは一般のルーティングルールを適用しません。ブロックとDNSインターセプトは無効で、.i2pドメインの通信だけをルーティングします。</string>
+    <string name="cli_help_routing_body">アプリとWebリソースのルーティングルールはアトミックに適用されます。\n「端末全体」シナリオはVPNを主な経路に設定します。適用可能なアプリの除外・ブロックとサイトルールは維持されます。VPNを使うアプリの選択リストは「プロキシ」シナリオで使用します。\nGuard で VPN、TOR、I2P、DNS フィルタリングのいずれかが動作中は、アプリのブロック・除外ルールが適用されます。常に適用するにはファイアウォールを有効にしてください。</string>
     <string name="cli_help_logs_title">イベントジャーナル</string>
     <string name="cli_help_logs_body">メインジャーナルはアプリの診断、モジュールの状態変更、システムイベントを記録します。ネットワークジャーナルは観測した通信の時刻、取得できた UID/パッケージの帰属、TCP/UDP、宛先国、バイト数を記録します。観測は接続成功の証明ではありません。所有者が共有または不明の場合は明示し、国は観測した宛先に対応します。セキュリティジャーナルは FoxHole Sentinel の検出、観測したインストール・更新・削除、監視の空白、ネットワーク Core の構造化された拒否や確認を記録します。\nジャーナルは端末内に保持されます。出力時は選択したプライバシーポリシーに従い識別子と接続先を除去します。ネットワーク履歴の消去は古い待機書き込みを遮断します。境界のポーリング一括分が履歴から省略される場合もありますが、集計カウンターは継続します。</string>
     <string name="cli_help_stats_title">統計</string>
@@ -1058,7 +1054,7 @@
     <string name="cli_help_backup_title">バックアップ</string>
     <string name="cli_help_backup_body">設定 → アプリケーション → アプリデータベース。選択したプロファイルと移行可能な設定を出力します。バックアップ暗号化は初期状態ではオフで、平文ファイルを作成し、パスワードは要求しません。有効にするとパスワード付き AES 暗号化ファイルを作成します。プロファイルには認証情報が含まれるため、平文は非公開にし、暗号化ファイルとパスワードは別々に保管してください。忘れたパスワードは復元できません。\n形式は自動判定し、暗号化ファイルのみパスワードを要求します。概要を確認して復元を承認してください。FoxHole Guard PIN、更新トークン、OS 権限（使用状況へのアクセス）、生成されたローカルプロキシのパスワード、FoxHole Sentinel のローカルデータベースは端末に残ります。\n同じ画面でジャーナル、統計、プロファイルを選択して消去したり、完全かつ取り消せない初期化を実行できます。</string>
     <string name="cli_help_dns_title">DNS管理</string>
-    <string name="cli_help_dns_body">DNS 設定は対応するトンネル内で適用されます。端末 DNS 保護は VPN や Tor が未接続でもローカルリゾルバーを起動します。広告、追跡、メーカーのテレメトリー、悪意あるドメインは個別に設定できます。検証済み同梱リストはオフライン準備に対応し、ダウンロードでも署名、ハッシュ、バージョンを検証します。準備済み更新と Core が実際に適用したデータを区別し、必要なデータの欠落を明示します。\n標準は EasyPrivacy と AdGuard の第三者追跡セクションの無条件ルールを組み合わせます。Pro は AdGuard の第一者・モバイル追跡を追加します。テレメトリーは Huawei、Samsung、OPPO/Realme、Vivo、Xiaomi の指定リストを対象とし、全 Android アプリや Google の全テレメトリーを網羅しません。悪意あるドメインの中/完全は対応する HaGezi 脅威リストを選び、完全は容量と通信量が増えます。未対応の文脈、パス、正規表現ルールは省略します。\nアプリ・ドメイン除外は別のポリシーです。現在の WireGuard/AmneziaWG パケットトンネルでは DNS フィルタリングを利用できず、提供元 DNS はプロファイルに従います。DNS サーバー変更はセキュリティジャーナルの観測であり、侵害の証明ではありません。</string>
+    <string name="cli_help_dns_body">DNS 設定は対応するトンネル内で適用されます。端末 DNS 保護は VPN や TOR が未接続でもローカルリゾルバーを起動します。広告、追跡、メーカーのテレメトリー、悪意あるドメインは個別に設定できます。検証済み同梱リストはオフライン準備に対応し、ダウンロードでも署名、ハッシュ、バージョンを検証します。準備済み更新と Core が実際に適用したデータを区別し、必要なデータの欠落を明示します。\n標準は EasyPrivacy と AdGuard の第三者追跡セクションの無条件ルールを組み合わせます。Pro は AdGuard の第一者・モバイル追跡を追加します。テレメトリーは Huawei、Samsung、OPPO/Realme、Vivo、Xiaomi の指定リストを対象とし、全 Android アプリや Google の全テレメトリーを網羅しません。悪意あるドメインの中/完全は対応する HaGezi 脅威リストを選び、完全は容量と通信量が増えます。未対応の文脈、パス、正規表現ルールは省略します。\nアプリ・ドメイン除外は別のポリシーです。現在の WireGuard/AmneziaWG パケットトンネルでは DNS フィルタリングを利用できず、提供元 DNS はプロファイルに従います。DNS サーバー変更はセキュリティジャーナルの観測であり、侵害の証明ではありません。</string>
     <string name="cli_help_net_rules_title">VPNさまざまなネットワークのルール</string>
     <string name="cli_help_net_rules_body">この機能は、特定のVPNプロファイルをWi-Fiまたはモバイル ネットワークにバインドします。ネットワーク インターフェイスが変更されると、FoxHole Guardは、プロファイルをアクティブにするか、選択したVPNプロファイルに自動的に接続することを提案するプッシュ通知を送信します。</string>
     <string name="cli_help_lan_proxy_title">ローカルプロキシサーバー</string>
@@ -1289,7 +1285,7 @@
     <string name="cli_lan_proxy_upstream">を通して</string>
     <string name="cli_lan_proxy_upstream_vpn">VPN</string>
     <string name="cli_lan_proxy_upstream_tor">TOR</string>
-    <string name="cli_lan_proxy_upstream_mixed">SOCKS → VPN、HTTP → Tor</string>
+    <string name="cli_lan_proxy_upstream_mixed">SOCKS → VPN、HTTP → TOR</string>
     <string name="cli_lan_proxy_reason_no_session">先にVPNまたはTorへ接続してください</string>
     <string name="cli_lan_proxy_reason_no_wifi">IPv4アドレス付きWi-Fiなし</string>
     <string name="cli_lan_proxy_reason_no_credentials">LAN プロキシは認証なしでは起動できません。LAN プロキシ設定で認証情報を設定してください。</string>
@@ -1357,7 +1353,7 @@
     <string name="cli_home_status_info_provider_dns">VPNプロバイダーにはDNSサーバーがありません。使用中のリゾルバー: %1$s</string>
     <string name="cli_home_status_connected_prefix">接続先</string>
     <string name="cli_home_status_net_vpn">VPN</string>
-    <string name="cli_home_status_net_tor">Tor</string>
+    <string name="cli_home_status_net_tor">TOR</string>
     <string name="cli_home_status_net_i2p">I2P</string>
     <string name="cli_home_status_network_joiner">\u0020</string>
     <string name="cli_prof_exp_qr_pick_one">v2raytunサブスクリプションを選択</string>
@@ -1400,7 +1396,7 @@
     </plurals>
     <string name="cli_webapps_storage_failed">ストレージの隔離に失敗したため、このページは読み込まれませんでした。</string>
     <string name="cli_webapps_clear_pending">ブラウザデータの消去が保留中です。FoxHole Guard を再起動して完了してください。</string>
-    <string name="cli_webapps_tor_unavailable">TOR WebApp ルーティングは利用できません。認証付き Tor ブラウザプロキシは未実装です。</string>
+    <string name="cli_webapps_tor_unavailable">TOR WebApp ルーティングは利用できません。認証付き TOR ブラウザプロキシは未実装です。</string>
     <string name="cli_prof_edit_immediate_changes">プロトコルの追加・削除は保留中の編集を直ちに保存します。キャンセルは最後の保存以降の変更のみ破棄します。</string>
     <string name="cli_cfg_monochrome">モノクロモード</string>
     <string name="cli_cfg_accent_white">白</string>
@@ -1411,4 +1407,5 @@
     <string name="cli_cfg_locale_zh">简体中文</string>
     <string name="cli_font_tiny5">Tiny5 Regular</string>
     <string name="cli_font_jetbrains_mono">JetBrains Mono Bold</string>
+    <string name="cli_home_metric_no_connection">未接続</string>
 </resources>

@@ -69,7 +69,10 @@ internal class InstalledSentinelScanBackend(
             },
             artifacts = result.artifacts,
             coverage = result.coverageDetails,
-            limitations = scannerSummaryLimitations(result.limitations, result.yara?.verifiedDexComplete == true).map { it.name }.toSet(),
+            limitations = scannerSummaryLimitations(
+                result.limitations,
+                result.yara?.verifiedDexComplete == true
+            ).map { it.name }.toSet(),
             analyzerVersion = result.analyzerVersion,
         )
     }

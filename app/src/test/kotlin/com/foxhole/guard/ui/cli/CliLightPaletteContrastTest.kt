@@ -9,7 +9,7 @@ import org.junit.Test
 import kotlin.math.pow
 
 class CliLightPaletteContrastTest {
-    private val fixedPalettes = ThemeMode.entries.filterNot { it == ThemeMode.SYSTEM }
+    private val colorPalettes = listOf(ThemeMode.DARK, ThemeMode.LIGHT)
 
     @Test
     fun `fixed styles use the warm dark oled and light reference palettes`() {
@@ -29,11 +29,11 @@ class CliLightPaletteContrastTest {
         assertTokens(
             oled,
             bg = 0xFF000000,
-            panel = 0xFF000000,
-            panelAlt = 0xFF000000,
-            fg = 0xFFF0E6D6,
-            dim = 0xFFB49A76,
-            faint = 0xFF8B7A5E,
+            panel = 0xFF0A0A0A,
+            panelAlt = 0xFF1C1C1C,
+            fg = 0xFFFFFFFF,
+            dim = 0xFF777777,
+            faint = 0xFF777777,
         )
         assertTokens(
             light,
@@ -63,23 +63,21 @@ class CliLightPaletteContrastTest {
     }
 
     @Test
-    fun `oled copies warm dark tokens and changes only solid fills to black`() {
-        val expected = CliWarmDarkColors.copy(
-            bg = Color.Black,
-            panel = Color.Black,
-            panelAlt = Color.Black,
-            map = CliWarmDarkColors.map.copy(
-                water = Color.Black,
-                land = Color.Black,
-            ),
-        )
-
-        assertEquals(expected, CliOledDarkColors)
+    fun `night keeps the VPN grayscale palette for every saved accent`() {
+        for (accent in AccentColor.entries) {
+            val night = cliColorsFor(ThemeMode.OLED, accent)
+            assertEquals(cliMonochromeColors(light = false), night)
+            assertEquals(night, cliColorsFor(ThemeMode.OLED, accent, monochromeEnabled = true))
+            assertEquals(Color.White, night.accent)
+            assertEquals(Color(0xFF242424), night.border)
+            assertContrastAtLeast(4.5, night.dim, night.bg, "Night secondary text")
+            assertContrastAtLeast(12.0, night.fg, night.panel, "Night panel text")
+        }
     }
 
     @Test
     fun `all fixed text roles remain readable`() {
-        fixedPalettes.forEach { mode ->
+        colorPalettes.forEach { mode ->
             val colors = cliColorsFor(mode)
             val name = mode.name
 
@@ -91,7 +89,7 @@ class CliLightPaletteContrastTest {
 
     @Test
     fun `status and channel roles hold text contrast on panels`() {
-        fixedPalettes.forEach { mode ->
+        colorPalettes.forEach { mode ->
             val colors = cliColorsFor(mode)
             assertEquals("$mode one green", colors.status.success, colors.channel.vpn)
             val roles =
@@ -116,7 +114,7 @@ class CliLightPaletteContrastTest {
 
     @Test
     fun `fixed palette borders remain visible without outlining every component`() {
-        fixedPalettes.forEach { mode ->
+        colorPalettes.forEach { mode ->
             val colors = cliColorsFor(mode)
             assertContrastAtLeast(1.5, colors.border, colors.bg, "$mode/border")
             assertContrastAtLeast(3.0, colors.borderBright, colors.bg, "$mode/borderBright")

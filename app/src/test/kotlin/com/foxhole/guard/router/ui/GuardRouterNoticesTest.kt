@@ -4,7 +4,9 @@ import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,8 +36,11 @@ class GuardRouterNoticesTest {
     @Test fun routerUsesTheSameAppWideNotificationSinkWithoutAQueue() = runTest {
         val snackbar = SnackbarHostState()
         val messages = mutableListOf<String>()
-        val notices = GuardRouterNotices(backgroundScope, snackbar,
-            forward = { message, _ -> messages.add(message) })
+        val notices = GuardRouterNotices(
+            backgroundScope,
+            snackbar,
+            forward = { message, _ -> messages.add(message) }
+        )
         notices.show("First")
         notices.show("Second")
         assertEquals(listOf("First", "Second"), messages)

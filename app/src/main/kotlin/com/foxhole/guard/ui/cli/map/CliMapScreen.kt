@@ -1,7 +1,5 @@
 package com.foxhole.guard.ui.cli.map
 
-import android.os.Build
-import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -30,7 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +50,7 @@ import com.foxhole.guard.ui.cli.CliFormat
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
+import com.foxhole.guard.ui.cli.components.CliBottomSheet
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliChromeTailSpacer
 import com.foxhole.guard.ui.cli.components.CliFlagIcon
@@ -61,11 +59,15 @@ import com.foxhole.guard.ui.cli.components.CliIcon
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.CliScreenHeader
+import com.foxhole.guard.ui.cli.components.CliToggleRow
+import com.foxhole.guard.ui.cli.components.CliTopBarIconButton
 import com.foxhole.guard.ui.cli.components.cliPressable
 import com.foxhole.guard.ui.cli.profiles.profileCountryCode
 import com.foxhole.guard.ui.cli.settings.CliFoxholeDbUpdateSheet
 import com.foxhole.guard.ui.confirmedTorIdentityOrNull
+import com.foxhole.guard.ui.onActivityDockVisibleChanged
 import com.foxhole.guard.ui.onComponentAutoUpdateChanged
+import com.foxhole.guard.ui.onGeoIpDatabaseUpdateCancel
 import com.foxhole.guard.ui.onGeoIpDatabaseUpdateRequested
 import com.foxhole.guard.ui.onTrafficMapEnabledChanged
 import com.foxhole.guard.ui.refreshGeoIpDatabaseInfo
@@ -93,6 +95,7 @@ internal fun CliMapScreen(
         home = home,
         mapEnabled = mapEnabled,
         onEnableMap = { viewModel.onTrafficMapEnabledChanged(true) },
+        onDockChange = viewModel::onActivityDockVisibleChanged,
         modifier = modifier,
     )
 }
@@ -105,12 +108,38 @@ internal fun CliMapContent(
     mapEnabled: Boolean,
     onEnableMap: () -> Unit,
     modifier: Modifier = Modifier,
+    onDockChange: (Boolean) -> Unit = {},
 ) {
     val colors = LocalCliColors.current
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    if (settingsOpen) {
+        CliBottomSheet(
+            onDismiss = { settingsOpen = false },
+            title = stringResource(R.string.cli_dock_settings),
+            icon = R.drawable.lin_settings
+        ) {
+            CliToggleRow(
+                label = stringResource(R.string.guard_activity_dock_shortcut),
+                icon = R.drawable.lin_map,
+                checked = home.settings.ui.activityDockVisible,
+                onToggle = onDockChange
+            )
+        }
+    }
     CliGlassHeaderScreen(
         modifier = modifier,
         header = {
-            CliScreenHeader(label = stringResource(R.string.cli_dock_map), icon = R.drawable.lin_map)
+            CliScreenHeader(
+                label = stringResource(R.string.guard_map_active_connections),
+                icon = R.drawable.lin_map,
+                trailing = {
+                    CliTopBarIconButton(
+                        icon = R.drawable.lin_settings,
+                        contentDescription = stringResource(R.string.cli_dock_settings),
+                        onClick = { settingsOpen = true }
+                    )
+                }
+            )
         },
     ) { topInset ->
         if (!mapEnabled) {
@@ -149,23 +178,9 @@ internal fun CliMapContent(
                 home = home,
                 overview = overview,
                 content = CliMapOverviewContent.ALL,
+                mapViewportTop = topInset,
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (overview.snapshot.hasTraffic) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.cli_map_session_summary,
-                        overview.snapshot.countryCount,
-                        overview.snapshot.countryCount,
-                        CliFormat.bytes(overview.snapshot.totalBytes),
-                        overview.snapshot.totalConnections,
-                    ),
-                    style = CliType.small,
-                    color = colors.dim,
-                    maxLines = 1,
-                )
-            }
             Spacer(modifier = Modifier.height(CliSpacing.sm))
 
             CliMapCountriesPanel(snapshot = overview.snapshot, map = map)
@@ -270,11 +285,9 @@ internal fun CliMapOverviewPanel(
     titleColor: Color = Color.Unspecified,
     @DrawableRes icon: Int? = null,
     mapHorizontalInset: Dp = 0.dp,
-    mapLegendTopSpacing: Dp = 6.dp,
-    mapLegendCentered: Boolean = false,
-    mapLegendOffsetY: Dp = 0.dp,
     showRouteHeader: Boolean = true,
     prewarmMapAssets: Boolean = true,
+    mapViewportTop: Dp = 0.dp,
 ) {
     CliPanel(
         modifier = modifier,
@@ -285,6 +298,14 @@ internal fun CliMapOverviewPanel(
         onClick = onClick,
     ) {
         if (content != CliMapOverviewContent.ROUTE) {
+            if (content == CliMapOverviewContent.ALL) {
+                CliMapSectionHeading(
+                    R.string.cli_cfg_home_additional_info_map,
+                    R.drawable.lin_map,
+                    "guard_map_traffic_title",
+                    modifier = Modifier.offset(y = -com.foxhole.guard.ui.cli.components.CLI_PANEL_VERTICAL_PADDING / 2)
+                )
+            }
             CliPixelMap(
                 origin = map.originLat to map.originLon,
                 originAvailable = overview.originVisible,
@@ -293,22 +314,11 @@ internal fun CliMapOverviewPanel(
                 dnsServer = overview.liveRoute.dnsServer,
                 destinations = overview.snapshot.destinations,
                 edges = overview.periodEdges,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("guard_map_geography"),
                 horizontalInset = mapHorizontalInset,
+                viewportTop = mapViewportTop,
                 prewarmAssets = prewarmMapAssets,
-            )
-            CliMapLegend(
-                originAvailable = overview.originVisible,
-                vpn = overview.routeMode.vpn || overview.routeMode.proxy,
-                tor = overview.routeMode.tor,
-                dns = overview.liveRoute.dnsServer != null,
-                topSpacing = mapLegendTopSpacing,
-                centered = mapLegendCentered,
-                offsetY = mapLegendOffsetY,
-                originCountryCode = map.originCountryCode,
-                vpnCountryCode = overview.vpnCountry,
-                torCountryCode = overview.liveRoute.torExit?.countryCode,
-                dnsCountryCode = overview.liveRoute.dnsServer?.countryCode,
+                nightMarkers = home.settings.ui.themeMode == com.foxhole.core.model.ThemeMode.OLED,
             )
         }
         if (content == CliMapOverviewContent.ALL) {
@@ -323,6 +333,7 @@ internal fun CliMapOverviewPanel(
                 vpnExitCountryCode = home.ipInfo?.countryCode.takeIf { overview.routeMode.engaged },
                 torExitCountryCode = overview.confirmedTorCountryCode.takeIf { overview.routeMode.tor },
                 showHeader = showRouteHeader,
+                prominentHeader = content == CliMapOverviewContent.ALL,
             )
         }
     }
@@ -345,94 +356,11 @@ private fun CliMapGeoPrompt(
         onDownload = viewModel::onGeoIpDatabaseUpdateRequested,
         onDismiss = { dismissed = true },
         phase = geoIp.phase,
+        progress = geoIp.downloadProgress,
+        failure = geoIp.failure,
+        onCancel = viewModel::onGeoIpDatabaseUpdateCancel,
     )
 }
-
-@Composable
-private fun CliMapLegend(
-    originAvailable: Boolean,
-    vpn: Boolean,
-    tor: Boolean,
-    dns: Boolean,
-    topSpacing: Dp = 6.dp,
-    centered: Boolean = false,
-    offsetY: Dp = 0.dp,
-    originCountryCode: String? = null,
-    vpnCountryCode: String? = null,
-    torCountryCode: String? = null,
-    dnsCountryCode: String? = null,
-) {
-    val colors = LocalCliColors.current
-    Spacer(modifier = Modifier.height(topSpacing))
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = LEGEND_ROW_HEIGHT)
-            .offset(y = offsetY),
-        horizontalArrangement = Arrangement.spacedBy(
-            CliSpacing.md,
-            if (centered) Alignment.CenterHorizontally else Alignment.Start,
-        ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (originAvailable) {
-            CliMapLegendItem(
-                R.drawable.lin_home,
-                rememberDeviceLegendLabel(),
-                colors.fg,
-                originCountryCode,
-            )
-        }
-        if (vpn) CliMapLegendItem(R.drawable.lin_shield, "vpn", colors.vpn, vpnCountryCode)
-        if (tor) CliMapLegendItem(R.drawable.lin_tor, "tor", colors.tor, torCountryCode)
-        if (dns) CliMapLegendItem(R.drawable.lin_dns, "dns", colors.info, dnsCountryCode)
-    }
-}
-
-@Composable
-private fun rememberDeviceLegendLabel(): String {
-    val context = LocalContext.current
-    return remember {
-        val configured = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
-        (configured?.takeIf(String::isNotBlank) ?: Build.MODEL)
-            .lowercase()
-            .take(DEVICE_LEGEND_MAX_CHARS)
-    }
-}
-
-private const val DEVICE_LEGEND_MAX_CHARS = 24
-
-private val LEGEND_ROW_HEIGHT = 16.dp
-
-@Composable
-private fun CliMapLegendItem(
-    iconRes: Int,
-    label: String,
-    tint: Color,
-    countryCode: String? = null,
-) {
-    val colors = LocalCliColors.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        CliIcon(id = iconRes, contentDescription = null, size = 12.dp, tint = tint)
-        Spacer(modifier = Modifier.width(CliSpacing.xs))
-        Text(
-            text = label,
-            style = CliType.small,
-            color = colors.dim,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.offset(
-                y = CLI_MAP_LEGEND_LABEL_OFFSET,
-            ),
-        )
-        if (!countryCode.isNullOrBlank()) {
-            Spacer(modifier = Modifier.width(CliSpacing.xs))
-            CliFlagIcon(countryCode = countryCode, style = CliType.small)
-        }
-    }
-}
-
-internal val CLI_MAP_LEGEND_LABEL_OFFSET = 0.dp
 
 @Composable
 private fun CliMapCountriesPanel(
@@ -443,17 +371,22 @@ private fun CliMapCountriesPanel(
     val configuration = LocalConfiguration.current
     val locale = configuration.locales[0]
     var selectedCountryCode by rememberSaveable { mutableStateOf<String?>(null) }
-    CliPanel(
-        icon = R.drawable.lin_globe,
-        title = stringResource(R.string.cli_common_countries_title),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    CliPanel(modifier = Modifier.fillMaxWidth()) {
+        CliMapSectionHeading(R.string.guard_map_connection_countries, R.drawable.lin_globe, "guard_map_countries_title")
         if (!snapshot.hasTraffic) {
-            Text(
-                text = stringResource(R.string.cli_common_no_traffic_data),
-                style = CliType.body,
-                color = colors.dim,
-            )
+            Column(
+                Modifier.fillMaxWidth().padding(vertical = CliSpacing.md).testTag("guard_countries_empty"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(CliSpacing.xs)
+            ) {
+                CliIcon(R.drawable.lin_stats, null, size = 20.dp, tint = colors.dim)
+                Text(
+                    com.foxhole.guard.ui.cli.cliLabelText(stringResource(R.string.cli_common_no_traffic_data)),
+                    style = CliType.body,
+                    color = colors.dim,
+                    textAlign = TextAlign.Center
+                )
+            }
         } else {
             CliMapCountryTableHeader()
             CliRowDivider(modifier = Modifier.padding(vertical = CliSpacing.xs))

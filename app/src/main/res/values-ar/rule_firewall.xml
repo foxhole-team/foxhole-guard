@@ -1,0 +1,7 @@
+<resources>
+    <string name="rule_firewall_confirm_title">يلزم التأكيد</string>
+    <string name="rule_firewall_block_message">فعّل جدار الحماية لحظر حركة التطبيقات المحددة دائمًا. إذا بقي معطلاً، تسري القاعدة فقط أثناء تشغيل TOR أو VPN أو I2P أو تصفية DNS في Guard.</string>
+    <string name="rule_firewall_exclude_message">فعّل جدار الحماية لاستثناء التطبيقات المحددة دائمًا. إذا بقي معطلاً، تسري القاعدة فقط أثناء تشغيل TOR أو VPN أو I2P أو تصفية DNS في Guard.</string>
+    <string name="rule_firewall_keep_off">إبقاؤه معطلاً</string>
+    <string name="rule_firewall_enable_now">تفعيل الآن</string>
+</resources>

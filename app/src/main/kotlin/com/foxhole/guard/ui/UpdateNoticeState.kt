@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 internal data class UpdateNoticeContent(val contentId: String, val revision: Long)
 
-internal val CURRENT_UPDATE_NOTICE = UpdateNoticeContent("foxhole.release-notes.v1.20261003", 9L)
+internal val CURRENT_UPDATE_NOTICE = UpdateNoticeContent("foxhole.release-notes.v1.20261003", 10L)
 
 internal suspend fun installedUpdateNotice(context: Context): UpdateNoticeContent = withContext(Dispatchers.IO) {
     val info = if (Build.VERSION.SDK_INT >= 33) {
@@ -24,12 +24,16 @@ internal suspend fun installedUpdateNotice(context: Context): UpdateNoticeConten
         @Suppress("DEPRECATION")
         context.packageManager.getPackageInfo(context.packageName, 0)
     }
-    val versionCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else {
+    val versionCode = if (Build.VERSION.SDK_INT >= 28) {
+        info.longVersionCode
+    } else {
         @Suppress("DEPRECATION")
         info.versionCode.toLong()
     }
     require(versionCode > 0 && info.lastUpdateTime > 0) { "notice_install_generation_unavailable" }
-    CURRENT_UPDATE_NOTICE.copy(contentId = "${CURRENT_UPDATE_NOTICE.contentId}:install:$versionCode:${info.lastUpdateTime}")
+    CURRENT_UPDATE_NOTICE.copy(
+        contentId = "${CURRENT_UPDATE_NOTICE.contentId}:install:$versionCode:${info.lastUpdateTime}"
+    )
 }
 
 internal fun shouldShowUpdateNotice(ui: UiSettings, content: UpdateNoticeContent): Boolean {
@@ -65,9 +69,7 @@ internal class UpdateNoticeState(
     fun closeReadOnly() { readOnlyVisibleMutable.value = false }
 
     suspend fun load() {
-        try { refreshContent() }
-        catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) {
+        try { refreshContent() } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) {
             contentMutable.value = null
             loadedMutable.value = true
             keepVisibleMutable.value = true
@@ -90,7 +92,9 @@ internal class UpdateNoticeState(
             val expected = contentMutable.value ?: refreshContent()
             check(refreshContent() == expected) { "notice_install_generation_changed" }
             write(expected)
-            check(refreshContent() == expected && contentMutable.value == expected) { "notice_install_generation_changed" }
+            check(
+                refreshContent() == expected && contentMutable.value == expected
+            ) { "notice_install_generation_changed" }
             keepVisibleMutable.value = false
             closeReadOnly()
             UpdateNoticeAckResult.Saved

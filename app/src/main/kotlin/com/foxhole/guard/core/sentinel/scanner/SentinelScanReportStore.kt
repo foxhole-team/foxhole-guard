@@ -34,13 +34,19 @@ internal class SentinelScanReportStore(
     fun restore(processOwner: String) = synchronized(lock) {
         val previous = read()
         val restored = previous.filter { it.startedAtMs >= now() - RETENTION_MILLIS }.map { report ->
-            if (report.status == ScanReportStatus.RUNNING && report.processOwner != processOwner) report.copy(
-                status = ScanReportStatus.INTERRUPTED,
-                finishedAtMs = maxOf(report.startedAtMs, now()),
-                issues = report.issues + "PROCESS_INTERRUPTED",
-            ) else report
+            if (report.status == ScanReportStatus.RUNNING && report.processOwner != processOwner) {
+                report.copy(
+                    status = ScanReportStatus.INTERRUPTED,
+                    finishedAtMs = maxOf(report.startedAtMs, now()),
+                    issues = report.issues + "PROCESS_INTERRUPTED",
+                )
+            } else {
+                report
+            }
         }
-        if (restored != previous) write(restored) else {
+        if (restored != previous) {
+            write(restored)
+        } else {
             mutableHistory.value = ScanReportHistoryState(restored, loaded = true)
         }
     }
@@ -94,31 +100,60 @@ internal class SentinelScanReportStore(
         require(report.startedAtMs >= 0 && (report.finishedAtMs == null || report.finishedAtMs >= report.startedAtMs))
         require((report.status == ScanReportStatus.RUNNING) == (report.finishedAtMs == null))
         require(report.requestType in setOf("PACKAGE", "BASELINE", "AUTOMATIC"))
+        validateScanParameters(report)
+        validateArtifacts(report)
+        validateCoverage(report)
+        if (report.status == ScanReportStatus.COMPLETE) validateCompletedScan(report)
+    }
+
+    private fun validateScanParameters(report: SentinelScanReport) {
         require(report.appVersion.length in 1..128 && (report.ruleEpoch == null || report.ruleEpoch.length in 1..128))
         require(report.artifactByteLimit in setOf(16 * 1024 * 1024, 64 * 1024 * 1024))
         val requestedPackages = report.requestedPackages
-        require(if (requestedPackages == null) report.completedPackages == 0 else requestedPackages in 0..4096 && report.completedPackages in 0..requestedPackages)
+        require(
+            if (requestedPackages == null) report.completedPackages == 0 else requestedPackages in 0..4096 && report.completedPackages in 0..requestedPackages
+        )
         require(report.analyzerVersion == null || report.analyzerVersion.length in 1..128)
-        require(report.artifacts.size <= 32 && report.artifacts.map { it.sourceId }.toSet().size == report.artifacts.size)
+    }
+
+    private fun validateArtifacts(report: SentinelScanReport) {
+        require(
+            report.artifacts.size <= 32 && report.artifacts.map { it.sourceId }.toSet().size == report.artifacts.size
+        )
         report.artifacts.forEach { artifact ->
             require(artifact.sourceId.matches(ID) && artifact.kind in setOf("BASE", "SPLIT"))
             require(artifact.inputBytes in 0..64L * 1024 * 1024)
             require(artifact.sha256 == null || artifact.inputComplete && artifact.sha256.matches(SHA256))
             require(artifact.entriesDeclared in 0..4096 && artifact.entriesVerified in 0..artifact.entriesDeclared)
         }
+    }
+
+    private fun validateCoverage(report: SentinelScanReport) {
         val coverage = report.coverage
         require(coverage.requestedArtifacts in 0..32 && coverage.openedArtifacts in 0..coverage.requestedArtifacts)
-        require(coverage.declaredDexEntries in 0..4096 && coverage.completedDexEntries in 0..minOf(coverage.declaredDexEntries, 128))
+        require(
+            coverage.declaredDexEntries in 0..4096 && coverage.completedDexEntries in 0..minOf(coverage.declaredDexEntries, 128)
+        )
         require(coverage.expandedBytes in 0..128L * 1024 * 1024 && coverage.workUnits in 0..10_000_000L)
         for (codes in listOf(report.observations, report.ruleIds, report.issues, report.limitations)) {
-            require(codes.size <= 64 && codes.all { it.length in 1..128 && it.all { char -> char.isLetterOrDigit() || char in "_:-." } })
+            require(
+                codes.size <= 64 && codes.all { it.length in 1..128 && it.all { char -> char.isLetterOrDigit() || char in "_:-." } }
+            )
         }
-        if (report.status == ScanReportStatus.COMPLETE) {
-            require(report.issues.isEmpty() && report.artifacts.isNotEmpty())
-            require(report.artifacts.size == coverage.requestedArtifacts && coverage.openedArtifacts == coverage.requestedArtifacts)
-            require(report.artifacts.all { it.inputComplete && it.containerValidated && it.sha256 != null && it.entriesVerified == it.entriesDeclared })
-            require(coverage.completedDexEntries > 0 && coverage.completedDexEntries == coverage.declaredDexEntries)
-        }
+    }
+
+    private fun validateCompletedScan(report: SentinelScanReport) {
+        val coverage = report.coverage
+        require(report.issues.isEmpty() && report.artifacts.isNotEmpty())
+        require(
+            report.artifacts.size == coverage.requestedArtifacts && coverage.openedArtifacts == coverage.requestedArtifacts
+        )
+        require(
+            report.artifacts.all {
+                it.inputComplete && it.containerValidated && it.sha256 != null && it.entriesVerified == it.entriesDeclared
+            }
+        )
+        require(coverage.completedDexEntries > 0 && coverage.completedDexEntries == coverage.declaredDexEntries)
     }
 
     private fun checkStructure(text: String) {
@@ -129,10 +164,19 @@ internal class SentinelScanReportStore(
         for (character in text) {
             if (quoted) {
                 if (escaped) escaped = false else if (character == '\\') escaped = true else if (character == '"') quoted = false
-            } else when (character) {
-                '"' -> quoted = true
-                '{', '[' -> { depth++; containers++; require(depth <= 12 && containers <= 8192) }
-                '}', ']' -> { depth--; require(depth >= 0) }
+            } else {
+                when (character) {
+                    '"' -> quoted = true
+                    '{', '[' -> {
+                        depth++
+                        containers++
+                        require(depth <= 12 && containers <= 8192)
+                    }
+                    '}', ']' -> {
+                        depth--
+                        require(depth >= 0)
+                    }
+                }
             }
         }
         require(!quoted && depth == 0)

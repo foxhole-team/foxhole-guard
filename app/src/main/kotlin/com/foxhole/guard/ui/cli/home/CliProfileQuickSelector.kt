@@ -13,17 +13,16 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,9 +47,8 @@ import com.foxhole.guard.ui.cli.components.CLI_ACTIVE_DOT_SLOT_WIDTH
 import com.foxhole.guard.ui.cli.components.CLI_MENU_ROW_MIN_HEIGHT
 import com.foxhole.guard.ui.cli.components.CLI_PROFILE_TABLE_RIM
 import com.foxhole.guard.ui.cli.components.CliActiveDot
-import com.foxhole.guard.ui.cli.components.CLI_DISCLOSURE_GLYPH_SIZE
-import com.foxhole.guard.ui.cli.components.CliDisclosureGlyph
 import com.foxhole.guard.ui.cli.components.CliColumnRule
+import com.foxhole.guard.ui.cli.components.CliDisclosureGlyph
 import com.foxhole.guard.ui.cli.components.CliFlagIcon
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliProtocolBadge
@@ -95,12 +93,19 @@ internal fun CliProfileQuickSelector(
         }
     }
     if (framed) {
-        CliPanel(icon = R.drawable.lin_profiles, modifier = modifier.fillMaxWidth(),
-            title = stringResource(R.string.cli_prof_title), accentBorderColor = colors.accent, onClick = onDone) {
+        CliPanel(
+            icon = R.drawable.lin_profiles,
+            modifier = modifier.fillMaxWidth(),
+            title = stringResource(R.string.cli_prof_title),
+            accentBorderColor = colors.accent,
+            onClick = onDone
+        ) {
             content()
         }
     } else {
-        Column(modifier.fillMaxWidth().padding(CliSpacing.md)) { content() }
+        Column(
+            modifier.fillMaxWidth().padding(horizontal = userProfileArtPadding(), vertical = CliSpacing.md)
+        ) { content() }
     }
 }
 
@@ -286,11 +291,26 @@ private fun CliProfileSelectorRow(
 
 @Composable
 private fun ProfileSelectorLeadingSlot(profile: Profile, active: Boolean) {
+    if (LocalUserProfileSelector.current) {
+        Box(Modifier.width(userProfileLeadingSlot()), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) {
+                if (active) {
+                    CliActiveDot(active = true, pulsing = true)
+                } else {
+                    profileCountryCode(
+                        profile.protocolOptions.firstOrNull { it.isSelected }?.displayName,
+                        profile.name,
+                    )?.let { CliFlagIcon(countryCode = it, style = CliType.small) }
+                }
+            }
+        }
+        return
+    }
     Row(
         modifier = Modifier.width(PROFILE_SELECTOR_LEADING_SLOT),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CliActiveDot(active = active)
+        CliActiveDot(active = active, pulsing = true)
         profileCountryCode(
             profile.protocolOptions.firstOrNull { option -> option.isSelected }?.displayName,
             profile.name,
@@ -306,15 +326,19 @@ private fun RowScope.ProfileSelectorProtocol(
 ) {
     val colors = LocalCliColors.current
     Box(Modifier.weight(PROFILE_SELECTOR_PROTOCOL_WEIGHT), contentAlignment = Alignment.CenterEnd) {
-        CliProtocolBadge(quickSelectorProtocolLabel(profile), Modifier.offset(y = (-5).dp), textColor = colors.faint)
+        CliProtocolBadge(quickSelectorProtocolLabel(profile), textColor = colors.faint)
     }
+    if (LocalUserProfileSelector.current) Spacer(Modifier.width(userProfileArtPadding()))
     Box(
-        modifier = Modifier.width(CLI_PROFILE_TABLE_RIM),
+        modifier = Modifier.width(if (LocalUserProfileSelector.current) 20.dp else CLI_PROFILE_TABLE_RIM),
         contentAlignment = Alignment.CenterEnd,
     ) {
         if (isSmart) {
-            if (LocalUserProfileSelector.current) CliUserProfileChevron(expanded = expanded, tint = colors.accent, size = CLI_DISCLOSURE_GLYPH_SIZE)
-            else CliDisclosureGlyph(expanded = expanded, color = colors.accent)
+            if (LocalUserProfileSelector.current) {
+                CliUserProfileChevron(expanded = expanded, tint = colors.accent)
+            } else {
+                CliDisclosureGlyph(expanded = expanded, color = colors.accent)
+            }
         }
     }
 }
@@ -324,7 +348,11 @@ private fun CliProfileSelectorTableHeader() {
     val colors = LocalCliColors.current
     val captionStyle = profileSelectorCaptionStyle()
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Spacer(modifier = Modifier.width(PROFILE_SELECTOR_LEADING_SLOT))
+        Spacer(
+            modifier = Modifier.width(
+                if (LocalUserProfileSelector.current) userProfileLeadingSlot() else PROFILE_SELECTOR_LEADING_SLOT
+            )
+        )
         Text(
             text = cliLabelText(stringResource(R.string.cli_home_key_profile)),
             style = captionStyle,
@@ -341,13 +369,17 @@ private fun CliProfileSelectorTableHeader() {
         )
         CliColumnRule()
         Text(
-            text = cliLabelText(stringResource(R.string.cli_home_key_protocol)),
+            text = cliLabelText(stringResource(R.string.cli_prof_facts_protocol)),
             style = captionStyle,
             color = colors.faint,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(PROFILE_SELECTOR_PROTOCOL_WEIGHT),
         )
-        Spacer(modifier = Modifier.width(CLI_PROFILE_TABLE_RIM))
+        Spacer(
+            modifier = Modifier.width(
+                if (LocalUserProfileSelector.current) 20.dp + userProfileArtPadding() else CLI_PROFILE_TABLE_RIM
+            )
+        )
     }
 }
 

@@ -13,8 +13,8 @@ import com.foxhole.core.model.blockedLanePackages
 import com.foxhole.core.model.isUdpTransport
 import com.foxhole.core.model.torScopeRunnable
 import com.foxhole.core.model.tunnelSelectedPackages
-import com.foxhole.core.runtime.torAllAppsCollidesWithVpnIncludeSplit
 import com.foxhole.core.runtime.RuntimePolicyUpdateException
+import com.foxhole.core.runtime.torAllAppsCollidesWithVpnIncludeSplit
 import com.foxhole.guard.R
 import com.foxhole.guard.core.sentinel.InstalledAppSecurityNotifier
 import com.foxhole.guard.core.settings.applyAppLaneEdits
@@ -87,7 +87,16 @@ private fun HomeViewModel.applyRoutingScenarioChange(change: PendingRoutingScena
     when (change) {
         is PendingRoutingScenarioChange.OperatingMode ->
             applyConfirmedConnectModeSwitch(change.target, change.scope)
-        is PendingRoutingScenarioChange.I2pRelay -> applyI2pEngagement(change.targetEnabled)
+        is PendingRoutingScenarioChange.I2pRelay -> {
+            val owner = change.ownerStop
+            if (change.ownerStart != null) {
+                startI2pFromUser(change.ownerStart)
+            } else if (owner == null) {
+                applyI2pEngagement(change.targetEnabled)
+            } else {
+                stopI2pFromUser(owner.disableModule, stopTunnel = true, expectedOwner = owner)
+            }
+        }
         is PendingRoutingScenarioChange.Vpn -> applyVpnRoutingScenario(change.scenario)
         is PendingRoutingScenarioChange.Tor -> applyPrivacyRouteScopeSelection(change.scope)
     }
@@ -145,7 +154,9 @@ internal fun HomeViewModel.onAppLaneChanged(
     lane: com.foxhole.core.model.AppTunnelLane?,
 ) {
     updateAppRoutingSettingAndPromptReconnect(requiresRuntimeWhenFull = true) {
+        val before = container.settingsRepository.current()
         container.settingsRepository.updateAppLane(packageName, lane)
+        offerRuleFirewall(before, listOf(packageName), lane)
         container.connectionController.syncLocalGuard()
     }
 }
@@ -159,8 +170,25 @@ internal fun HomeViewModel.onAppLaneEditsApplied(
         return
     }
     updateAppRoutingSettingAndPromptReconnect(requiresRuntimeWhenFull = true) {
+        val before = container.settingsRepository.current()
         container.settingsRepository.applyAppLaneEdits(added, lane, removed)
+        offerRuleFirewall(before, added, lane)
         container.connectionController.syncLocalGuard()
+    }
+}
+
+private suspend fun HomeViewModel.offerRuleFirewall(
+    before: com.foxhole.core.model.Settings,
+    added: List<String>,
+    lane: com.foxhole.core.model.AppTunnelLane?,
+) {
+    if (lane != com.foxhole.core.model.AppTunnelLane.BLOCK && lane != com.foxhole.core.model.AppTunnelLane.EXCLUDE) return
+    val after = container.settingsRepository.current().expert
+    if (!after.firewallEnabled && added.any {
+            after.appAssignments[it] == lane && before.expert.appAssignments[it] != lane
+        }
+    ) {
+        pendingRuleFirewall.value = lane
     }
 }
 
@@ -220,6 +248,11 @@ private fun HomeViewModel.rejectUnavailablePrivacyRouteMode(
     if (value != PrivacyRouteMode.TOR_OVER_VPN) {
         return false
     }
+    val live = container.connectionController.snapshot.value
+    if (live.isPrimaryConnectionRuntime() && shouldBlockTorOverUdpVpnEnable(bypassVpnTunnel = false)) {
+        offerTorBesideUdpVpn(live)
+        return true
+    }
     when {
         !settings.privacyRoute.permitted ->
             snackbars.tryEmit(errorBanner(R.string.privacy_route_core_forbidden))
@@ -258,7 +291,7 @@ internal fun HomeViewModel.shouldBlockTorOverUdpVpnEnable(
     bypassVpnTunnel: Boolean = controlUiState.value.settings.privacyRoute.bypassVpnTunnel,
 ): Boolean {
     val state = controlUiState.value
-    val snapshot = state.connection
+    val snapshot = container.connectionController.snapshot.value
     if (
         bypassVpnTunnel ||
         snapshot.state !in ACTIVE_CONNECTION_STATES ||
@@ -267,7 +300,7 @@ internal fun HomeViewModel.shouldBlockTorOverUdpVpnEnable(
         return false
     }
     val protocolHint =
-        snapshot.protocolHint ?: state.activeProfile?.protocolOptionOrDefault(null)?.protocolHint
+        snapshot.protocolHint ?: state.activeProfile?.protocolOptionOrDefault(snapshot.protocolOptionId)?.protocolHint
     return protocolHint?.isUdpTransport() == true
 }
 
@@ -335,6 +368,12 @@ internal fun HomeViewModel.onPrivacyRouteScopeConfigured(value: PrivacyRouteScop
 
 internal fun HomeViewModel.onPrivacyRouteBypassVpnTunnelChanged(value: Boolean) {
     val settings = container.settingsRepository.settings.value
+    val live = container.connectionController.snapshot.value
+    val enablingOnPrimaryVpn = value && settings.privacyRoute.enabled && live.isPrimaryConnectionRuntime()
+    if (enablingOnPrimaryVpn && shouldBlockTorOverUdpVpnEnable(bypassVpnTunnel = false)) {
+        offerTorBesideUdpVpn(live)
+        return
+    }
     if (
         torAllAppsBesideActiveVpnCollision(
             settings = settings,

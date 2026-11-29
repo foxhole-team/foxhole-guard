@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_games_direct">ゲームはVPNを経由しない</string>
+    <string name="router_games_direct_help">ルーターのVPNに接続し、自国向けの直接通信がLAN全体に適用されている場合、Dota 2とCS2のSteamリレーおよびLeague of LegendsとVALORANTのRiot Directに対応する通信は直接接続されます。Fortniteで直接接続されるのは地域別の遅延チェックのみです。端末やサイトに明示的に指定したVPNルールは引き続き適用されます。</string>
+</resources>

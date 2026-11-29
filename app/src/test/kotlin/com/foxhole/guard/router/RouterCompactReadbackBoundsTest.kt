@@ -1,26 +1,32 @@
 package com.foxhole.guard.router
 
-import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class RouterCompactReadbackBoundsTest {
     @Test fun complete512PackageReadbackAboveTheOldLimitIsAdmittedWithoutChangingItsBytes() = runTest {
         val fixture = RouterCompactBootstrapFixtures(ids = listOf("vless"), withServer = false)
         fixture.release.initialize()
         val selection = fixture.selection(RouterInstallProtocol.VLESS)
-        val plan = requireNotNull(fixture.release.payload(fixture.system, selection).compact).modes.getValue(RouterStorageMode.FLASH)
-        val binding = RouterInstallBinding(selection, plan.binding.platform.id, "x86_64", RouterStorageMode.FLASH,
-            null, null, null, null, plan.binding.budgetSha256, "x86/64", plan.binding)
+        val plan = requireNotNull(
+            fixture.release.payload(fixture.system, selection).compact
+        ).modes.getValue(RouterStorageMode.FLASH)
+        val binding = RouterInstallBinding(
+            selection, plan.binding.platform.id, "x86_64", RouterStorageMode.FLASH,
+            null, null, null, null, plan.binding.budgetSha256, "x86/64", plan.binding
+        )
         // Dependencies stand for the previously authenticated full closure. This tests transport/readback,
         // not publisher signatures or a synthetic installation.
-        val packages = plan.packages + List(512 - plan.packages.size) { index -> RouterPackageIdentity(
-            "dependency-${index.toString().padStart(4, '0')}-" + "n".repeat(111),
-            "1." + "0".repeat(158), "p${index.toString().padStart(4, '0')}" + "f".repeat(151) + ".apk", "a".repeat(64),
-        ) }
+        val packages = plan.packages + List(512 - plan.packages.size) { index ->
+            RouterPackageIdentity(
+                "dependency-${index.toString().padStart(4, '0')}-" + "n".repeat(111),
+                "1." + "0".repeat(158), "p${index.toString().padStart(4, '0')}" + "f".repeat(151) + ".apk", "a".repeat(64),
+            )
+        }
         val bytes = fixture.readback(binding, packages)
         assertTrue(bytes.size in 262145..524288)
         val output = BoundedRouterOutput(RouterReadCommand.PACKAGE_MANIFEST.maximumOutputBytes)
@@ -38,8 +44,20 @@ class RouterCompactReadbackBoundsTest {
         assertEquals(524288, output.bytes().size)
     }
 
+    @Test fun installedDbReadbackHasOnlyItsOwnFixedOneMiBBudget() {
+        assertEquals(1_048_576, RouterReadCommand.INSTALLED_PACKAGE_DATABASE.maximumOutputBytes)
+        val output = BoundedRouterOutput(RouterReadCommand.INSTALLED_PACKAGE_DATABASE.maximumOutputBytes)
+        output.write(ByteArray(1_048_576))
+        assertEquals(1_048_576, output.bytes().size)
+        assertThrows(IOException::class.java) { output.write(1) }
+        assertTrue(output.overflowed)
+        assertEquals(1_048_576, output.bytes().size)
+    }
+
     @Test fun otherReadCommandsRejectTheFirstByteBeyondTheirDeclaredBudget() {
-        for (command in RouterReadCommand.entries.filter { it != RouterReadCommand.PACKAGE_MANIFEST }) {
+        for (command in RouterReadCommand.entries.filter {
+            it !in setOf(RouterReadCommand.PACKAGE_MANIFEST, RouterReadCommand.INSTALLED_PACKAGE_DATABASE)
+        }) {
             val limit = command.maximumOutputBytes
             assertTrue("Unexpected non-manifest output budget for $command", limit in 1..262144)
             val output = BoundedRouterOutput(limit)

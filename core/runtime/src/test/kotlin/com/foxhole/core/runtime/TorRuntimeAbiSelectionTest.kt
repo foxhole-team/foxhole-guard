@@ -42,10 +42,12 @@ class TorRuntimeAbiSelectionTest {
     fun `unavailable process ABI never falls back across bitness`() {
         for (processIs64Bit in listOf(true, false)) {
             val observed = mutableListOf<String>()
-            assertNull(selectTorRuntimeAssetAbi(processIs64Bit, listOf("arm64-v8a"), listOf("armeabi-v7a")) { abi ->
-                observed += abi
-                abi == if (processIs64Bit) "armeabi-v7a" else "arm64-v8a"
-            })
+            assertNull(
+                selectTorRuntimeAssetAbi(processIs64Bit, listOf("arm64-v8a"), listOf("armeabi-v7a")) { abi ->
+                    observed += abi
+                    abi == if (processIs64Bit) "armeabi-v7a" else "arm64-v8a"
+                }
+            )
             assertEquals(if (processIs64Bit) listOf("arm64-v8a") else listOf("armeabi-v7a"), observed)
         }
         assertNull(selectTorRuntimeAssetAbi(false, listOf("arm64-v8a"), emptyList()) { true })

@@ -60,6 +60,7 @@ interface FoxholeHomeDependencies {
     val trafficMapRepository: TrafficMapRepository
     val anomalyRepository: AnomalyRepository
     val i2pTrafficRepository: I2pTrafficRepository
+    suspend fun stopI2p()
     val localDataRepository: LocalDataRepository
     val ipInfoRepository: IpInfoRepository
     val ipCountryCodeResolver: (String) -> String?
@@ -244,6 +245,7 @@ class FoxholeAppGraph(
     }
     val tlsFingerprintProvider: TlsFingerprintProvider by lazy { dataModule.tlsFingerprintProvider }
     override val i2pdManager: I2pdManager by lazy { dataModule.i2pdManager }
+    override suspend fun stopI2p() = i2pdManager.stop()
     override val runtimeInstanceStore: RuntimeInstanceStore by lazy { runtimeModule.runtimeInstanceStore }
     override val runtimeSupervisor: RuntimeSupervisor by lazy { runtimeModule.runtimeSupervisor }
     override val connectionController: FoxholeConnectionController by lazy { runtimeModule.connectionController }

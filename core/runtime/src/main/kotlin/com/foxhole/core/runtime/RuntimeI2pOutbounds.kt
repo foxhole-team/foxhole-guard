@@ -35,8 +35,8 @@ fun requireI2pPrivateDnsCompatibility(
     }
 }
 
-internal fun i2pSocksOutbound(port: Int): JsonObject =
-    I2pdSocksProxy.endpoint
+internal fun i2pSocksOutbound(port: Int, socksEndpoint: I2pdSocksProxyEndpoint? = I2pdSocksProxy.endpoint): JsonObject =
+    socksEndpoint
         ?.takeIf { endpoint ->
             endpoint.port == port && endpoint.username.isNotBlank() && endpoint.password.isNotBlank()
         }?.let { endpoint ->
@@ -55,6 +55,7 @@ internal fun i2pSocksOutbound(port: Int): JsonObject =
 internal fun JsonObject.withI2pRouting(
     i2pSocksPort: Int?,
     privateDnsMode: PrivateDnsMode?,
+    socksEndpoint: I2pdSocksProxyEndpoint? = I2pdSocksProxy.endpoint,
 ): JsonObject {
     val port = i2pSocksPort?.takeIf { it in 1..65535 } ?: return this
     requireI2pPrivateDnsCompatibility(i2pActive = true, privateDnsMode = privateDnsMode)
@@ -65,7 +66,7 @@ internal fun JsonObject.withI2pRouting(
     return buildJsonObject {
         this@withI2pRouting.forEach { (key, value) ->
             when (key) {
-                "outbounds" -> put("outbounds", outbounds.withI2pOutbound(port))
+                "outbounds" -> put("outbounds", outbounds.withI2pOutbound(port, socksEndpoint))
                 "dns" -> put("dns", value.jsonObject.withI2pFakeIpDns())
                 "route" -> put("route", value.jsonObject.withI2pRouteRule())
                 else -> put(key, value)
@@ -77,19 +78,19 @@ internal fun JsonObject.withI2pRouting(
 private fun JsonObject.tagEquals(tag: String): Boolean =
     this["tag"]?.jsonPrimitive?.contentOrNull == tag
 
-private fun List<JsonElement>.withI2pOutbound(port: Int): JsonArray =
+private fun List<JsonElement>.withI2pOutbound(port: Int, endpoint: I2pdSocksProxyEndpoint?): JsonArray =
     buildJsonArray {
         var inserted = false
         forEach { element ->
             val type = element.jsonObject["type"]?.jsonPrimitive?.contentOrNull
             if (!inserted && (type == "direct" || type == "block")) {
-                add(i2pSocksOutbound(port))
+                add(i2pSocksOutbound(port, endpoint))
                 inserted = true
             }
             add(element)
         }
         if (!inserted) {
-            add(i2pSocksOutbound(port))
+            add(i2pSocksOutbound(port, endpoint))
         }
     }
 

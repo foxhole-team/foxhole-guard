@@ -1,5 +1,6 @@
 package com.foxhole.guard.runtime
 
+import com.foxhole.guard.kotlinSnippet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,7 +20,7 @@ class RuntimeInterfaceHandoverCallSiteTest {
     fun `the connect path retires the guard, establishes, and only then closes the old interface`() {
         val retire = connectSource.indexOf("retireActiveLocalGuardForTunnelHandover()")
         val handover = connectSource.indexOf("establishNextInterfaceThenStopRetiredRuntimes(")
-        val nativeStart = connectSource.indexOf("startRuntimeWithHealthMetrics(session = session, owner = \"vpn\")")
+        val nativeStart = kotlinSnippet("startRuntimeWithHealthMetrics(session = session, owner = \"vpn\",").find(connectSource)?.range?.first ?: -1
 
         assertTrue("connect must retire the local guard", retire > 0)
         assertTrue("connect must run the handover", handover > retire)
@@ -76,9 +77,17 @@ class RuntimeInterfaceHandoverCallSiteTest {
 
     @Test
     fun `clean profile stop does not publish idle before the firewall is ready`() {
-        val disconnectBody = serviceSource
+        val entry = serviceSource
             .substringAfter("internal suspend fun disconnect(")
             .substringBefore("companion object")
+            .withoutComments().filterNot(Char::isWhitespace)
+        assertTrue(
+            entry.contains(
+                "=disconnectSession(message,commandStartId,reasonCode,suppressLocalGuard,preserveSmartStartAnalysis)"
+            )
+        )
+        val disconnectBody = File("src/main/kotlin/com/foxhole/guard/runtime/FoxholeVpnServiceDisconnect.kt")
+            .readText().withoutComments().substringAfter("internal suspend fun FoxholeVpnService.disconnectSession(")
         val guardHandover = disconnectBody.indexOf("startLocalGuardAfterProfileDisconnect(")
         val destructiveClose = disconnectBody.indexOf("closeRuntimeSession(")
         val stoppedSnapshot = disconnectBody.indexOf("stoppedRuntimeSnapshot(")

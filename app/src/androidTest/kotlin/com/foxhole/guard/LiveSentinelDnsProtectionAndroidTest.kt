@@ -1,5 +1,7 @@
 package com.foxhole.guard
 
+import com.foxhole.guard.runtime.currentUpstreamNetwork
+import com.foxhole.guard.runtime.currentVpnNetwork
 import android.content.pm.ApplicationInfo
 import android.net.DnsResolver
 import android.net.Network

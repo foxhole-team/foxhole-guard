@@ -1,5 +1,5 @@
 <resources>
-    <string name="router_about_title">路由器状态</string>
+    <string name="router_about_title">软件状态</string>
     <string name="router_about_status">状态</string>
     <string name="router_about_package">FoxHole OpenWrt 软件包版本</string>
     <string name="router_about_firmware">OpenWRT 版本</string>

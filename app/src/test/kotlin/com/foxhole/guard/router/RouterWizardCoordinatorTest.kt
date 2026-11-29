@@ -32,51 +32,94 @@ class RouterWizardCoordinatorTest {
     private class Store : RouterPairingStore {
         var saved: RouterPairing? = null
         override suspend fun read() = saved?.copy()
-        override suspend fun save(pairing: RouterPairing) { saved?.clear(); saved = pairing.copy() }
-        override suspend fun remove(expectedId: String) { if (saved?.id == expectedId) { saved?.clear(); saved = null } }
+        override suspend fun save(pairing: RouterPairing) {
+            saved?.clear()
+            saved = pairing.copy()
+        }
+        override suspend fun remove(
+            expectedId: String
+        ) {
+            if (saved?.id == expectedId) {
+                saved?.clear()
+                saved = null
+            }
+        }
     }
-    private class FixtureCall(private val request: Request, private val body: String?, private val failure: Boolean = false, private val httpCode: Int = 200) : Call by OkHttpClient().newCall(request) {
+    private class FixtureCall(
+        private val request: Request,
+        private val body: String?,
+        private val failure: Boolean = false,
+        private val httpCode: Int = 200
+    ) : Call by OkHttpClient().newCall(
+        request
+    ) {
         override fun enqueue(callback: Callback) {
-            if (failure) callback.onFailure(this, IOException("synthetic lost acknowledgment"))
-            else callback.onResponse(this, Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(httpCode).message("fixture")
-                .body(requireNotNull(body).toResponseBody("application/json".toMediaType())).build())
+            if (failure) {
+                callback.onFailure(this, IOException("synthetic lost acknowledgment"))
+            } else {
+                callback.onResponse(
+                    this,
+                    Response.Builder().request(
+                        request
+                    ).protocol(Protocol.HTTP_1_1).code(httpCode).message("fixture")
+                        .body(requireNotNull(body).toResponseBody("application/json".toMediaType())).build()
+                )
+            }
         }
     }
 
-    private fun transport(pairedIds: MutableList<String> = mutableListOf(), failFirstCreate: Boolean = false,
-        initialPin: Boolean = false, readinessUnavailableResponses: Int = 0,
-        readinessStatus: Int = 503, requestActions: MutableList<String> = mutableListOf()): RouterWizardTransport {
+    private fun transport(
+        pairedIds: MutableList<String> = mutableListOf(),
+        failFirstCreate: Boolean = false,
+        initialPin: Boolean = false,
+        readinessUnavailableResponses: Int = 0,
+        readinessStatus: Int = 503,
+        requestActions: MutableList<String> = mutableListOf()
+    ): RouterWizardTransport {
         var first = true
         var remainingReadiness = readinessUnavailableResponses
-        val api = RouterPanelApi(identity, Call.Factory { request ->
-            val body = Json.parseToJsonElement(Buffer().also { requireNotNull(request.body).writeTo(it) }.readUtf8()).jsonObject
-            val payload = requireNotNull(body["payload"]).jsonObject
-            val action = requireNotNull(body["action"]).jsonPrimitive.content
-            requestActions += action
-            if (action in setOf("package.status", "unlock") && remainingReadiness > 0) {
-                if (action == "package.status") remainingReadiness--
-                return@Factory FixtureCall(request, "{}", httpCode = readinessStatus)
-            }
-            val result = when (action) {
-                "package.status" -> """{"schema":1,"product":"foxhole","installed":true,"pinConfigured":false,"resetSupported":true,"version":"1.0.6"}"""
-
-                "unlock" -> """{"token":"${"b".repeat(64)}","pinChangeRequired":$initialPin}"""
-                "pin.change" -> """{"token":"${"b".repeat(64)}"}"""
-                "pair.create" -> {
-                    val id = requireNotNull(payload["id"]).jsonPrimitive.content
-                    pairedIds += id
-                    if (failFirstCreate && first) { first = false; return@Factory FixtureCall(request, null, true) }
-                    """{"id":"$id"}"""
+        val api = RouterPanelApi(
+            identity,
+            Call.Factory { request ->
+                val body = Json.parseToJsonElement(
+                    Buffer().also { requireNotNull(request.body).writeTo(it) }.readUtf8()
+                ).jsonObject
+                val payload = requireNotNull(body["payload"]).jsonObject
+                val action = requireNotNull(body["action"]).jsonPrimitive.content
+                requestActions += action
+                if (action in setOf("package.status", "unlock") && remainingReadiness > 0) {
+                    if (action == "package.status") remainingReadiness--
+                    return@Factory FixtureCall(request, "{}", httpCode = readinessStatus)
                 }
-                "pair.unlock" -> """{"token":"p1.${"c".repeat(64)}"}"""
-                "lock" -> "{}"
-                else -> error("unexpected fixture action")
+                val result = when (action) {
+                    "package.status" -> """{"schema":1,"product":"foxhole","installed":true,"pinConfigured":false,"resetSupported":true,"version":"1.0.6"}"""
+
+                    "unlock" -> """{"token":"${"b".repeat(64)}","pinChangeRequired":$initialPin}"""
+                    "pin.change" -> """{"token":"${"b".repeat(64)}"}"""
+                    "pair.create" -> {
+                        val id = requireNotNull(payload["id"]).jsonPrimitive.content
+                        pairedIds += id
+                        if (failFirstCreate && first) {
+                            first = false
+                            return@Factory FixtureCall(request, null, true)
+                        }
+                        """{"id":"$id"}"""
+                    }
+                    "pair.unlock" -> """{"token":"p1.${"c".repeat(64)}"}"""
+                    "lock" -> "{}"
+                    else -> error("unexpected fixture action")
+                }
+                FixtureCall(request, result)
             }
-            FixtureCall(request, result)
-        })
+        )
         return object : RouterWizardTransport {
             override fun gateway() = "10.1.1.1"
-            override suspend fun inspectIdentity(endpoint: RouterEndpoint) = identity.also { assertEquals(identity.endpoint, endpoint) }
+            override suspend fun inspectIdentity(endpoint: RouterEndpoint) = identity.also {
+                assertEquals(
+                    identity.endpoint,
+                    endpoint
+                )
+            }
             override suspend fun inspectDiscoveryIdentity(endpoint: RouterEndpoint): RouterTlsIdentity =
                 throw java.net.ConnectException("synthetic package API absent")
             override fun api(identity: RouterTlsIdentity) = api
@@ -87,13 +130,25 @@ class RouterWizardCoordinatorTest {
         override val supportedInboundProtocols = setOf("hysteria2")
         override val supportsHomeAutodetection = false
         override suspend fun routerCountry(api: RouterPanelApi, session: RouterPanelSession) = country
-        override suspend fun availableInboundProtocols(api: RouterPanelApi, session: RouterPanelSession) = supportedInboundProtocols
+        override suspend fun availableInboundProtocols(
+            api: RouterPanelApi,
+            session: RouterPanelSession
+        ) = supportedInboundProtocols
         override suspend fun updateStatus(api: RouterPanelApi, session: RouterPanelSession) =
             parseRouterUpdateStatus(UpdateDocuments.status())
-        override suspend fun setUpdateAuto(api: RouterPanelApi, session: RouterPanelSession, status: RouterUpdateStatus,
-            enabled: Boolean) = status.copy(autoUpdate = status.autoUpdate.copy(enabled = enabled))
-        override suspend fun finish(api: RouterPanelApi, session: RouterPanelSession, pairing: RouterPairing,
-            options: RouterWizardOptions, selectedProfile: RouterProfileSelection?) = finish(pairing)
+        override suspend fun setUpdateAuto(
+            api: RouterPanelApi,
+            session: RouterPanelSession,
+            status: RouterUpdateStatus,
+            enabled: Boolean
+        ) = status.copy(autoUpdate = status.autoUpdate.copy(enabled = enabled))
+        override suspend fun finish(
+            api: RouterPanelApi,
+            session: RouterPanelSession,
+            pairing: RouterPairing,
+            options: RouterWizardOptions,
+            selectedProfile: RouterProfileSelection?
+        ) = finish(pairing)
     }
 
     private suspend fun paired(coordinator: RouterWizardCoordinator) {
@@ -106,17 +161,28 @@ class RouterWizardCoordinatorTest {
 
     private suspend fun installedOptions(coordinator: RouterWizardCoordinator) {
         coordinator.begin(RouterWizardPath.SETUP, "NL")
-        coordinator.inspectAddress("192.168.1.1"); coordinator.acceptIdentity()
-        coordinator.login("fixture".toCharArray()); coordinator.confirmCompatibility(); coordinator.confirmInstallProtocols()
+        coordinator.inspectAddress("192.168.1.1")
+        coordinator.acceptIdentity()
+        coordinator.login(
+            "fixture".toCharArray()
+        )
+        coordinator.installation.confirmCompatibility()
+        coordinator.installation.confirmInstallProtocols()
         coordinator.options(coordinator.state.value.options.copy(licenseAccepted = true))
         coordinator.install()
         assertEquals(RouterWizardStage.OPTIONS, coordinator.state.value.stage)
     }
 
     @Test fun unknownRouterCountryCanCompletePairingWithoutUsingThePhoneDefault() = runTest {
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true), Store(), "Phone",
+        val coordinator = RouterWizardCoordinator(
+            transport(initialPin = true),
+            Store(),
+            "Phone",
             installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
-            provisioner(country = null) { RouterWizardResult(it.id) }, { null }, { true })
+            provisioner(country = null) { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         installedOptions(coordinator)
         assertEquals("", coordinator.state.value.options.countryCode)
         assertTrue(coordinator.state.value.options.countryAuto)
@@ -129,14 +195,26 @@ class RouterWizardCoordinatorTest {
         var applied: RouterWizardOptions? = null
         val observed = provisioner { RouterWizardResult(it.id) }
         val recorder = object : RouterWizardProvisioner by observed {
-            override suspend fun finish(api: RouterPanelApi, session: RouterPanelSession, pairing: RouterPairing,
-                options: RouterWizardOptions, selectedProfile: RouterProfileSelection?): RouterWizardResult {
+            override suspend fun finish(
+                api: RouterPanelApi,
+                session: RouterPanelSession,
+                pairing: RouterPairing,
+                options: RouterWizardOptions,
+                selectedProfile: RouterProfileSelection?
+            ): RouterWizardResult {
                 applied = options
                 return RouterWizardResult(pairing.id)
             }
         }
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true), Store(), "Phone",
-            installingSetup { RouterInstallResult(identity, "947215".toCharArray()) }, recorder, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(initialPin = true),
+            Store(),
+            "Phone",
+            installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
+            recorder,
+            { null },
+            { true }
+        )
         installedOptions(coordinator)
         coordinator.options(coordinator.state.value.options.copy(countryCode = "DE", countryAuto = false))
         assertEquals("DE", coordinator.state.value.options.countryCode)
@@ -149,9 +227,15 @@ class RouterWizardCoordinatorTest {
     }
 
     @Test fun automaticSelectionClearsManualCountryWhenWanIsUnknown() = runTest {
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true), Store(), "Phone",
+        val coordinator = RouterWizardCoordinator(
+            transport(initialPin = true),
+            Store(),
+            "Phone",
             installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
-            provisioner(country = null) { RouterWizardResult(it.id) }, { null }, { true })
+            provisioner(country = null) { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         installedOptions(coordinator)
         coordinator.options(coordinator.state.value.options.copy(countryCode = "DE", countryAuto = false))
         coordinator.options(coordinator.state.value.options.copy(countryAuto = true))
@@ -165,15 +249,29 @@ class RouterWizardCoordinatorTest {
     @Test fun closingBeforeALateFinishCannotImportTheRemoteProfile() = runTest {
         val reply = CompletableDeferred<Unit>()
         var imports = 0
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true), Store(), "Phone",
-            installingSetup { RouterInstallResult(identity, "947215".toCharArray()) }, provisioner {
-            val id = it.id
-            withContext(NonCancellable) { reply.await() }
-            RouterWizardResult(id, "hysteria2://synthetic")
-        }, { null }, { imports++; true })
+        val coordinator = RouterWizardCoordinator(
+            transport(initialPin = true),
+            Store(),
+            "Phone",
+            installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
+            provisioner {
+                val id = it.id
+                withContext(NonCancellable) { reply.await() }
+                RouterWizardResult(id, "hysteria2://synthetic")
+            },
+            { null },
+            {
+                imports++
+                true
+            }
+        )
         installedOptions(coordinator)
         coordinator.options(coordinator.state.value.options.copy(publicIp = true, createRemoteProfile = true))
-        val job = launch { coordinator.finish(if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null) }
+        val job = launch {
+            coordinator.finish(
+                if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null
+            )
+        }
         runCurrent()
         coordinator.close()
         reply.complete(Unit)
@@ -189,23 +287,37 @@ class RouterWizardCoordinatorTest {
         val setup = object : RouterPrecheckedSetupFixture() {
             override val installCatalog = RouterInstallCatalogTest.catalog(setOf(RouterInstallProtocol.HYSTERIA2))
             override suspend fun inspectSshIdentity(address: String) = byteArrayOf(1, 2, 3)
-            override suspend fun inspect(address: String, hostKey: ByteArray, password: CharArray,
-                selection: RouterInstallProtocolSelection): RouterInstallProposal {
+            override suspend fun inspect(
+                address: String,
+                hostKey: ByteArray,
+                password: CharArray,
+                selection: RouterInstallProtocolSelection
+            ): RouterInstallProposal {
                 withContext(NonCancellable) { ready.await() }
                 return proposal(installCatalog, selection, AutoCloseable { closed++ })
             }
-            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error("install after close")
+            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error(
+                "install after close"
+            )
         }
         val network = transport()
-        val coordinator = RouterWizardCoordinator(network, Store(), "Phone", setup, provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            network,
+            Store(),
+            "Phone",
+            setup,
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         coordinator.begin(RouterWizardPath.SETUP, "NL")
         assertEquals(network.gatewayHint(), coordinator.state.value.address)
         coordinator.inspectAddress("192.168.1.1")
         coordinator.acceptIdentity()
         val secret = "root-fixture".toCharArray()
         coordinator.login(secret)
-        coordinator.confirmCompatibility()
-        val job = launch { coordinator.confirmInstallProtocols() }
+        coordinator.installation.confirmCompatibility()
+        val job = launch { coordinator.installation.confirmInstallProtocols() }
         runCurrent()
         coordinator.begin(RouterWizardPath.PAIR, "NL")
         ready.complete(Unit)
@@ -220,8 +332,15 @@ class RouterWizardCoordinatorTest {
     @Test fun ambiguousPairingRetriesUseTheSameSavedIndependentCredential() = runTest {
         val ids = mutableListOf<String>()
         val store = Store()
-        val coordinator = RouterWizardCoordinator(transport(ids, failFirstCreate = true), store, "Phone", null,
-            provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(ids, failFirstCreate = true),
+            store,
+            "Phone",
+            null,
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         coordinator.begin(RouterWizardPath.PAIR, "NL")
         coordinator.inspectAddress("192.168.1.1")
         coordinator.acceptIdentity()
@@ -243,14 +362,28 @@ class RouterWizardCoordinatorTest {
         val setup = object : RouterPrecheckedSetupFixture() {
             override val installCatalog = RouterInstallCatalogTest.catalog(hy2, combined)
             override suspend fun inspectSshIdentity(address: String) = byteArrayOf(1)
-            override suspend fun inspect(address: String, hostKey: ByteArray, password: CharArray,
-                selection: RouterInstallProtocolSelection): RouterInstallProposal {
+            override suspend fun inspect(
+                address: String,
+                hostKey: ByteArray,
+                password: CharArray,
+                selection: RouterInstallProtocolSelection
+            ): RouterInstallProposal {
                 inspected = selection
                 return proposal(installCatalog, selection, AutoCloseable {})
             }
-            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error("unexpected install")
+            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error(
+                "unexpected install"
+            )
         }
-        val coordinator = RouterWizardCoordinator(transport(), Store(), "Phone", setup, provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(),
+            Store(),
+            "Phone",
+            setup,
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         coordinator.begin(RouterWizardPath.SETUP, "NL")
         assertEquals(hy2, coordinator.state.value.installSelection?.protocols)
         coordinator.inspectAddress("192.168.1.1")
@@ -259,12 +392,12 @@ class RouterWizardCoordinatorTest {
         val secret = "fixture".toCharArray()
         coordinator.login(secret)
         assertEquals(RouterWizardStage.COMPATIBILITY, coordinator.state.value.stage)
-        coordinator.confirmCompatibility()
+        coordinator.installation.confirmCompatibility()
         assertEquals(RouterWizardStage.PROTOCOLS, coordinator.state.value.stage)
-        coordinator.installProtocols(hy2 + RouterInstallProtocol.VLESS)
+        coordinator.installation.installProtocols(hy2 + RouterInstallProtocol.VLESS)
         assertEquals(hy2, coordinator.state.value.installSelection?.protocols)
-        coordinator.installProtocols(combined)
-        coordinator.confirmInstallProtocols()
+        coordinator.installation.installProtocols(combined)
+        coordinator.installation.confirmInstallProtocols()
         assertEquals(combined, inspected?.protocols)
         assertEquals(setup.installCatalog.sha256, inspected?.catalogSha256)
         assertEquals(RouterWizardStage.INSTALL, coordinator.state.value.stage)
@@ -279,18 +412,40 @@ class RouterWizardCoordinatorTest {
         val setup = object : RouterPrecheckedSetupFixture() {
             override val installCatalog = RouterInstallCatalogTest.catalog(hy2, vless)
             override suspend fun inspectSshIdentity(address: String) = byteArrayOf(1)
-            override suspend fun inspect(address: String, hostKey: ByteArray, password: CharArray,
-                selection: RouterInstallProtocolSelection) = proposal(installCatalog,
-                    requireNotNull(installCatalog.selection(vless)), AutoCloseable { closed++ })
-            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult { installed++; return RouterInstallResult(identity) }
+            override suspend fun inspect(
+                address: String,
+                hostKey: ByteArray,
+                password: CharArray,
+                selection: RouterInstallProtocolSelection
+            ) = proposal(
+                installCatalog,
+                requireNotNull(installCatalog.selection(vless)),
+                AutoCloseable { closed++ }
+            )
+            override suspend fun install(
+                proposal: RouterInstallProposal
+            ): RouterInstallResult {
+                installed++
+                return RouterInstallResult(
+                    identity
+                )
+            }
         }
-        val coordinator = RouterWizardCoordinator(transport(), Store(), "Phone", setup, provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(),
+            Store(),
+            "Phone",
+            setup,
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         coordinator.begin(RouterWizardPath.SETUP, "NL")
         coordinator.inspectAddress("192.168.1.1")
         coordinator.acceptIdentity()
         coordinator.login("fixture".toCharArray())
-        coordinator.confirmCompatibility()
-        coordinator.confirmInstallProtocols()
+        coordinator.installation.confirmCompatibility()
+        coordinator.installation.confirmInstallProtocols()
         assertEquals(RouterWizardError.UNSUPPORTED, coordinator.state.value.error)
         assertEquals(RouterWizardStage.LOGIN, coordinator.state.value.stage)
         assertEquals(1, closed)
@@ -302,11 +457,27 @@ class RouterWizardCoordinatorTest {
         val setup = object : RouterPrecheckedSetupFixture() {
             override val installCatalog = RouterInstallCatalogTest.catalog(setOf(RouterInstallProtocol.VLESS))
             override suspend fun inspectSshIdentity(address: String) = byteArrayOf(1)
-            override suspend fun inspect(address: String, hostKey: ByteArray, password: CharArray,
-                selection: RouterInstallProtocolSelection): RouterInstallProposal = error("password should not be requested")
-            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error("unexpected install")
+            override suspend fun inspect(
+                address: String,
+                hostKey: ByteArray,
+                password: CharArray,
+                selection: RouterInstallProtocolSelection
+            ): RouterInstallProposal = error(
+                "password should not be requested"
+            )
+            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error(
+                "unexpected install"
+            )
         }
-        val coordinator = RouterWizardCoordinator(transport(), Store(), "Phone", setup, provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(),
+            Store(),
+            "Phone",
+            setup,
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         assertFalse(coordinator.setupAvailable)
         coordinator.begin(RouterWizardPath.SETUP, "NL")
         coordinator.inspectAddress("192.168.1.1")
@@ -319,10 +490,25 @@ class RouterWizardCoordinatorTest {
         var apiOpened = false
         val transport = object : RouterWizardTransport {
             override fun gateway() = "192.168.1.1"
-            override suspend fun inspectIdentity(endpoint: RouterEndpoint): RouterTlsIdentity = throw RouterLocalNetworkPermissionRequired()
-            override fun api(identity: RouterTlsIdentity): RouterPanelApi { apiOpened = true; error("permission denied") }
+            override suspend fun inspectIdentity(
+                endpoint: RouterEndpoint
+            ): RouterTlsIdentity = throw RouterLocalNetworkPermissionRequired()
+            override fun api(identity: RouterTlsIdentity): RouterPanelApi {
+                apiOpened = true
+                error(
+                    "permission denied"
+                )
+            }
         }
-        val coordinator = RouterWizardCoordinator(transport, Store(), "Phone", null, provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport,
+            Store(),
+            "Phone",
+            null,
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         coordinator.begin(RouterWizardPath.PAIR, "NL")
         coordinator.inspectAddress("192.168.1.1")
         assertEquals(RouterWizardError.LOCAL_NETWORK_PERMISSION, coordinator.state.value.error)
@@ -335,8 +521,15 @@ class RouterWizardCoordinatorTest {
         val result = RouterInstallResult(identity, secret)
         assertArrayEquals(CharArray(secret.size), secret)
         assertFalse(result.toString().contains("947215"))
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true), Store(), "Phone", installingSetup { result },
-            provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(initialPin = true),
+            Store(),
+            "Phone",
+            installingSetup { result },
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         coordinator.install()
         assertEquals(RouterWizardStage.OPTIONS, coordinator.state.value.stage)
@@ -348,8 +541,15 @@ class RouterWizardCoordinatorTest {
     }
 
     @Test fun anExistingInstalledPinIsNotReplacedOrAutomaticallyUnlocked() = runTest {
-        val coordinator = RouterWizardCoordinator(transport(), Store(), "Phone", installingSetup { RouterInstallResult(identity) },
-            provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(),
+            Store(),
+            "Phone",
+            installingSetup { RouterInstallResult(identity) },
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         coordinator.install()
         assertEquals(RouterWizardStage.LOGIN, coordinator.state.value.stage)
@@ -359,9 +559,18 @@ class RouterWizardCoordinatorTest {
     @Test fun aLateInstallEnrollmentResultIsWipedWithoutUnlockOrPairing() = runTest {
         val ready = CompletableDeferred<Unit>()
         val result = RouterInstallResult(identity, "947215".toCharArray())
-        val coordinator = RouterWizardCoordinator(transport(), Store(), "Phone", installingSetup {
-            withContext(NonCancellable) { ready.await() }; result
-        }, provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(),
+            Store(),
+            "Phone",
+            installingSetup {
+                withContext(NonCancellable) { ready.await() }
+                result
+            },
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         val job = launch { coordinator.install() }
         runCurrent()
@@ -375,8 +584,15 @@ class RouterWizardCoordinatorTest {
 
     @Test fun anUnexpectedConfiguredSessionCannotPairUsingTheBootstrapCredential() = runTest {
         val ids = mutableListOf<String>()
-        val coordinator = RouterWizardCoordinator(transport(ids, initialPin = false), Store(), "Phone",
-            installingSetup { RouterInstallResult(identity, "947215".toCharArray()) }, provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(ids, initialPin = false),
+            Store(),
+            "Phone",
+            installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         coordinator.install()
         assertEquals(RouterWizardError.IDENTITY, coordinator.state.value.error)
@@ -387,9 +603,18 @@ class RouterWizardCoordinatorTest {
 
     @Test fun aLostInstallReplyCannotReuseTheConsumedTransactionOrClaimPairing() = runTest {
         var installed = 0
-        val coordinator = RouterWizardCoordinator(transport(), Store(), "Phone", installingSetup {
-            installed++; throw RouterSetupFailure(RouterWizardError.INSTALL)
-        }, provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(),
+            Store(),
+            "Phone",
+            installingSetup {
+                installed++
+                throw RouterSetupFailure(RouterWizardError.INSTALL)
+            },
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         coordinator.install()
         assertEquals(RouterWizardStage.ADDRESS, coordinator.state.value.stage)
@@ -405,12 +630,33 @@ class RouterWizardCoordinatorTest {
         var initialized = false
         val setup = object : RouterPrecheckedSetupFixture() {
             override val installCatalog get() = catalog.takeIf { initialized }
-            override suspend fun inspectSshIdentity(address: String): ByteArray { initialized = true; return byteArrayOf(1) }
-            override suspend fun inspect(address: String, hostKey: ByteArray, password: CharArray,
-                selection: RouterInstallProtocolSelection): RouterInstallProposal = error("no root password yet")
-            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error("unexpected install")
+            override suspend fun inspectSshIdentity(
+                address: String
+            ): ByteArray {
+                initialized = true
+                return byteArrayOf(
+                    1
+                )
+            }
+            override suspend fun inspect(
+                address: String,
+                hostKey: ByteArray,
+                password: CharArray,
+                selection: RouterInstallProtocolSelection
+            ): RouterInstallProposal = error("no root password yet")
+            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error(
+                "unexpected install"
+            )
         }
-        val coordinator = RouterWizardCoordinator(transport(), Store(), "Phone", setup, provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(),
+            Store(),
+            "Phone",
+            setup,
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         assertTrue(coordinator.setupAvailable)
         coordinator.begin(RouterWizardPath.SETUP, "NL")
         coordinator.inspectAddress("192.168.1.1")
@@ -425,17 +671,33 @@ class RouterWizardCoordinatorTest {
         val setup = object : RouterPrecheckedSetupFixture() {
             override val installCatalog = RouterInstallCatalogTest.catalog(setOf(RouterInstallProtocol.HYSTERIA2))
             override suspend fun inspectSshIdentity(address: String) = byteArrayOf(1)
-            override suspend fun inspect(address: String, hostKey: ByteArray, password: CharArray,
-                selection: RouterInstallProtocolSelection) = proposal(installCatalog, selection, AutoCloseable {})
-            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error("progress overload required")
-            override suspend fun install(proposal: RouterInstallProposal, onProgress: (RouterInstallProgress) -> Unit): RouterInstallResult {
+            override suspend fun inspect(
+                address: String,
+                hostKey: ByteArray,
+                password: CharArray,
+                selection: RouterInstallProtocolSelection
+            ) = proposal(installCatalog, selection, AutoCloseable {})
+            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error(
+                "progress overload required"
+            )
+            override suspend fun install(
+                proposal: RouterInstallProposal,
+                onProgress: (RouterInstallProgress) -> Unit
+            ): RouterInstallResult {
                 listener = onProgress
                 onProgress(RouterInstallProgress(RouterInstallProgressStage.UPLOAD, 10, 100))
                 return pending.await()
             }
         }
-        val coordinator = RouterWizardCoordinator(transport(), Store(), "Phone", setup,
-            provisioner { RouterWizardResult(it.id) }, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(),
+            Store(),
+            "Phone",
+            setup,
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         val action = launch { coordinator.install() }
         runCurrent()
@@ -465,10 +727,13 @@ class RouterWizardCoordinatorTest {
         var beforeReply: (suspend () -> Unit)? = null
         val writes = mutableListOf<Pair<Long, Boolean>>()
         private fun observedStatus() = parseRouterUpdateStatus(UpdateDocuments.status()).let {
-            it.copy(revision = revision, supported = !unsupported,
+            it.copy(
+                revision = revision,
+                supported = !unsupported,
                 availability = if (unsupported) RouterUpdateAvailability.UNSUPPORTED else it.availability,
                 failureReason = if (unsupported) RouterUpdateFailureReason.UNSUPPORTED_TARGET else null,
-                autoUpdate = it.autoUpdate.copy(enabled = enabled))
+                autoUpdate = it.autoUpdate.copy(enabled = enabled)
+            )
         }
         override suspend fun updateStatus(api: RouterPanelApi, session: RouterPanelSession): RouterUpdateStatus {
             assertTrue(session.token().startsWith("p1."))
@@ -479,48 +744,70 @@ class RouterWizardCoordinatorTest {
             }
             return observedStatus()
         }
-        override suspend fun setUpdateAuto(api: RouterPanelApi, session: RouterPanelSession,
-            status: RouterUpdateStatus, enabled: Boolean): RouterUpdateStatus {
+        override suspend fun setUpdateAuto(
+            api: RouterPanelApi,
+            session: RouterPanelSession,
+            status: RouterUpdateStatus,
+            enabled: Boolean
+        ): RouterUpdateStatus {
             assertEquals(revision, status.revision)
             writes += status.revision to enabled
             writeFailure?.let { throw RouterUpdateFailure(it) }
-            if (applyWrite) { this.enabled = enabled; revision++ }
+            if (applyWrite) {
+                this.enabled = enabled
+                revision++
+            }
             beforeReply?.invoke()
             if (loseAck) throw IOException("synthetic lost settings acknowledgement")
             return observedStatus()
         }
-        override suspend fun finish(api: RouterPanelApi, session: RouterPanelSession, pairing: RouterPairing,
-            options: RouterWizardOptions, selectedProfile: RouterProfileSelection?): RouterWizardResult {
+        override suspend fun finish(
+            api: RouterPanelApi,
+            session: RouterPanelSession,
+            pairing: RouterPairing,
+            options: RouterWizardOptions,
+            selectedProfile: RouterProfileSelection?
+        ): RouterWizardResult {
             finishes++
             return RouterWizardResult(pairing.id)
         }
     }
 
     private suspend fun installedForAutoUpdate(updates: SetupUpdates, enabled: Boolean = true): RouterWizardCoordinator {
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true), Store(), "Phone",
-            installingSetup { RouterInstallResult(identity, "947215".toCharArray()) }, updates, { null }, { true })
+        val coordinator = RouterWizardCoordinator(
+            transport(initialPin = true),
+            Store(),
+            "Phone",
+            installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
+            updates,
+            { null },
+            { true }
+        )
         coordinator.begin(RouterWizardPath.SETUP, "NL")
-        coordinator.inspectAddress("192.168.1.1"); coordinator.acceptIdentity()
+        coordinator.inspectAddress("192.168.1.1")
+        coordinator.acceptIdentity()
         assertTrue(coordinator.state.value.options.autoUpdateEnabled)
         coordinator.login("fixture".toCharArray())
-        coordinator.confirmCompatibility()
+        coordinator.installation.confirmCompatibility()
         assertEquals(RouterWizardStage.PROTOCOLS, coordinator.state.value.stage)
         assertTrue(coordinator.state.value.options.autoUpdateEnabled)
         coordinator.options(coordinator.state.value.options.copy(autoUpdateEnabled = enabled))
         assertEquals(enabled, coordinator.state.value.options.autoUpdateEnabled)
-        coordinator.confirmInstallProtocols()
+        coordinator.installation.confirmInstallProtocols()
         assertEquals(enabled, coordinator.state.value.options.autoUpdateEnabled)
         coordinator.options(coordinator.state.value.options.copy(licenseAccepted = true))
         coordinator.install()
         assertTrue(coordinator.state.value.installedInThisWizard)
-        assertEquals(0, updates.reads); assertTrue(updates.writes.isEmpty())
+        assertEquals(0, updates.reads)
+        assertTrue(updates.writes.isEmpty())
         assertTrue(coordinator.state.value.initialPinRequired)
         assertEquals(RouterWizardStage.OPTIONS, coordinator.state.value.stage)
         return coordinator
     }
 
     @Test fun newSetupDefaultsOnButWritesOnlyAfterInstalledAndPaired() = runTest {
-        val updates = SetupUpdates(); val coordinator = installedForAutoUpdate(updates)
+        val updates = SetupUpdates()
+        val coordinator = installedForAutoUpdate(updates)
         assertEquals(0, updates.reads)
         coordinator.finish(if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null)
         assertEquals(listOf(9L to true), updates.writes)
@@ -530,7 +817,8 @@ class RouterWizardCoordinatorTest {
     }
 
     @Test fun explicitSetupOptOutSurvivesInstallAndUsesObservedUpdaterRevision() = runTest {
-        val updates = SetupUpdates(); val coordinator = installedForAutoUpdate(updates, enabled = false)
+        val updates = SetupUpdates()
+        val coordinator = installedForAutoUpdate(updates, enabled = false)
         assertFalse(coordinator.state.value.options.autoUpdateEnabled)
         coordinator.finish(if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null)
         assertEquals(listOf(9L to false), updates.writes)
@@ -544,7 +832,8 @@ class RouterWizardCoordinatorTest {
         val coordinator = RouterWizardCoordinator(transport(), Store(), "Phone", null, updates, { null }, { true })
         paired(coordinator)
         assertFalse(coordinator.state.value.installedInThisWizard)
-        assertEquals(0, updates.reads); assertTrue(updates.writes.isEmpty())
+        assertEquals(0, updates.reads)
+        assertTrue(updates.writes.isEmpty())
         assertEquals(0, updates.finishes)
         assertEquals(RouterWizardStage.COMPLETE, coordinator.state.value.stage)
         coordinator.close()
@@ -578,7 +867,8 @@ class RouterWizardCoordinatorTest {
         assertTrue(coordinator.state.value.autoUpdateUnconfirmed)
         assertEquals(1, updates.finishes)
         coordinator.finish(if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null)
-        assertEquals(2, updates.reads); assertEquals(listOf(9L to true), updates.writes)
+        assertEquals(2, updates.reads)
+        assertEquals(listOf(9L to true), updates.writes)
         assertEquals(1, updates.finishes)
         assertFalse(coordinator.state.value.autoUpdateUnconfirmed)
         assertEquals(RouterWizardStage.COMPLETE, coordinator.state.value.stage)
@@ -586,9 +876,15 @@ class RouterWizardCoordinatorTest {
     }
 
     @Test fun anUnobservedSettingRemainsUncertainWithoutASecondWriteOrRepeatedSetup() = runTest {
-        val updates = SetupUpdates().apply { loseAck = true; applyWrite = false }
+        val updates = SetupUpdates().apply {
+            loseAck = true
+            applyWrite = false
+        }
         val coordinator = installedForAutoUpdate(updates)
-        coordinator.finish(if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null); coordinator.finish(if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null)
+        coordinator.finish(
+            if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null
+        )
+        coordinator.finish(if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null)
         assertEquals(listOf(9L to true), updates.writes)
         assertEquals(1, updates.finishes)
         assertEquals(RouterWizardStage.OPTIONS, coordinator.state.value.stage)
@@ -613,12 +909,22 @@ class RouterWizardCoordinatorTest {
     @Test fun closingDuringSettingsWriteCannotCompleteOrOverwriteANewWizard() = runTest {
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        val updates = SetupUpdates().apply { beforeReply = { entered.complete(Unit); withContext(NonCancellable) { release.await() } } }
+        val updates = SetupUpdates().apply {
+            beforeReply = {
+                entered.complete(Unit)
+                withContext(NonCancellable) { release.await() }
+            }
+        }
         val coordinator = installedForAutoUpdate(updates)
-        val request = launch { coordinator.finish(if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null) }
+        val request = launch {
+            coordinator.finish(
+                if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null
+            )
+        }
         entered.await()
         coordinator.begin(RouterWizardPath.PAIR, "NL")
-        release.complete(Unit); runCurrent()
+        release.complete(Unit)
+        runCurrent()
         assertTrue(request.isCancelled)
         assertEquals(1, updates.finishes)
         assertEquals(1, updates.writes.size)
@@ -634,18 +940,27 @@ class RouterWizardCoordinatorTest {
         coordinator.finish(if (coordinator.state.value.initialPinRequired) "582641".toCharArray() else null)
         assertEquals(RouterWizardError.UNSUPPORTED, coordinator.state.value.error)
         assertEquals(RouterWizardStage.OPTIONS, coordinator.state.value.stage)
-        assertTrue(updates.writes.isEmpty()); assertEquals(1, updates.finishes)
+        assertTrue(updates.writes.isEmpty())
+        assertEquals(1, updates.finishes)
         assertTrue(coordinator.state.value.pairedId != null)
         coordinator.close()
     }
 
-
     @Test fun freshInstallReadinessWaitsBeforeSendingBootstrapOnce() = runTest {
         val actions = mutableListOf<String>()
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true,
-            readinessUnavailableResponses = 2, requestActions = actions), Store(), "Phone",
+        val coordinator = RouterWizardCoordinator(
+            transport(
+                initialPin = true,
+                readinessUnavailableResponses = 2,
+                requestActions = actions
+            ),
+            Store(),
+            "Phone",
             installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
-            provisioner { RouterWizardResult(it.id) }, { null }, { true })
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         coordinator.install()
         assertEquals(RouterWizardStage.OPTIONS, coordinator.state.value.stage)
@@ -656,10 +971,20 @@ class RouterWizardCoordinatorTest {
 
     @Test fun freshInstallReadinessDoesNotRetryForbiddenOrSendBootstrap() = runTest {
         val actions = mutableListOf<String>()
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true,
-            readinessUnavailableResponses = 2, readinessStatus = 403, requestActions = actions), Store(), "Phone",
+        val coordinator = RouterWizardCoordinator(
+            transport(
+                initialPin = true,
+                readinessUnavailableResponses = 2,
+                readinessStatus = 403,
+                requestActions = actions
+            ),
+            Store(),
+            "Phone",
             installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
-            provisioner { RouterWizardResult(it.id) }, { null }, { true })
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         coordinator.install()
         assertEquals(RouterWizardError.UNAVAILABLE, coordinator.state.value.error)
@@ -670,10 +995,19 @@ class RouterWizardCoordinatorTest {
 
     @Test fun freshInstallReadinessTimeoutNeverReplaysAuthentication() = runTest {
         val actions = mutableListOf<String>()
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true,
-            readinessUnavailableResponses = 1000, requestActions = actions), Store(), "Phone",
+        val coordinator = RouterWizardCoordinator(
+            transport(
+                initialPin = true,
+                readinessUnavailableResponses = 1000,
+                requestActions = actions
+            ),
+            Store(),
+            "Phone",
             installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
-            provisioner { RouterWizardResult(it.id) }, { null }, { true })
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         coordinator.install()
         assertEquals(5000L, testScheduler.currentTime)
@@ -685,10 +1019,19 @@ class RouterWizardCoordinatorTest {
 
     @Test fun freshInstallReadinessStopPreventsBootstrapAndFurtherProbes() = runTest {
         val actions = mutableListOf<String>()
-        val coordinator = RouterWizardCoordinator(transport(initialPin = true,
-            readinessUnavailableResponses = 1000, requestActions = actions), Store(), "Phone",
+        val coordinator = RouterWizardCoordinator(
+            transport(
+                initialPin = true,
+                readinessUnavailableResponses = 1000,
+                requestActions = actions
+            ),
+            Store(),
+            "Phone",
             installingSetup { RouterInstallResult(identity, "947215".toCharArray()) },
-            provisioner { RouterWizardResult(it.id) }, { null }, { true })
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true }
+        )
         preparedSetup(coordinator)
         val action = launch { coordinator.install() }
         runCurrent()
@@ -702,8 +1045,12 @@ class RouterWizardCoordinatorTest {
     private fun installingSetup(install: suspend () -> RouterInstallResult) = object : RouterPrecheckedSetupFixture() {
         override val installCatalog = RouterInstallCatalogTest.catalog(setOf(RouterInstallProtocol.HYSTERIA2))
         override suspend fun inspectSshIdentity(address: String) = byteArrayOf(1)
-        override suspend fun inspect(address: String, hostKey: ByteArray, password: CharArray,
-            selection: RouterInstallProtocolSelection) = proposal(installCatalog, selection, AutoCloseable {})
+        override suspend fun inspect(
+            address: String,
+            hostKey: ByteArray,
+            password: CharArray,
+            selection: RouterInstallProtocolSelection
+        ) = proposal(installCatalog, selection, AutoCloseable {})
         override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = install()
     }
 
@@ -712,40 +1059,72 @@ class RouterWizardCoordinatorTest {
         coordinator.inspectAddress("192.168.1.1")
         coordinator.acceptIdentity()
         coordinator.login("fixture".toCharArray())
-        coordinator.confirmCompatibility()
-        coordinator.confirmInstallProtocols()
+        coordinator.installation.confirmCompatibility()
+        coordinator.installation.confirmInstallProtocols()
         assertEquals(RouterWizardStage.INSTALL, coordinator.state.value.stage)
         coordinator.options(coordinator.state.value.options.copy(licenseAccepted = true))
     }
 
-    private fun proposal(catalog: RouterInstallCatalog, selection: RouterInstallProtocolSelection,
-        transaction: AutoCloseable): RouterInstallProposal {
+    private fun proposal(
+        catalog: RouterInstallCatalog,
+        selection: RouterInstallProtocolSelection,
+        transaction: AutoCloseable
+    ): RouterInstallProposal {
         val variant = catalog.variants.single { it.protocols == selection.protocols }
-        val binding = RouterInstallBinding(selection, variant.id, variant.architecture, RouterStorageMode.FLASH,
+        val binding = RouterInstallBinding(
+            selection, variant.id, variant.architecture, RouterStorageMode.FLASH,
             variant.coreProducerSha256, variant.coreBinarySha256, variant.coreSourceSha256, variant.capabilitiesSha256,
-            variant.modes.getValue(RouterStorageMode.FLASH).sha256, "x86/64")
-        return RouterInstallProposal("25.12.5", variant.architecture, RouterStorageMode.FLASH, catalog.manifestSha256, transaction, binding)
+            variant.modes.getValue(RouterStorageMode.FLASH).sha256, "x86/64"
+        )
+        return RouterInstallProposal(
+            "25.12.5",
+            variant.architecture,
+            RouterStorageMode.FLASH,
+            catalog.manifestSha256,
+            transaction,
+            binding
+        )
     }
+
     @Test fun successfulRepairEnablesOnlySelectedManagementAndDefersHomeDefaultUntilWanEvidence() = runTest {
         val storage = Store()
         val selected = RouterPairing(identity, "pair-" + "a".repeat(32), ByteArray(32) { 7 }, "Phone", true)
         storage.save(selected)
-        val old = RouterControlPreferences(selected.id, countryCode = "DE", countryAuto = false, homeAutodetection = true)
+        val old = RouterControlPreferences(
+            selected.id,
+            countryCode = "DE",
+            countryAuto = false,
+            homeAutodetection = true
+        )
         val other = RouterControlPreferences("pair-" + "d".repeat(32), countryCode = "NL")
         val records = mutableMapOf(selected.id to old, other.pairingId to other)
         val preferences = object : RouterControlPreferenceStore {
             override suspend fun read(pairingId: String) = requireNotNull(records[pairingId])
-            override suspend fun save(preferences: RouterControlPreferences) { records[preferences.pairingId] = preferences }
+            override suspend fun save(
+                preferences: RouterControlPreferences
+            ) { records[preferences.pairingId] = preferences }
         }
-        val coordinator = RouterWizardCoordinator(transport(), storage, "Phone", null,
-            provisioner { RouterWizardResult(it.id) }, { null }, { true }, preferenceStore = preferences)
+        val coordinator = RouterWizardCoordinator(
+            transport(),
+            storage,
+            "Phone",
+            null,
+            provisioner { RouterWizardResult(it.id) },
+            { null },
+            { true },
+            preferenceStore = preferences
+        )
         paired(coordinator)
         val actual = requireNotNull(records[selected.id])
-        assertTrue(actual.enabled); assertFalse(actual.homeVpnDefaultPending)
-        assertFalse(actual.homeVpnManagementEnabled); assertFalse(actual.publicIpConfirmed)
-        assertEquals("DE", actual.countryCode); assertFalse(actual.countryAuto); assertTrue(actual.homeAutodetection)
+        assertTrue(actual.enabled)
+        assertFalse(actual.homeVpnDefaultPending)
+        assertFalse(actual.homeVpnManagementEnabled)
+        assertFalse(actual.publicIpConfirmed)
+        assertEquals("DE", actual.countryCode)
+        assertFalse(actual.countryAuto)
+        assertTrue(actual.homeAutodetection)
         assertEquals(other, records[other.pairingId])
-        selected.clear(); coordinator.close()
+        selected.clear()
+        coordinator.close()
     }
-
 }

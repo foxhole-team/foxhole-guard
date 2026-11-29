@@ -2,11 +2,33 @@ package com.foxhole.core.runtime
 
 import com.foxhole.core.model.I2pAddressBookEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class I2pdConfTest {
+    @Test
+    fun `wrapped launch routes NTCP2 and reseed through the same CONNECT proxy and disables SSU2`() {
+        val proxy = I2pdConnectProxy(14450, "test-user", "test_password")
+        val conf = buildI2pdConfLines(httpProxyPort = 1, socksPort = 2, connectProxy = proxy)
+        val options = i2pdConfKeys(conf)
+
+        assertEquals(2, conf.count { it == "proxy = http://test-user:test_password@127.0.0.1:14450" })
+        assertTrue("ntcp2.proxy" in options)
+        assertTrue("reseed.proxy" in options)
+        assertFalse(conf.windowed(2).contains(listOf("[ssu2]", "enabled = true")))
+        assertFalse(proxy.toString().contains("test_password"))
+        assertFalse(proxy.allowsDiagnostic("Transport rejected http://test-user:test_password@127.0.0.1:14450"))
+        assertFalse(proxy.allowsDiagnostic("Proxy-Authorization: Basic dGVzdC11c2VyOnRlc3RfcGFzc3dvcmQ="))
+    }
+
+    @Test
+    fun `wrapped launch rejects malformed credentials before writing i2pd config`() {
+        assertTrue(runCatching { I2pdConnectProxy(14450, "test-user", "invalid@separator") }.isFailure)
+        assertTrue(runCatching { I2pdConnectProxy(0, "test-user", "test_password") }.isFailure)
+    }
+
     @Test
     fun `relay toggle drives the notransit flag`() {
         val clientOnly = buildI2pdConfLines(httpProxyPort = 1, socksPort = 2)

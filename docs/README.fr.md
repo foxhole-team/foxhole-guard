@@ -81,9 +81,12 @@ Le projet propose une application unique pour la protection quotidienne, l’acc
 
 **FoxHole Guard** ne contient ni publicité, ni analyse d’utilisation, ni télémétrie. Les listes d’applications, statistiques, journaux, règles et résultats d’analyse restent sur l’appareil, sauf exportation explicite par l’utilisateur.
 
-| ![Main](../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main_en.png) | ![Scenarios](../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios_en.png) |
-| :---: | :---: |
-| ![Map](../fastlane/metadata/android/en-US/images/phoneScreenshots/03_map_en.png) | ![Settings](../fastlane/metadata/android/en-US/images/phoneScreenshots/04_settings_en.png) |
+<p align="center">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="Accueil">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Scénarios">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_map.png" width="24%" alt="Carte">
+  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="Paramètres">
+</p>
 
 ---
 
@@ -91,16 +94,17 @@ Le projet propose une application unique pour la protection quotidienne, l’acc
 
 <a id="whats-new"></a>
 
-> **🆕 Nouveautés - 1.0.7 Stable**
+> **🆕 Nouveautés - 1.0.8 Stable**
 >
-> - Correction de l’installation et de la configuration initiale du routeur depuis l’application
-> - Mise à jour des transports Tor Lyrebird et conjure-client
-> - Mise à jour des rubriques d’aide
-> - Amélioration des rapports et de l’historique des analyses Sentinel
-> - Interface de gestion du routeur mise à jour
-> - Améliorations générales de l’interface
-> - Amélioration du choix des applications et du téléchargement des données Sentinel
-> - Les réglages Tor, I2P, pare-feu et Sentinel sont disponibles en mode utilisateur
+> - Amélioration des performances
+> - Mise à jour de l’écran d’accueil de l’application
+> - Les widgets s’adaptent au thème Nuit
+> - Vous pouvez masquer les aides contextuelles dans « Aide »
+> - Mise à jour de la gestion du routeur
+> - Sur le Wi-Fi domestique, vous pouvez gérer le routeur associé quel que soit le mode VPN actif.
+> - Mise à jour et amélioration de l’interface de l’application
+> - L’apparence des widgets de l’écran d’accueil a été mise à jour
+> - Un nouveau widget compact en forme de bouton a été ajouté
 
 [Journal complet des modifications](CHANGELOG.md) · [Continuité et limites des mises à jour de l’application](app-update-continuation.md).
 
@@ -590,6 +594,10 @@ Un service distinct distribue les notifications web.
 
 > [!NOTE]
 > La recherche locale, la configuration et tout nouvel appairage exigent le parcours Wi-Fi/LAN prévu avec le VPN arrêté. Un appairage existant peut utiliser l’option distincte de gestion via le VPN domestique, selon les conditions de confiance et de consentement ci-dessous.
+
+<p align="center">
+  <a href="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png"><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
+</p>
 
 Ouvrez OpenWrt dans les paramètres pour associer un routeur et gérer ses profils VPN, routes des appareils, paquets de protocoles et mises à jour FoxHole. La compatibilité et les procédures d’installation et de mise à jour restent en validation. L’interrupteur de gestion s’applique à l’association enregistrée sélectionnée ; le désactiver n’arrête pas le VPN du routeur.
 

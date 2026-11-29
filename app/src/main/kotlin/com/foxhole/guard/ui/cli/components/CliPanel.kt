@@ -77,6 +77,7 @@ internal fun CliPanel(
     val colors = LocalCliColors.current
     val panelAppearance = LocalCliPanelAppearance.current
     val shape = RoundedCornerShape(CliRadius.panel)
+    val hasInfo = !com.foxhole.guard.ui.cli.LocalHideHints.current && (infoText != null || infoContent != null)
     var infoOpen by rememberSaveable { mutableStateOf(false) }
     if (infoOpen && (infoText != null || infoContent != null)) {
         CliInfoSheet(
@@ -109,7 +110,7 @@ internal fun CliPanel(
                 onToggleExpanded = onToggleExpanded,
                 attention = attention,
                 attentionColor = attentionColor,
-                hasInfo = infoText != null || infoContent != null,
+                hasInfo = hasInfo,
                 onInfoTap = { infoOpen = true },
             )
         }
@@ -156,7 +157,7 @@ internal fun CliPanel(
                                 color = headerColor,
                                 icon = icon,
                                 iconColor = iconColor,
-                                hasInfo = infoText != null || infoContent != null,
+                                hasInfo = hasInfo,
                                 onInfoTap = { infoOpen = true },
                                 modifier = Modifier
                                     .weight(1f)
@@ -311,7 +312,7 @@ private fun CliPanelTitleGroup(
             CliPanelInfoGlyph(
                 title = shownTitle,
                 iconSize = headerIconSize,
-                controlOffsetY = headerIconLift,
+                controlOffsetY = headerGlyphLift + (iconMetricOverrides.panelHeaderLeadingIconLiftAdjustment ?: CLI_HEADER_ICON_LIFT),
                 onTap = onInfoTap,
             )
         }

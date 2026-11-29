@@ -40,9 +40,17 @@ class RouterControlLoadingTest {
         val versions = mutableMapOf<Pair<String, String>, String>()
         override suspend fun read(pairingId: String) = value
         override suspend fun save(preferences: RouterControlPreferences) = Unit
-        override suspend fun readAuthenticatedVersion(pairingId: String, certificateSha256: String) = versions[pairingId to certificateSha256]
-        override suspend fun saveAuthenticatedVersion(pairingId: String, certificateSha256: String, version: String): Boolean {
-            versions[pairingId to certificateSha256] = version; return true
+        override suspend fun readAuthenticatedVersion(
+            pairingId: String,
+            certificateSha256: String
+        ) = versions[pairingId to certificateSha256]
+        override suspend fun saveAuthenticatedVersion(
+            pairingId: String,
+            certificateSha256: String,
+            version: String
+        ): Boolean {
+            versions[pairingId to certificateSha256] = version
+            return true
         }
     }
     private class Fixture {
@@ -50,34 +58,65 @@ class RouterControlLoadingTest {
         var delayed: (() -> Unit)? = null
         var updates = false
         val actions = mutableListOf<String>()
-        fun api(identity: RouterTlsIdentity) = RouterPanelApi(identity, Call.Factory { request ->
-            val body = kotlinx.serialization.json.Json.parseToJsonElement(Buffer().also { requireNotNull(request.body).writeTo(it) }.readUtf8()).jsonObject
-            val action = body["action"]!!.jsonPrimitive.content
-            actions += action
-            object : Call by OkHttpClient().newCall(request) {
-                override fun enqueue(callback: Callback) {
-                    val reply = {
-                        val result = when (action) {
-                            "pair.unlock" -> buildJsonObject { put("token", "p1." + "c".repeat(64)) }
-                            "state" -> buildJsonObject {
-                                put("schema", 1); put("revision", 1)
-                                put("settings", buildJsonObject { put("localRules", false); put("localScope", "all") })
-                                listOf("countries", "devices", "sites", "servers", "clients").forEach { put(it, JsonArray(emptyList())) }
-                                put("runtime", buildJsonObject { put("desiredServerId", JsonNull); put("connected", false) })
+        fun api(identity: RouterTlsIdentity) = RouterPanelApi(
+            identity,
+            Call.Factory { request ->
+                val body = kotlinx.serialization.json.Json.parseToJsonElement(
+                    Buffer().also { requireNotNull(request.body).writeTo(it) }.readUtf8()
+                ).jsonObject
+                val action = body["action"]!!.jsonPrimitive.content
+                actions += action
+                object : Call by OkHttpClient().newCall(request) {
+                    override fun enqueue(callback: Callback) {
+                        val reply = {
+                            val result = when (action) {
+                                "pair.unlock" -> buildJsonObject { put("token", "p1." + "c".repeat(64)) }
+                                "state" -> buildJsonObject {
+                                    put("schema", 1)
+                                    put("revision", 1)
+                                    put(
+                                        "settings",
+                                        buildJsonObject {
+                                            put("localRules", false)
+                                            put("localScope", "all")
+                                        }
+                                    )
+                                    listOf(
+                                        "countries",
+                                        "devices",
+                                        "sites",
+                                        "servers",
+                                        "clients"
+                                    ).forEach { put(it, JsonArray(emptyList())) }
+                                    put(
+                                        "runtime",
+                                        buildJsonObject {
+                                            put("desiredServerId", JsonNull)
+                                            put("connected", false)
+                                        }
+                                    )
+                                }
+                                "phone.capabilities" -> JsonObject(
+                                    UpdateDocuments.capabilities() + ("packageUpdates" to JsonPrimitive(updates))
+                                )
+                                "updates.status" -> UpdateDocuments.status()
+                                "device.list" -> buildJsonObject { put("devices", JsonArray(emptyList())) }
+                                else -> error("unexpected action $action")
                             }
-                            "phone.capabilities" -> JsonObject(UpdateDocuments.capabilities() + ("packageUpdates" to JsonPrimitive(updates)))
-                            "updates.status" -> UpdateDocuments.status()
-                            "device.list" -> buildJsonObject { put("devices", JsonArray(emptyList())) }
-                            else -> error("unexpected action $action")
+                            callback.onResponse(
+                                this,
+                                Response.Builder().request(
+                                    request
+                                ).protocol(Protocol.HTTP_1_1).code(200).message("fixture")
+                                    .body(result.toString().toResponseBody("application/json".toMediaType())).build()
+                            )
                         }
-                        callback.onResponse(this, Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("fixture")
-                            .body(result.toString().toResponseBody("application/json".toMediaType())).build())
+                        if (hold == action) delayed = reply else reply()
                     }
-                    if (hold == action) delayed = reply else reply()
+                    override fun cancel() = Unit
                 }
-                override fun cancel() = Unit
             }
-        })
+        )
     }
     private fun transport(fixture: Fixture) = object : RouterWizardTransport {
         override fun gateway() = "192.168.1.1"
@@ -87,12 +126,17 @@ class RouterControlLoadingTest {
 
     @Test fun authenticatedEmptyDeviceReplyFinishesLoadingInsteadOfLookingUnreceived() = runTest {
         val fixture = Fixture()
-        val coordinator = RouterControlCoordinator(transport(fixture), PairStore(pair),
+        val coordinator = RouterControlCoordinator(
+            transport(fixture),
+            PairStore(pair),
             Preferences(RouterControlPreferences(pair.id, enabled = true, publicIpConfirmed = true)),
-            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)), copyProfile = {})
-        coordinator.preparePairedOpen(); coordinator.open()
+            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)),
+            copyProfile = {}
+        )
+        coordinator.preparePairedOpen()
+        coordinator.open()
         assertFalse(coordinator.state.value.lanDevicesLoaded)
-        coordinator.refreshDevices()
+        coordinator.devices.refreshDevices()
         assertTrue(coordinator.state.value.lanDevicesLoaded)
         assertFalse(coordinator.state.value.lanDevicesLoading)
         assertFalse(coordinator.state.value.lanDevicesFailed)
@@ -103,19 +147,29 @@ class RouterControlLoadingTest {
 
     @Test fun deviceReadDeadlineEndsSpinnerAndLateReplyCannotPublishData() = runTest {
         val fixture = Fixture()
-        val coordinator = RouterControlCoordinator(transport(fixture), PairStore(pair),
+        val coordinator = RouterControlCoordinator(
+            transport(fixture),
+            PairStore(pair),
             Preferences(RouterControlPreferences(pair.id, enabled = true, publicIpConfirmed = true)),
-            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)), copyProfile = {})
-        coordinator.preparePairedOpen(); coordinator.open(); fixture.hold = "device.list"
-        val job = launch { coordinator.refreshDevices() }; runCurrent()
+            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)),
+            copyProfile = {}
+        )
+        coordinator.preparePairedOpen()
+        coordinator.open()
+        fixture.hold = "device.list"
+        val job = launch { coordinator.devices.refreshDevices() }
+        runCurrent()
         assertTrue(coordinator.state.value.lanDevicesLoading)
         assertFalse(coordinator.state.value.lanDevicesLoaded)
-        advanceTimeBy(15_001); runCurrent(); job.join()
+        advanceTimeBy(15_001)
+        runCurrent()
+        job.join()
         assertFalse(coordinator.state.value.lanDevicesLoading)
         assertFalse(coordinator.state.value.lanDevicesLoaded)
         assertTrue(coordinator.state.value.lanDevicesFailed)
         assertEquals(RouterControlStage.OFFLINE, coordinator.state.value.stage)
-        requireNotNull(fixture.delayed).invoke(); runCurrent()
+        requireNotNull(fixture.delayed).invoke()
+        runCurrent()
         assertFalse(coordinator.state.value.lanDevicesLoaded)
         assertEquals(null, coordinator.state.value.snapshot)
         coordinator.close()
@@ -123,12 +177,22 @@ class RouterControlLoadingTest {
 
     @Test fun closeInvalidatesAnOwnedDeviceReplyAndAllLoadingFlags() = runTest {
         val fixture = Fixture()
-        val coordinator = RouterControlCoordinator(transport(fixture), PairStore(pair),
+        val coordinator = RouterControlCoordinator(
+            transport(fixture),
+            PairStore(pair),
             Preferences(RouterControlPreferences(pair.id, enabled = true, publicIpConfirmed = true)),
-            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)), copyProfile = {})
-        coordinator.preparePairedOpen(); coordinator.open(); fixture.hold = "device.list"
-        val job = launch { coordinator.refreshDevices() }; runCurrent(); coordinator.close()
-        requireNotNull(fixture.delayed).invoke(); runCurrent(); job.join()
+            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)),
+            copyProfile = {}
+        )
+        coordinator.preparePairedOpen()
+        coordinator.open()
+        fixture.hold = "device.list"
+        val job = launch { coordinator.devices.refreshDevices() }
+        runCurrent()
+        coordinator.close()
+        requireNotNull(fixture.delayed).invoke()
+        runCurrent()
+        job.join()
         assertFalse(coordinator.state.value.lanDevicesLoading)
         assertFalse(coordinator.state.value.lanDevicesLoaded)
         assertTrue(coordinator.state.value.lanDevices.isEmpty())
@@ -137,16 +201,24 @@ class RouterControlLoadingTest {
 
     @Test fun entryDeadlineNeverLeavesAStaleConnectedSnapshotOrBusySpinner() = runTest {
         val fixture = Fixture().apply { hold = "state" }
-        val coordinator = RouterControlCoordinator(transport(fixture), PairStore(pair),
+        val coordinator = RouterControlCoordinator(
+            transport(fixture),
+            PairStore(pair),
             Preferences(RouterControlPreferences(pair.id, enabled = true, publicIpConfirmed = true)),
-            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)), copyProfile = {})
+            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)),
+            copyProfile = {}
+        )
         coordinator.preparePairedOpen()
-        val job = launch { coordinator.open() }; runCurrent()
+        val job = launch { coordinator.open() }
+        runCurrent()
         assertEquals(RouterControlStage.CONNECTING, coordinator.state.value.stage)
-        advanceTimeBy(40_001); runCurrent(); job.join()
+        advanceTimeBy(40_001)
+        runCurrent()
+        job.join()
         assertFalse(coordinator.state.value.busy)
         assertEquals(RouterControlStage.OFFLINE, coordinator.state.value.stage)
-        requireNotNull(fixture.delayed).invoke(); runCurrent()
+        requireNotNull(fixture.delayed).invoke()
+        runCurrent()
         assertEquals(null, coordinator.state.value.snapshot)
         coordinator.close()
     }
@@ -156,15 +228,23 @@ class RouterControlLoadingTest {
         val preferences = Preferences(RouterControlPreferences(pair.id, enabled = true, publicIpConfirmed = true))
         preferences.versions[pair.id to identity.certificateSha256] = "1.0.2-r1"
         preferences.versions[pair.id to "f".repeat(64)] = "9.9.9-r1"
-        val coordinator = RouterControlCoordinator(transport(fixture), PairStore(pair), preferences,
-            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)), copyProfile = {})
+        val coordinator = RouterControlCoordinator(
+            transport(fixture),
+            PairStore(pair),
+            preferences,
+            RouterHttpProvisioner(localAddress = { "192.168.1.101" }, io = StandardTestDispatcher(testScheduler)),
+            copyProfile = {}
+        )
         coordinator.loadPairingState()
         assertEquals("1.0.2-r1", coordinator.state.value.lastAuthenticatedPackageVersion)
-        coordinator.preparePairedOpen(); coordinator.open()
+        coordinator.preparePairedOpen()
+        coordinator.open()
         assertEquals("1.0.0-r2", coordinator.state.value.lastAuthenticatedPackageVersion)
         assertEquals("1.0.0-r2", preferences.versions[pair.id to identity.certificateSha256])
         assertEquals("9.9.9-r1", preferences.versions[pair.id to "f".repeat(64)])
-        assertFalse(fixture.actions.any { it in setOf("package.status", "settings", "server.start", "updates.apply", "updates.plan") })
+        assertFalse(
+            fixture.actions.any { it in setOf("package.status", "settings", "server.start", "updates.apply", "updates.plan") }
+        )
         coordinator.close()
     }
 }

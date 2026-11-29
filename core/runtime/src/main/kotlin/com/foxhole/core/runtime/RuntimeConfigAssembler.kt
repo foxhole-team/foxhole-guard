@@ -59,6 +59,7 @@ class RuntimeConfigAssembler(
         vpnProtocolHint: ProtocolHint? = null,
         i2pSocksPort: Int? = null,
         protocolTestTrafficFreeze: Boolean = false,
+        i2pSocksEndpoint: I2pdSocksProxyEndpoint? = null,
     ): String {
         validate(settings.expert)
         val runtimeSettings = settings.verifiedRuleSetRuntimeSettings(dnsFilterRuntimePaths)
@@ -75,7 +76,7 @@ class RuntimeConfigAssembler(
                     dnsFilterRuntimePaths = dnsFilterRuntimePaths,
                     vpnProtocolHint = vpnProtocolHint,
                     protocolTestTrafficFreeze = protocolTestTrafficFreeze,
-                ).withI2pRoutingApplied(i2pSocksPort, resolvedPrivateDnsState)
+                ).withI2pRoutingApplied(i2pSocksPort, resolvedPrivateDnsState, i2pSocksEndpoint)
                     .let { json.encodeToString(JsonObject.serializer(), it) }
 
             TrafficMode.PROXY -> assembleProxy(base, runtimeSettings, activePreset, dnsFilterRuntimePaths)
@@ -85,9 +86,10 @@ class RuntimeConfigAssembler(
     private fun JsonObject.withI2pRoutingApplied(
         i2pSocksPort: Int?,
         privateDnsState: PrivateDnsState?,
+        i2pSocksEndpoint: I2pdSocksProxyEndpoint? = null,
     ): JsonObject {
         i2pSocksPort ?: return this
-        return withI2pRouting(i2pSocksPort, privateDnsState?.mode)
+        return withI2pRouting(i2pSocksPort, privateDnsState?.mode, i2pSocksEndpoint ?: I2pdSocksProxy.endpoint)
     }
 
     fun assembleLocalGuard(
@@ -125,9 +127,7 @@ class RuntimeConfigAssembler(
                 val rules =
                     buildJsonArray {
                         if (
-                            !transparentI2pGuard &&
-                            mode != LocalGuardMode.DNS &&
-                            runtimeSettings.expert.blockAppsAlways
+                            !runtimeSettings.expert.firewallEnabled || runtimeSettings.expert.blockAppsAlways
                         ) {
                             buildAppRouteRules(runtimeSettings.expert).forEach(::add)
                         }
@@ -193,6 +193,7 @@ class RuntimeConfigAssembler(
         torRuntimePaths: TorRuntimePaths,
         dnsFilterRuntimePaths: DnsFilterRuntimePaths? = null,
         i2pSocksPort: Int? = null,
+        i2pSocksEndpoint: I2pdSocksProxyEndpoint? = null,
     ): String {
         validate(settings.expert)
         val runtimeSettings = settings.verifiedRuleSetRuntimeSettings(dnsFilterRuntimePaths)
@@ -252,9 +253,10 @@ class RuntimeConfigAssembler(
                     put("level", FOXHOLE_RUNTIME_LOG_LEVEL)
                     put("timestamp", true)
                 }
-            }.withI2pRouting(
+            }.withI2pRoutingApplied(
                 i2pSocksPort,
-                (privateDnsState ?: privateDnsMode?.let(::PrivateDnsState))?.mode,
+                privateDnsState ?: privateDnsMode?.let(::PrivateDnsState),
+                i2pSocksEndpoint,
             )
         return json.encodeToString(JsonObject.serializer(), assembled)
     }

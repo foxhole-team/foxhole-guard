@@ -1,7 +1,12 @@
 <resources>
     <string name="router_management_disconnect_vpn">Для управления или настройки роутера отключите текущее VPN-соединение.</string>
     <string name="router_management_unavailable_home">Роутер временно недоступен. Подключитесь к Вашей домашней Wi-Fi сети.</string>
-    <string name="router_management_unavailable_title">Роутер не доступен</string>
-    <string name="router_management_unavailable_home_network">Подключитесь к домашней Wi-Fi сети роутера (в мобильной сети)</string>
+    <string name="router_management_unavailable_title">Подключение не выполнено</string>
+    <string name="router_management_unavailable_home_network">Подключитесь к домашней сети Wi-Fi</string>
     <string name="router_management_unavailable_vpn">Отключитесь от VPN сети</string>
+    <string name="router_management_unavailable_mobile">Устройство подключено к мобильной сети</string>
+    <string name="router_smart_manual_required">Требуется ручное подключение</string>
+    <string name="router_smart_manual_body">Восстановите подключение к VPN-профилю, приостановленному дома.</string>
+    <string name="router_smart_manual_connect">Подключить</string>
+    <string name="router_unpaired_mobile">Управление пакетом FoxHole Guard недоступно в мобильной сети. Подключитесь к сети Wi-Fi.</string>
 </resources>

@@ -12,9 +12,9 @@
     <string name="guard_router_router_control_create_help">Hysteria2-Client. Erfordert eine öffentliche Routeradresse und einen eingerichteten eingehenden VPN-Zugang.</string>
     <string name="guard_router_router_control_enable">Routerverwaltung</string>
     <string name="guard_router_router_control_enable_help">Die Routerverwaltung aktivieren oder deaktivieren.</string>
-    <string name="guard_router_router_control_home_help">Smart trennt nur das aktive Heim-VPN-Profil dieses gekoppelten Routers, wenn dessen authentifiziertes WLAN-Heimnetz und VPN-Routing bestätigt sind. Beim Wechsel ins Mobilfunknetz wird dasselbe unveränderte Profil wieder verbunden. Heim-VPN-Server und Mobilfunkverwaltung müssen aktiviert sein. Andere Profile, andere WLAN-Netze und manuelle Aktionen werden nicht übersteuert. Smart ist standardmäßig aus und benötigt die Überwachungsbenachrichtigung. Die Wiederverbindung wird bis 90 Sekunden nach Verlust des WLAN-Heimnetzes versucht, nicht nach der VPN-Pause. Manuelle Steuerung oder Profiländerungen beenden den Übergang. Guard wechselt nur reine VPN-Sitzungen; gemischte Tor-, I2P-, Firewall- und DNS-Filter-Sitzungen laufen weiter.</string>
+    <string name="guard_router_router_control_home_help">Smart pausiert nur das aktive VPN-Profil dieses gekoppelten Routers, nachdem das Heim-WLAN und das Router-VPN geprüft wurden. Im Mobilfunk oder in einem anderen WLAN verbindet Smart dasselbe Profil innerhalb von 90 Sekunden erneut oder bietet die Verbindung in der Benachrichtigung an. Ein manueller Stopp oder Profilwechsel bricht den Vorgang ab. Aktivieren Sie den Heim-VPN-Server, die mobile Verwaltung und die Überwachungsbenachrichtigung. Die lokale Firewall bleibt aktiv.</string>
     <string name="guard_router_router_control_import_phone">AUF TELEFON IMPORTIEREN</string>
-    <string name="guard_router_router_control_imported">Profil importiert</string>
+    <string name="guard_router_router_control_imported">VPN-Profil erfolgreich importiert</string>
     <string name="guard_router_router_control_lan_clients">Heimgeräte</string>
     <string name="guard_router_router_control_lan_help">Wählen Sie für jedes Gerät VPN oder „Ohne VPN“. Standardmäßig wird VPN verwendet. Der Start des VPN-Profils wird getrennt gesteuert.</string>
     <string name="guard_router_router_control_pairing_required">Kopplung nicht verfügbar. Erneut mit dem Router verbinden.</string>
@@ -62,7 +62,7 @@
     <string name="guard_router_router_engines_verification_failed">Router hat die Installationsdateien abgelehnt.</string>
     <string name="guard_router_router_engines_verifying">Dateien werden geprüft</string>
     <string name="guard_router_router_help_country_source">Wenn aktiviert, umgeht lokaler Datenverkehr das VPN. Befindet sich der Router beispielsweise in RU, werden Websites und Dienste aus RU mit der IP-Adresse des Routers geöffnet. Datenverkehr zu ausländischen Diensten nutzt die aktive VPN-Verbindung.</string>
-    <string name="guard_router_router_help_home">Smart trennt nur das aktive Heim-VPN-Profil dieses gekoppelten Routers, wenn dessen authentifiziertes WLAN-Heimnetz und VPN-Routing bestätigt sind. Beim Wechsel ins Mobilfunknetz wird dasselbe unveränderte Profil wieder verbunden. Heim-VPN-Server und Mobilfunkverwaltung müssen aktiviert sein. Andere Profile, andere WLAN-Netze und manuelle Aktionen werden nicht übersteuert. Smart ist standardmäßig aus und benötigt die Überwachungsbenachrichtigung. Die Wiederverbindung wird bis 90 Sekunden nach Verlust des WLAN-Heimnetzes versucht, nicht nach der VPN-Pause. Manuelle Steuerung oder Profiländerungen beenden den Übergang. Guard wechselt nur reine VPN-Sitzungen; gemischte Tor-, I2P-, Firewall- und DNS-Filter-Sitzungen laufen weiter.</string>
+    <string name="guard_router_router_help_home">Smart trennt nur das aktive Heim-VPN-Profil dieses gekoppelten Routers, wenn dessen authentifiziertes WLAN-Heimnetz und VPN-Routing bestätigt sind. Beim Wechsel ins Mobilfunknetz wird dasselbe unveränderte Profil wieder verbunden. Heim-VPN-Server und Mobilfunkverwaltung müssen aktiviert sein. Andere Profile, andere WLAN-Netze und manuelle Aktionen werden nicht übersteuert. Smart ist standardmäßig aus und benötigt die Überwachungsbenachrichtigung. Die Wiederverbindung wird bis 90 Sekunden nach Verlust des WLAN-Heimnetzes versucht, nicht nach der VPN-Pause. Manuelle Steuerung oder Profiländerungen beenden den Übergang. Guard wechselt nur reine VPN-Sitzungen; gemischte TOR-, I2P-, Firewall- und DNS-Filter-Sitzungen laufen weiter.</string>
     <string name="guard_router_router_help_install_server">Aktivieren Sie diese Option, wenn Ihre Geräte über die öffentliche IP-Adresse des Routers eine VPN-Verbindung herstellen sollen. Der Assistent lädt eine separate Hysteria2-Serverkomponente herunter und installiert sie. Für den Fernzugriff sind eine statische öffentliche IPv4-Adresse und ein offener UDP-Port erforderlich. Den Zugang können Sie nach der Installation fertig einrichten.</string>
     <string name="guard_router_router_help_open">Hilfe: %1$s</string>
     <string name="guard_router_router_help_password">Geben Sie das OpenWrt-Administratorpasswort ein. Der Benutzername lautet normalerweise root.</string>
@@ -144,12 +144,12 @@
     <string name="guard_router_router_review_unpair">Router entkoppeln?</string>
     <string name="guard_router_router_review_unpair_description">Das Telefon kann den Router nicht mehr verwalten. Das VPN läuft weiter, solange FoxHole OpenWrt nicht entfernt wird.</string>
     <string name="guard_router_router_review_vpn_clients">VPN-Clients</string>
-    <string name="guard_router_router_updates_apply">Aktualisieren</string>
+    <string name="guard_router_router_updates_apply">Herunterladen und anwenden</string>
     <string name="guard_router_router_updates_auth_failed">Die Autorisierung am Router wurde abgelehnt. Koppeln Sie ihn erneut, um fortzufahren.</string>
     <string name="guard_router_router_updates_auto">Automatische Updates</string>
     <string name="guard_router_router_updates_auto_help">Wenn aktiviert, prüft und installiert der Router alle 24 Stunden verifizierte Updates der FoxHole-Pakete. Sie können dies bei der Installation oder später in den Routereinstellungen deaktivieren. Nach dem Aufheben der Kopplung bleibt die Richtlinie auf dem Router bestehen.</string>
     <string name="guard_router_router_updates_automatic_job">Automatisches Update auf dem Router</string>
-    <string name="guard_router_router_updates_available">Update verfügbar</string>
+    <string name="guard_router_router_updates_available">Eine neuere Softwareversion ist verfügbar</string>
     <string name="guard_router_router_updates_available_version">Verfügbare Version: %1$s</string>
     <string name="guard_router_router_updates_changes">Zu installierende Änderungen</string>
     <string name="guard_router_router_updates_check">Prüfen</string>
@@ -269,4 +269,11 @@
     <string name="guard_router_router_control_home_vpn_help">Ermöglicht die Verwaltung dieses gekoppelten Routers über sein vertrauenswürdiges importiertes Heim-VPN-Profil im Mobilfunknetz oder in einem anderen WLAN. Der Heim-VPN-Server und „Verwaltung über Mobilfunknetze“ müssen aktiviert und die öffentliche IP bestätigt sein.</string>
     <string name="guard_router_router_updates_checking">Updates werden gesucht</string>
     <string name="guard_router_router_updates_core_current">Die FoxHole Core-Module sind aktuell</string>
+    <string name="router_package_update_screen">FoxHole OpenWRT aktualisieren</string>
+    <string name="router_package_installed_version">Aktuelle Version</string>
+    <string name="router_package_target_version">Version zum Herunterladen</string>
+    <string name="router_package_release_notes">Änderungen</string>
+    <string name="router_package_notes_loading">Änderungen werden geladen…</string>
+    <string name="router_package_notes_unavailable">Änderungen nicht verfügbar</string>
+    <string name="router_openwrt_management_action">FoxHole OpenWrt verwalten</string>
 </resources>

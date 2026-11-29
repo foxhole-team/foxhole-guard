@@ -45,6 +45,8 @@ class I2pNotificationPhaseMonitorTest {
                     I2pPhaseSnapshot(phase = I2pNetworkPhase.STARTING),
                     I2pPhaseSnapshot(phase = I2pNetworkPhase.STARTING),
                     I2pPhaseSnapshot(phase = I2pNetworkPhase.BUILDING_TUNNELS),
+                    I2pPhaseSnapshot(phase = I2pNetworkPhase.WAITING_FOR_TUNNELS),
+                    I2pPhaseSnapshot(phase = I2pNetworkPhase.WAITING_FOR_TUNNELS, tunnelsBuilt = 1),
                     I2pPhaseSnapshot(phase = I2pNetworkPhase.CONNECTED),
                     I2pPhaseSnapshot(phase = I2pNetworkPhase.CONNECTED),
                 ),
@@ -52,7 +54,11 @@ class I2pNotificationPhaseMonitorTest {
             )
 
             assertEquals(
-                listOf(I2pNetworkPhase.BUILDING_TUNNELS, I2pNetworkPhase.CONNECTED),
+                listOf(
+                    I2pNetworkPhase.BUILDING_TUNNELS,
+                    I2pNetworkPhase.WAITING_FOR_TUNNELS,
+                    I2pNetworkPhase.CONNECTED
+                ),
                 refreshedPhases,
             )
         }

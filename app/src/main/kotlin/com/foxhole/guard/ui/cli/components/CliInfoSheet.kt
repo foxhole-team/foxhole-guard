@@ -23,11 +23,14 @@ internal fun CliInfoSheet(
         icon = R.drawable.lin_info,
         headerIconRole = CliSheetHeaderIconRole.INFORMATION,
     ) {
-        if (helpContent != null) helpContent()
-        else CliHelpNote(
-            text = text,
-            icon = R.drawable.lin_info.takeIf { LocalCliInfoSheetBodyIconVisible.current },
-        )
+        if (helpContent != null) {
+            helpContent()
+        } else {
+            CliHelpNote(
+                text = text,
+                icon = R.drawable.lin_info.takeIf { LocalCliInfoSheetBodyIconVisible.current },
+            )
+        }
         Spacer(modifier = Modifier.height(CliSpacing.sm))
     }
 }

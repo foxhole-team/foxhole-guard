@@ -19,9 +19,15 @@ internal class RouterHostKeyRepository(private val alias: String, expected: Byte
         val trusted = expected ?: return HostKeyRepository.NOT_INCLUDED
         return if (MessageDigest.isEqual(trusted, key)) HostKeyRepository.OK else HostKeyRepository.CHANGED
     }
-    override fun add(hostkey: HostKey, ui: UserInfo?) { throw UnsupportedOperationException("router identity is immutable") }
-    override fun remove(host: String?, type: String?) { throw UnsupportedOperationException("router identity is immutable") }
-    override fun remove(host: String?, type: String?, key: ByteArray?) { throw UnsupportedOperationException("router identity is immutable") }
+    override fun add(hostkey: HostKey, ui: UserInfo?) {
+        throw UnsupportedOperationException("router identity is immutable")
+    }
+    override fun remove(host: String?, type: String?) {
+        throw UnsupportedOperationException("router identity is immutable")
+    }
+    override fun remove(host: String?, type: String?, key: ByteArray?) {
+        throw UnsupportedOperationException("router identity is immutable")
+    }
     override fun getKnownHostsRepositoryID(): String = "paired-router"
     override fun getHostKey(): Array<HostKey> = expected?.let { arrayOf(HostKey(alias, it)) } ?: emptyArray()
     override fun getHostKey(host: String?, type: String?): Array<HostKey> =

@@ -36,6 +36,8 @@ import com.foxhole.guard.ui.cli.cliVerticalScalarSpec
 import com.foxhole.guard.ui.cli.components.CliBottomSheet
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliDashedInfoNote
+import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
+import com.foxhole.guard.ui.cli.components.CliSheetFooterAction
 import com.foxhole.guard.ui.cli.components.LocalCliBottomSheetDismissAfter
 import com.foxhole.guard.ui.cli.components.cliSelectionEmphasis
 
@@ -52,8 +54,8 @@ internal fun CliProfileTemplateSheet(
         onDismiss = onDismiss,
         title = title,
         icon = R.drawable.lin_add,
-        closeLabel = stringResource(R.string.cli_common_no_cancel),
-        footerTrailing = {
+        closeAction = CliSheetCloseAction(label = stringResource(R.string.cli_common_no_cancel)),
+        footerAction = CliSheetFooterAction.Trailing {
             CliTemplateContinueAction(
                 selectedType = selectedType,
                 busy = busy,
@@ -179,6 +181,8 @@ private fun RowScope.CliTemplateContinueAction(
     ) { type ->
         if (type == null) TEMPLATE_CONTINUE_SLIDE else 0.dp
     }
+    // An empty weighted slot would also reserve the footer's inter-button gap.
+    if (selectedType == null && transition.currentState == null) return
     Box(
         modifier = Modifier
             .weight(weight)

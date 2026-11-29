@@ -20,11 +20,27 @@ internal class HappTransportImportTest {
     fun `Happ synthetic twenty two node subscription preserves every format`() {
         val kemKey = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(1184) { 7 })
         val lines = buildList {
-            repeat(15) { add("${base.replace("edge.example", "tcp$it.example")}$reality&type=tcp&encryption=none&flow=xtls-rprx-vision&fp=qq#tcp$it") }
+            repeat(15) {
+                add(
+                    "${base.replace(
+                        "edge.example",
+                        "tcp$it.example"
+                    )}$reality&type=tcp&encryption=none&flow=xtls-rprx-vision&fp=qq#tcp$it"
+                )
+            }
             add("$base$reality&type=tcp&flow=xtls-rprx-vision&fp=chrome&headerType=none#tcpchrome")
-            repeat(4) { add("${base.replace("edge.example", "grpc$it.example")}$reality&type=grpc&mode=gun&serviceName=svc&encryption=none&fp=${if (it == 3) "firefox" else "qq"}#grpc$it") }
+            repeat(4) {
+                add(
+                    "${base.replace(
+                        "edge.example",
+                        "grpc$it.example"
+                    )}$reality&type=grpc&mode=gun&serviceName=svc&encryption=none&fp=${if (it == 3) "firefox" else "qq"}#grpc$it"
+                )
+            }
             add("$base$reality&type=xhttp&mode=auto&encryption=none&fp=qq#xhttp")
-            add("${base}type=ws&security=tls&sni=tls.example&host=front.example&path=%2Fws&alpn=http%2F1.1&fp=chrome&encryption=mlkem768x25519plus.native.0rtt.$publicKey.$kemKey#encryptedws")
+            add(
+                "${base}type=ws&security=tls&sni=tls.example&host=front.example&path=%2Fws&alpn=http%2F1.1&fp=chrome&encryption=mlkem768x25519plus.native.0rtt.$publicKey.$kemKey#encryptedws"
+            )
         }
         val result = parser.parseSubscriptionProfiles(lines.joinToString("\n"), "synthetic")
         assertEquals(22, result.profiles.size)

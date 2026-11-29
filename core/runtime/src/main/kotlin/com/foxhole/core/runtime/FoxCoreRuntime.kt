@@ -6,6 +6,7 @@ import com.foxhole.core.model.FoxCoreSessionConfig
 import com.foxhole.core.model.LanProxyStatusSnapshot
 import com.foxhole.core.model.LanProxyUnavailableReason
 import com.foxhole.core.model.LocalProxyStatusSnapshot
+import com.foxhole.core.model.LocalProxyUpstream
 import com.foxhole.core.model.VpnSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,7 @@ internal class FoxCoreRuntime internal constructor(
     private val lanProxy = LanProxyController(native)
     private val localProxy = LocalProxyController(native)
     private val torProbeProxy = TorProbeProxyController(native)
+    private val i2pdEgressProxy = I2pdEgressProxyController(native)
 
     /** Owns Android's master TUN descriptor: establish, close and the ownership journal. */
     private val tunOwner = FoxCoreTunOwner(diagnosticsLogger)
@@ -80,7 +82,14 @@ internal class FoxCoreRuntime internal constructor(
     private class HeldPolicyUpdate(
         val identity: Any,
         var candidate: FoxCoreSessionConfig,
-    )
+    ) {
+        fun requireCommitAccess(current: HeldPolicyUpdate?, sessionIdentity: Any?, busy: Boolean) {
+            if (current !== this || sessionIdentity !== identity) {
+                throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.SUPERSEDED)
+            }
+            if (busy) throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.BUSY)
+        }
+    }
 
     override suspend fun prepareAtomicPolicyUpdate(session: VpnSession): RuntimePolicyUpdate {
         val prepared = transitionMutex.withLock {
@@ -122,13 +131,19 @@ internal class FoxCoreRuntime internal constructor(
                     if (heldPolicyUpdate !== held || current?.sessionIdentity !== held.identity) {
                         throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.SUPERSEDED)
                     }
-                    if (pendingTransition != null) throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.BUSY)
+                    if (pendingTransition != null) {
+                        throw RuntimePolicyUpdateException(
+                            RuntimePolicyUpdateException.Reason.BUSY
+                        )
+                    }
                     val admitted = requireNotNull(current)
                     val candidate = nativeEngine.translate(session, admitted.policyRevision)
                         ?: throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.UNSUPPORTED)
                     if (candidate.tunPlan != admitted.translated.tunPlan ||
                         nativeEngine.immutableFingerprint(candidate) != admitted.immutableFingerprint
-                    ) throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.UNSUPPORTED)
+                    ) {
+                        throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.UNSUPPORTED)
+                    }
                     held.candidate = candidate
                 }
             }
@@ -137,7 +152,8 @@ internal class FoxCoreRuntime internal constructor(
     }
 
     private fun requirePolicyUpdateOwner(held: HeldPolicyUpdate, permit: Long) {
-        if (heldPolicyUpdate !== held || active?.sessionIdentity !== held.identity ||
+        val sessionChanged = heldPolicyUpdate !== held || active?.sessionIdentity !== held.identity
+        if (sessionChanged ||
             pendingTransition?.generation != permit || !nativeStartOwnership.isCurrent(permit)
         ) {
             throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.SUPERSEDED)
@@ -146,10 +162,7 @@ internal class FoxCoreRuntime internal constructor(
 
     private suspend fun commitPolicyUpdate(held: HeldPolicyUpdate) {
         val permit = transitionMutex.withLock {
-            if (heldPolicyUpdate !== held || active?.sessionIdentity !== held.identity) {
-                throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.SUPERSEDED)
-            }
-            if (pendingTransition != null) throw RuntimePolicyUpdateException(RuntimePolicyUpdateException.Reason.BUSY)
+            held.requireCommitAccess(heldPolicyUpdate, active?.sessionIdentity, pendingTransition != null)
             nativeStartOwnership.open("policy_gate_commit").also {
                 pendingTransition = PendingNativeTransition.PolicyGate(it)
             }
@@ -209,7 +222,7 @@ internal class FoxCoreRuntime internal constructor(
                 if (outcome is PolicyReloadOutcome.Applied) {
                     active = current.copy(translated = blocked, policyRevision = outcome.revision)
                 } else {
-                    setState(RuntimeState.ERROR)
+                    state = RuntimeState.ERROR
                     diagnosticsLogger.recordFailure("foxcore", "atomic routing gate rearm was not acknowledged")
                 }
             }
@@ -243,7 +256,7 @@ internal class FoxCoreRuntime internal constructor(
                     )
                     forceStopPoison.processPoisoned ->
                         NativeTransitionPreparation.Failed(
-                            forceStopPoison.failure("start_prepare") { setState(RuntimeState.ERROR) },
+                            forceStopPoison.failure("start_prepare") { state = RuntimeState.ERROR },
                         )
                     !nativeStartOwnership.isCurrent(generation) ->
                         NativeTransitionPreparation.Failed(
@@ -254,7 +267,7 @@ internal class FoxCoreRuntime internal constructor(
                             foxCoreFailure(FoxCoreRuntimeFailure.ALREADY_RUNNING),
                         )
                     else -> {
-                        setState(RuntimeState.PREPARING)
+                        state = RuntimeState.PREPARING
                         val translated = nativeEngine.translate(session, expectedPolicyRevision = null)
                         if (translated == null) {
                             NativeTransitionPreparation.Failed(
@@ -287,7 +300,7 @@ internal class FoxCoreRuntime internal constructor(
             if (!nativeStartOwnership.isCurrent(generation)) {
                 return@withLock rejectSupersededNativeStart(stage = "after_native")
             }
-            setState(RuntimeState.ERROR)
+            state = RuntimeState.ERROR
             failure
         }
 
@@ -331,7 +344,7 @@ internal class FoxCoreRuntime internal constructor(
                     )
                     forceStopPoison.processPoisoned ->
                         NativeTransitionPreparation.Failed(
-                            forceStopPoison.failure("reload_prepare") { setState(RuntimeState.ERROR) },
+                            forceStopPoison.failure("reload_prepare") { state = RuntimeState.ERROR },
                         )
                     !nativeStartOwnership.isCurrent(generation) ->
                         NativeTransitionPreparation.Failed(
@@ -361,7 +374,7 @@ internal class FoxCoreRuntime internal constructor(
                                     restoreRunningFailure(FoxCoreRuntimeFailure.TUN_PLAN_CHANGED),
                                 )
                             else -> {
-                                setState(RuntimeState.RELOADING)
+                                state = RuntimeState.RELOADING
                                 pendingTransition = PendingNativeTransition.Reload(generation, current)
                                 NativeTransitionPreparation.Ready(
                                     PreparedNativeReload(current, translated, nextFingerprint),
@@ -425,7 +438,7 @@ internal class FoxCoreRuntime internal constructor(
                         )
                     } else {
                         pendingTransition = PendingNativeTransition.Start(generation, established)
-                        setState(RuntimeState.STARTING)
+                        state = RuntimeState.STARTING
                         NativeTransitionPreparation.Ready(established)
                     }
                 }
@@ -525,7 +538,7 @@ internal class FoxCoreRuntime internal constructor(
                     restoreRunningFailure(policyReloadFailure(outcome.code))
                 NativeReloadOutcome.StopFailed -> {
                     clearActive(reason = "replace_stop_failed")
-                    setState(RuntimeState.ERROR)
+                    state = RuntimeState.ERROR
                     foxCoreFailure(FoxCoreRuntimeFailure.NATIVE_STOP_FAILED)
                 }
                 NativeReloadOutcome.Superseded ->
@@ -582,7 +595,7 @@ internal class FoxCoreRuntime internal constructor(
             val pendingTunClosed = cancelPendingTransition("stop")
             val current = active
             if (current == null) {
-                setState(RuntimeState.IDLE)
+                state = RuntimeState.IDLE
                 return RuntimeStopResult(
                     closeServiceOk = true,
                     closeServerOk = true,
@@ -592,7 +605,7 @@ internal class FoxCoreRuntime internal constructor(
                     forceStopOutcome = forceStopPoison.current,
                 )
             }
-            setState(RuntimeState.STOPPING)
+            state = RuntimeState.STOPPING
             cleanupDraining = true
             val wasQuiesced = handoverQuiesced
             val stop =
@@ -717,7 +730,7 @@ internal class FoxCoreRuntime internal constructor(
         } catch (poisoned: NativeForceStopPoisonedException) {
             transitionMutex.withLock {
                 forceStopPoison.remember(poisoned.forceStopOutcome, prepared.current.host)
-                setState(RuntimeState.ERROR)
+                state = RuntimeState.ERROR
             }
             return NativeReloadOutcome.StopFailed
         }
@@ -763,10 +776,10 @@ internal class FoxCoreRuntime internal constructor(
                 return@withLock true
             }
             if (forceStopPoison.processPoisoned) {
-                setState(RuntimeState.ERROR)
+                state = RuntimeState.ERROR
                 return@withLock false
             }
-            setState(RuntimeState.STOPPING)
+            state = RuntimeState.STOPPING
             cleanupDraining = true
             val stopped = nativeEngine.stop(current.handle, REPLACEMENT_STOP_POLICY)
             val forceStopOutcome = forceStopPoison.remember(stopped.forceStopOutcome, current.host)
@@ -776,7 +789,7 @@ internal class FoxCoreRuntime internal constructor(
                 nativeTunProbe != NativeTunDescriptorProbe.CLOSED
             ) {
                 cleanupDraining = false
-                setState(RuntimeState.ERROR)
+                state = RuntimeState.ERROR
                 return@withLock false
             }
             handoverQuiesced = true
@@ -784,6 +797,7 @@ internal class FoxCoreRuntime internal constructor(
             lanProxy.onSessionGone()
             localProxy.sync(handle = null, request = null)
             torProbeProxy.sync(handle = null, requestedOwner = null)
+            i2pdEgressProxy.reset()
             synchronized(stateLock) {
                 generation += 1L
                 lastStopReason = "interface_handover"
@@ -862,7 +876,7 @@ internal class FoxCoreRuntime internal constructor(
         if (current == null) {
             activeTransitionGeneration = null
             lastStopReason = safeReason(reason)
-            setState(RuntimeState.IDLE)
+            state = RuntimeState.IDLE
             return RuntimeKillResult(
                 reason = safeReason(reason),
                 tunClosed = pendingTunClosed,
@@ -870,7 +884,7 @@ internal class FoxCoreRuntime internal constructor(
                 forceStopOutcome = forceStopPoison.current,
             )
         }
-        setState(RuntimeState.KILLING)
+        state = RuntimeState.KILLING
         cleanupDraining = true
         val wasQuiesced = handoverQuiesced
         val nativeForceStopOutcome =
@@ -1446,6 +1460,27 @@ internal class FoxCoreRuntime internal constructor(
 
     override fun localProxyStatus(): LocalProxyStatusSnapshot = localProxy.status()
 
+    override suspend fun acquireI2pdEgressProxy(
+        upstream: LocalProxyUpstream,
+        isOwnerCurrent: () -> Boolean,
+    ): I2pdEgressLease? = withContext(Dispatchers.IO) {
+        transitionMutex.withLock {
+            val current = active ?: return@withLock null
+            if (!isOwnerCurrent() || pendingTransition != null || !i2pdEgressOwnerCurrent(current)) return@withLock null
+            i2pdEgressProxy.acquire(current.handle, current.sessionIdentity, upstream) {
+                i2pdEgressOwnerCurrent(current)
+            }?.takeIf { isOwnerCurrent() }
+        }
+    }
+
+    private fun i2pdEgressOwnerCurrent(owner: ActiveFoxCoreSession): Boolean =
+        state == RuntimeState.RUNNING && !cleanupDraining && !handoverQuiesced &&
+            active?.sessionIdentity === owner.sessionIdentity && owner.tun.fileDescriptor.valid()
+
+    override suspend fun releaseI2pdEgressProxy(expected: I2pdEgressLease) = withContext(Dispatchers.IO) {
+        transitionMutex.withLock { i2pdEgressProxy.release(active?.handle, expected) }
+    }
+
     override fun syncTorProbeProxy(owner: TorProbeProxyOwner?): Result<TorProbeProxyLease?> =
         torProbeProxy.sync(handle = active?.handle, requestedOwner = owner)
 
@@ -1474,11 +1509,11 @@ internal class FoxCoreRuntime internal constructor(
         reason: String,
     ) {
         when (settleTeardown(nativeReleased = nativeReleased, masterTunClosed = tunClosed)) {
-            TeardownSettlement.NOT_RELEASED -> setState(RuntimeState.ERROR)
+            TeardownSettlement.NOT_RELEASED -> state = RuntimeState.ERROR
             TeardownSettlement.RELEASED -> clearActive(reason)
             TeardownSettlement.RELEASED_WITH_TUN_OPEN -> {
                 clearActive(reason)
-                setState(RuntimeState.ERROR)
+                state = RuntimeState.ERROR
             }
         }
     }
@@ -1498,76 +1533,28 @@ internal class FoxCoreRuntime internal constructor(
         lanProxy.onSessionGone()
         localProxy.sync(handle = null, request = null)
         torProbeProxy.sync(handle = null, requestedOwner = null)
-    }
-
-    private fun setState(next: RuntimeState) {
-        state = next
+        i2pdEgressProxy.reset()
     }
 
     private fun failStart(failure: FoxCoreRuntimeFailure): Result<Unit> {
-        setState(RuntimeState.ERROR)
+        state = RuntimeState.ERROR
         return foxCoreFailure(failure)
     }
 
     private fun restoreRunningFailure(failure: FoxCoreRuntimeFailure): Result<Unit> {
         if (active != null) {
-            setState(RuntimeState.RUNNING)
+            state = RuntimeState.RUNNING
         } else {
-            setState(RuntimeState.ERROR)
+            state = RuntimeState.ERROR
         }
         return foxCoreFailure(failure)
     }
-
-    private fun safeReason(reason: String): String =
-        reason
-            .lowercase()
-            .replace(Regex("[^a-z0-9_-]"), "_")
-            .take(MAX_REASON_LENGTH)
-            .ifBlank { "unspecified" }
-
-    private fun elapsedMillis(startedAtNanos: Long): Long =
-        (System.nanoTime() - startedAtNanos).coerceAtLeast(0L) / 1_000_000L
 
     private data class PreparedNativeReload(
         val current: ActiveFoxCoreSession,
         val translated: FoxCoreSessionConfig,
         val nextFingerprint: String,
     )
-
-    private sealed interface NativeReloadOutcome {
-        data class PolicyApplied(
-            val translated: FoxCoreSessionConfig,
-            val revision: Long,
-        ) : NativeReloadOutcome
-
-        data class Replaced(val session: ActiveFoxCoreSession) : NativeReloadOutcome
-
-        data class RestoredFailure(
-            val restored: ActiveFoxCoreSession?,
-            val failure: FoxCoreRuntimeFailure,
-        ) : NativeReloadOutcome
-
-        data object PolicyCallFailed : NativeReloadOutcome
-        data class PolicyRefused(val code: Long) : NativeReloadOutcome
-        data object StopFailed : NativeReloadOutcome
-        data object Superseded : NativeReloadOutcome
-
-        fun startedSessionOrNull(): ActiveFoxCoreSession? =
-            when (this) {
-                is Replaced -> session
-                is RestoredFailure -> restored
-                else -> null
-            }
-    }
-
-    private fun PolicyReloadOutcome.toNativeReloadOutcome(
-        translated: FoxCoreSessionConfig,
-    ): NativeReloadOutcome =
-        when (this) {
-            is PolicyReloadOutcome.Applied -> NativeReloadOutcome.PolicyApplied(translated, revision)
-            PolicyReloadOutcome.CallFailed -> NativeReloadOutcome.PolicyCallFailed
-            is PolicyReloadOutcome.Refused -> NativeReloadOutcome.PolicyRefused(code)
-        }
 
     private sealed interface PendingNativeTransition {
         val generation: Long
@@ -1588,7 +1575,6 @@ internal class FoxCoreRuntime internal constructor(
     private companion object {
         const val MAX_EVENT_BATCH = 512
         const val MAX_TRAFFIC_EVENT_BATCH = 4_096
-        const val MAX_REASON_LENGTH = 96
 
         val REPLACEMENT_STOP_POLICY =
             RuntimeStopPolicy(
@@ -1648,3 +1634,51 @@ internal suspend fun installDnsRuleSetGenerationSafe(
         RuntimeDnsRuleSetInstallOutcome.Superseded
     }
 }
+
+private sealed interface NativeReloadOutcome {
+    data class PolicyApplied(
+        val translated: FoxCoreSessionConfig,
+        val revision: Long,
+    ) : NativeReloadOutcome
+
+    data class Replaced(val session: ActiveFoxCoreSession) : NativeReloadOutcome
+
+    data class RestoredFailure(
+        val restored: ActiveFoxCoreSession?,
+        val failure: FoxCoreRuntimeFailure,
+    ) : NativeReloadOutcome
+
+    data object PolicyCallFailed : NativeReloadOutcome
+    data class PolicyRefused(val code: Long) : NativeReloadOutcome
+    data object StopFailed : NativeReloadOutcome
+    data object Superseded : NativeReloadOutcome
+
+    fun startedSessionOrNull(): ActiveFoxCoreSession? =
+        when (this) {
+            is Replaced -> session
+            is RestoredFailure -> restored
+            else -> null
+        }
+}
+
+private fun PolicyReloadOutcome.toNativeReloadOutcome(
+    translated: FoxCoreSessionConfig,
+): NativeReloadOutcome =
+    when (this) {
+        is PolicyReloadOutcome.Applied -> NativeReloadOutcome.PolicyApplied(translated, revision)
+        PolicyReloadOutcome.CallFailed -> NativeReloadOutcome.PolicyCallFailed
+        is PolicyReloadOutcome.Refused -> NativeReloadOutcome.PolicyRefused(code)
+    }
+
+private const val MAX_REASON_LENGTH = 96
+private val unsafeStopReasonCharacter = Regex("[^a-z0-9_-]")
+
+private fun safeReason(reason: String): String =
+    reason
+        .lowercase()
+        .replace(unsafeStopReasonCharacter, "_")
+        .take(MAX_REASON_LENGTH)
+        .ifBlank { "unspecified" }
+
+private fun elapsedMillis(startedAtNanos: Long): Long =
+    (System.nanoTime() - startedAtNanos).coerceAtLeast(0L) / 1_000_000L

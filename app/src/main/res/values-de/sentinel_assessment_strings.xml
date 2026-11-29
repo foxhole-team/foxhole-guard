@@ -35,7 +35,7 @@
     <string name="sentinel_assessment_copy">Wert kopieren</string>
     <string name="sentinel_assessment_limitations">Einschränkungen</string>
     <string name="sentinel_assessment_coverage">Geprüfter Umfang</string>
-    <string name="sentinel_report_title">Sentinel-Prüfbericht</string>
+    <string name="sentinel_report_title">FoxHole Sentinel-Prüfbericht</string>
     <string name="sentinel_report_open">Diesen Bericht anzeigen</string>
     <string name="sentinel_report_history">Prüfverlauf</string>
     <string name="sentinel_report_empty">Keine gespeicherten Prüfberichte</string>

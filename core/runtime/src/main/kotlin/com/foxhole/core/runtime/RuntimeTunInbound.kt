@@ -1,11 +1,13 @@
 package com.foxhole.core.runtime
 
+import com.foxhole.core.model.AppTunnelLane
 import com.foxhole.core.model.DnsSettings
 import com.foxhole.core.model.ExpertSettings
 import com.foxhole.core.model.PrivacyRouteScope
 import com.foxhole.core.model.Settings
 import com.foxhole.core.model.TunStack
 import com.foxhole.core.model.blockedLanePackages
+import com.foxhole.core.model.packages
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -199,12 +201,10 @@ internal fun localGuardTunInbound(
             add(JsonPrimitive(LOCAL_GUARD_TUN_INET6_ADDRESS))
         }
 
-        if (!settings.webApps.enabled) {
-            putJsonArray("exclude_package") {
-                localGuardExcludedPackages(selfPackageName).forEach { packageName ->
-                    add(JsonPrimitive(packageName))
-                }
-            }
+        val exclusions = settings.expert.packages(AppTunnelLane.EXCLUDE).filterNot { it == selfPackageName } +
+            if (settings.webApps.enabled) emptyList() else localGuardExcludedPackages(selfPackageName)
+        if (exclusions.isNotEmpty()) {
+            putJsonArray("exclude_package") { exclusions.distinct().forEach { add(JsonPrimitive(it)) } }
         }
     }
 

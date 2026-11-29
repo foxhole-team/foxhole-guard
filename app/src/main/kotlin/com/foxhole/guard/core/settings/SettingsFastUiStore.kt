@@ -18,6 +18,16 @@ internal class SettingsFastUiStore(
     private val fastUiPreferences =
         context.applicationContext.getSharedPreferences(FAST_UI_PREFERENCES_NAME, Context.MODE_PRIVATE)
 
+    fun readSavedHideHints(): Boolean? =
+        if (fastUiPreferences.contains(
+                FAST_HIDE_HINTS_KEY
+            )
+        ) {
+            fastUiPreferences.getBoolean(FAST_HIDE_HINTS_KEY, true)
+        } else {
+            null
+        }
+
     fun readLocale(): AppLocale? =
         parseOptionalStoredAppLocale(fastUiPreferences.getString(FAST_LOCALE_KEY, null))
 
@@ -36,7 +46,7 @@ internal class SettingsFastUiStore(
     }
 
     fun readDockOptionalOrder(): List<String> = fastUiPreferences.getString("dock_optional_order", null)
-        .orEmpty().take(128).split(',').filter { it in setOf("WEBAPPS", "STATS", "ROUTER") }.distinct()
+        .orEmpty().take(128).split(',').filter { it in setOf("WEBAPPS", "STATS", "ROUTER", "MAP") }.distinct()
 
     fun writeDockOptionalOrder(value: List<String>) {
         fastUiPreferences.edit { putString("dock_optional_order", value.joinToString(",")) }
@@ -48,7 +58,7 @@ internal class SettingsFastUiStore(
     ): UiSettings {
         val fastAppearance = readAppearanceUiOrNull()
         val fastLocale = readLocale()
-        val dashboardComplete = hasDashboardUi() && readInterfaceMode() != null
+        val dashboardComplete = hasDashboardUi() && readInterfaceMode() != null && fastUiPreferences.contains(FAST_ACTIVITY_DOCK_KEY)
         val storedUi =
             if (dashboardComplete && fastAppearance != null && fastLocale != null) {
                 defaults
@@ -91,6 +101,7 @@ internal class SettingsFastUiStore(
             putString(FAST_ACCENT_COLOR_KEY, value.accentColor.name)
             putBoolean(FAST_MONOCHROME_KEY, value.monochromeEnabled)
             putBoolean(FAST_PIXEL_ART_ENABLED_KEY, value.pixelArtEnabled)
+            putBoolean(FAST_HIDE_HINTS_KEY, value.hideHints)
             putString(FAST_LOCALE_KEY, value.locale.name)
             putBoolean(FAST_NETWORK_CARD_ENABLED_KEY, value.networkCardEnabled)
             putBoolean(FAST_TRAFFIC_CARD_ENABLED_KEY, value.trafficCardEnabled)
@@ -105,6 +116,7 @@ internal class SettingsFastUiStore(
             putBoolean(FAST_SHOW_HOME_ADDITIONAL_INFO_KEY, value.showHomeAdditionalInfo)
             putString(FAST_HOME_ADDITIONAL_INFO_CATEGORY_KEY, value.homeAdditionalInfoCategory.name)
             putBoolean(FAST_STATISTICS_DOCK_ICON_ENABLED_KEY, value.statisticsDockIconEnabled)
+            putString(FAST_ACTIVITY_DOCK_KEY, value.activityDockOverride?.toString() ?: "default")
         }
     }
 
@@ -124,6 +136,7 @@ internal class SettingsFastUiStore(
             fastUiPreferences.contains(FAST_STATISTICS_DOCK_ICON_ENABLED_KEY)
 
     private fun readAppearanceUiOrNull(): AppearanceUiState? {
+        val hideHints = readSavedHideHints() ?: return null
         val themeMode =
             parseOptionalStoredThemeMode(
                 fastUiPreferences.getString(FAST_THEME_MODE_KEY, null),
@@ -136,6 +149,7 @@ internal class SettingsFastUiStore(
             themeMode = themeMode,
             accentColor = accentColor,
             monochromeEnabled = fastUiPreferences.getBoolean(FAST_MONOCHROME_KEY, false),
+            hideHints = hideHints,
             pixelArtEnabled = fastUiPreferences.getBoolean(
                 FAST_PIXEL_ART_ENABLED_KEY,
                 true,
@@ -202,6 +216,10 @@ internal class SettingsFastUiStore(
             parseFastHomeAdditionalInfoCategory(
                 fastUiPreferences.getString(FAST_HOME_ADDITIONAL_INFO_CATEGORY_KEY, null),
             ) ?: fallback.homeAdditionalInfoCategory,
+            activityDockOverride = when (val choice = fastUiPreferences.getString(FAST_ACTIVITY_DOCK_KEY, null)) {
+                "default" -> null
+                else -> choice?.toBooleanStrictOrNull() ?: fallback.activityDockOverride
+            },
             statisticsDockIconEnabled =
             fastUiPreferences.getBoolean(
                 FAST_STATISTICS_DOCK_ICON_ENABLED_KEY,

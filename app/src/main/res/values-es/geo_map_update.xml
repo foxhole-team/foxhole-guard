@@ -1,0 +1,9 @@
+<resources>
+    <string name="geo_map_checking">Verificando el manifiesto firmado de GeoIP</string>
+    <string name="geo_map_installing">Validando los rangos e instalando GeoIP</string>
+    <string name="geo_map_network_failed">No se pudo descargar GeoIP. Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="geo_map_signature_failed">No se pudo verificar la firma del manifiesto de GeoIP. No se instaló la base de datos.</string>
+    <string name="geo_map_manifest_failed">El manifiesto firmado de GeoIP no es válido, es incompatible o está caducado.</string>
+    <string name="geo_map_integrity_failed">Los datos de GeoIP descargados no coinciden con el manifiesto firmado.</string>
+    <string name="geo_map_install_failed">No se pudo validar o guardar GeoIP. Comprueba el espacio disponible y vuelve a intentarlo.</string>
+</resources>

@@ -25,7 +25,11 @@ class RouterStoragePlanTest {
     }
 
     @Test fun largeBudgetsCannotOverflowIntoAnApparentlyFreeInstallation() {
-        assertNull(chooseRouterStorage(RouterResourceFacts(Long.MAX_VALUE - 1, Long.MAX_VALUE - 1),
-            RouterInstallBudget(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE)))
+        assertNull(
+            chooseRouterStorage(
+                RouterResourceFacts(Long.MAX_VALUE - 1, Long.MAX_VALUE - 1),
+                RouterInstallBudget(Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE, Long.MAX_VALUE)
+            )
+        )
     }
 }

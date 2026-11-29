@@ -149,7 +149,7 @@ private fun CliAssignedAppRow(
             }
         },
         label = label,
-        value = appLaneSelectedLabel(lane),
+        value = appLaneActionLabel(lane),
         options = APP_LANE_OPTIONS.map { candidate ->
             CliDropdownOption(
                 id = candidate.name,
@@ -159,7 +159,7 @@ private fun CliAssignedAppRow(
             )
         } + CliDropdownOption(
             id = OPT_REMOVE,
-            label = stringResource(R.string.cli_route_remove),
+            label = stringResource(R.string.cli_route_remove).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
             icon = R.drawable.lin_cross,
         ),
         selectedId = lane.name,
@@ -176,17 +176,9 @@ private fun CliAssignedAppRow(
 }
 
 @Composable
-private fun appLaneSelectedLabel(lane: AppTunnelLane): String = when (lane) {
-    AppTunnelLane.TOR -> "tor"
-    AppTunnelLane.VPN -> "vpn"
-    AppTunnelLane.BLOCK -> stringResource(R.string.cli_route_lane_blocked)
-    AppTunnelLane.EXCLUDE -> stringResource(R.string.cli_route_lane_excluded)
-}
-
-@Composable
 private fun appLaneActionLabel(lane: AppTunnelLane): String = when (lane) {
-    AppTunnelLane.TOR -> "tor"
-    AppTunnelLane.VPN -> "vpn"
+    AppTunnelLane.TOR -> "TOR"
+    AppTunnelLane.VPN -> "VPN"
     AppTunnelLane.BLOCK -> stringResource(R.string.cli_route_lane_block)
     AppTunnelLane.EXCLUDE -> stringResource(R.string.cli_route_lane_exclude)
 }
@@ -205,5 +197,5 @@ private fun appLaneColor(
     AppTunnelLane.TOR -> colors.tor
     AppTunnelLane.VPN -> colors.vpn
     AppTunnelLane.BLOCK -> colors.err
-    AppTunnelLane.EXCLUDE -> colors.dim
+    AppTunnelLane.EXCLUDE -> colors.info
 }

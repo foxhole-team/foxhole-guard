@@ -105,7 +105,8 @@ private suspend fun ProfileRepository.prepareSubscriptionImport(
         subscriptionFetchUseCase.fetchSubscriptionResponse(
             sourceUrl = source,
             safeUrl = safeUrl,
-            lastEtag = target?.entity?.lastEtag,
+            // An explicit reimport refreshes provider metadata even when the node list is unchanged.
+            lastEtag = null,
             allowHttp = false,
         )
     } catch (cancelled: CancellationException) {

@@ -19,23 +19,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.dismiss
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -71,11 +71,15 @@ internal fun rememberNoticeProgress(noticeId: Long, lifetime: NoticeLifetime?): 
 }
 
 internal fun Modifier.noticeRemainingLine(progress: State<Float>?, color: Color): Modifier =
-    if (progress == null) this else drawWithContent {
-        drawContent()
-        val thickness = 2.dp.toPx()
-        drawRect(color.copy(alpha = 0.18f), Offset(0f, size.height - thickness), Size(size.width, thickness))
-        drawRect(color, Offset(0f, size.height - thickness), Size(size.width * progress.value, thickness))
+    if (progress == null) {
+        this
+    } else {
+        drawWithContent {
+            drawContent()
+            val thickness = 2.dp.toPx()
+            drawRect(color.copy(alpha = 0.18f), Offset(0f, size.height - thickness), Size(size.width, thickness))
+            drawRect(color, Offset(0f, size.height - thickness), Size(size.width * progress.value, thickness))
+        }
     }
 
 internal class NoticeDismissState {
@@ -83,7 +87,10 @@ internal class NoticeDismissState {
     var height by mutableFloatStateOf(1f)
     var dismissing by mutableStateOf(false)
     var motion: Job? = null
-    fun stop() { motion?.cancel(); motion = null }
+    fun stop() {
+        motion?.cancel()
+        motion = null
+    }
 }
 
 @Composable
@@ -126,7 +133,12 @@ internal fun NoticeDismissible(
         }
     }
     Box(
-        modifier.semantics(mergeDescendants = true) { this.dismiss { dismiss(); true } }
+        modifier.semantics(mergeDescendants = true) {
+            this.dismiss {
+                dismiss()
+                true
+            }
+        }
             .onSizeChanged { presentation.height = it.height.toFloat().coerceAtLeast(1f) }
             .graphicsLayer {
                 translationY = presentation.offsetY
@@ -149,7 +161,16 @@ internal fun NoticeDismissible(
                         if (!presentation.dismissing) presentation.offsetY = (presentation.offsetY + amount).coerceIn(-presentation.height, 0f)
                     },
                     onDragEnd = {
-                        if (shouldDismissNoticeUp(presentation.offsetY, presentation.height, maxDistance)) dismiss() else settle()
+                        if (shouldDismissNoticeUp(
+                                presentation.offsetY,
+                                presentation.height,
+                                maxDistance
+                            )
+                        ) {
+                            dismiss()
+                        } else {
+                            settle()
+                        }
                     },
                     onDragCancel = { settle() },
                 )

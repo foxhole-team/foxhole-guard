@@ -74,7 +74,13 @@ class SentinelScanReportStoreTest {
             val file = File(directory, "reports")
             val unrelated = File(directory, "settings").apply { writeText("keep") }
             val store = SentinelScanReportStore(file, TestCipher()) { 1000 }
-            repeat(105) { index -> store.save(complete().copy(id = "report-$index", startedAtMs = index.toLong(), finishedAtMs = index + 1L)) }
+            repeat(
+                105
+            ) { index ->
+                store.save(
+                    complete().copy(id = "report-$index", startedAtMs = index.toLong(), finishedAtMs = index + 1L)
+                )
+            }
             assertEquals(100, store.history.value.reports.size)
             assertEquals("report-104", store.history.value.reports.first().id)
             store.clear()
@@ -105,7 +111,13 @@ class SentinelScanReportStoreTest {
         val directory = Files.createTempDirectory("scan-report-test").toFile()
         try {
             val store = SentinelScanReportStore(File(directory, "reports"), TestCipher()) { 10 }
-            store.save(complete().copy(status = ScanReportStatus.PARTIAL, issues = setOf("DEX_ENTRY_LIMIT"), coverage = ScanCoverageReport(1, 1, 129, 0)))
+            store.save(
+                complete().copy(
+                    status = ScanReportStatus.PARTIAL,
+                    issues = setOf("DEX_ENTRY_LIMIT"),
+                    coverage = ScanCoverageReport(1, 1, 129, 0)
+                )
+            )
             assertEquals(129, store.history.value.reports.single().coverage.declaredDexEntries)
             assertEquals(ScanReportStatus.PARTIAL, store.history.value.reports.single().status)
         } finally { directory.deleteRecursively() }

@@ -4,10 +4,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -19,6 +24,38 @@ import org.junit.Rule
 import org.junit.Test
 
 class CliPanelPressFeedbackTest {
+    @Test
+    fun enabledTapAndHoldEachRequestOneFeedbackWhileDisabledAndOutcomeOnlyTapsStayQuiet() {
+        val feedback = mutableListOf<HapticFeedbackType>()
+        val recorder = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                feedback += hapticFeedbackType
+            }
+        }
+        var taps = 0
+        var holds = 0
+        composeRule.setContent {
+            CliTheme {
+                CompositionLocalProvider(LocalHapticFeedback provides recorder) {
+                    Column {
+                        CliButton("Action", { taps++ }, Modifier.testTag("action"), onLongClick = { holds++ })
+                        CliChip("Disabled", { taps++ }, Modifier.testTag("disabled"), enabled = false)
+                        CliButton("Connect", { taps++ }, Modifier.testTag("outcome"), hapticOnClick = false)
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("action").performTouchInput { click() }
+        composeRule.onNodeWithTag("action").performTouchInput { longClick() }
+        composeRule.onNodeWithTag("disabled").performTouchInput { click() }
+        composeRule.onNodeWithTag("outcome").performTouchInput { click() }
+        composeRule.runOnIdle {
+            assertEquals(2, taps)
+            assertEquals(1, holds)
+            assertEquals(listOf(HapticFeedbackType.VirtualKey, HapticFeedbackType.LongPress), feedback)
+        }
+    }
+
     @get:Rule
     val composeRule = createComposeRule()
 

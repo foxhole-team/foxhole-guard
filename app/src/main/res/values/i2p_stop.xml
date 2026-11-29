@@ -1,0 +1,6 @@
+<resources>
+    <string name="i2p_stop_tunnel_title">Stop the tunnel and I2P?</string>
+    <string name="i2p_stop_tunnel_question">The current tunnel cannot detach I2P atomically. Stop this tunnel to turn off I2P.</string>
+    <string name="i2p_reconnect_title">Reconnect to start I2P?</string>
+    <string name="i2p_reconnect_question">Adding I2P requires reconnecting the current tunnel. Keep the same VPN and Tor settings and reconnect?</string>
+</resources>

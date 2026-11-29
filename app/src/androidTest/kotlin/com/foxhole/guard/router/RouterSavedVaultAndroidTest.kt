@@ -64,8 +64,8 @@ class RouterSavedVaultAndroidTest {
             .deleteSharedPreferences("$preferencesName-vpn-router-controls")
     }
 
-    private fun pair(index: Int) = RouterPairing(RouterTlsIdentity(RouterEndpoint("192.168.1.1"), index.toString().repeat(64)),
-        "pair-${index.toString().repeat(32)}", ByteArray(32) { index.toByte() }, "Synthetic phone", true)
+    private fun pair(index: Int) = RouterPairing(RouterTlsIdentity(RouterEndpoint("192.168.1.1"), index.toString(16).padStart(64, '0')),
+        "pair-${index.toString(16).padStart(32, '0')}", ByteArray(32) { index.toByte() }, "Synthetic phone", true)
     private fun key(): SecretKey = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getKey(alias, null) as SecretKey
     private fun createKey(): SecretKey = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
         init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
@@ -130,13 +130,13 @@ class RouterSavedVaultAndroidTest {
         } finally { pairs.forEach(RouterPairing::clear) }
     }
 
-    @Test fun rejectingTheFourthEntryLeavesTheOriginalEncryptedBytesUntouched() = runBlocking {
+    @Test fun rejectingAnEntryBeyondCapacityLeavesTheOriginalEncryptedBytesUntouched() = runBlocking {
         val store = EncryptedRouterPairingStore(context)
-        val pairs = (1..4).map(::pair)
+        val pairs = (1..(MAX_SAVED_ROUTERS + 1)).map(::pair)
         try {
-            pairs.take(3).forEach { store.save(it) }
+            pairs.take(MAX_SAVED_ROUTERS).forEach { store.save(it) }
             val before = file.readBytes()
-            try { store.save(pairs[3]); fail("fourth router accepted") }
+            try { store.save(pairs.last()); fail("router beyond capacity accepted") }
             catch (failure: RouterApiFailure) { assertEquals(RouterApiError.LIMIT, failure.kind) }
             assertArrayEquals(before, file.readBytes())
         } finally { pairs.forEach(RouterPairing::clear) }

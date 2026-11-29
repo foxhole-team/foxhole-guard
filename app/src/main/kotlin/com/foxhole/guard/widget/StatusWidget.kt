@@ -1,8 +1,8 @@
 package com.foxhole.guard.widget
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -41,6 +41,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.unit.ColorProvider
 import com.foxhole.core.model.IpInfo
+import com.foxhole.core.model.ThemeMode
 import com.foxhole.core.model.networkUp
 import com.foxhole.guard.FoxholeApplication
 import com.foxhole.guard.R
@@ -48,7 +49,6 @@ import com.foxhole.guard.flags.countryFlagBitmap
 import com.foxhole.guard.flags.countryFlagCode
 import com.foxhole.guard.ui.cli.CliLightColors
 import com.foxhole.guard.ui.cli.CliMainActivity
-import com.foxhole.guard.ui.cli.CliDataBlue
 import java.util.Locale
 
 class StatusWidget : GlanceAppWidget() {
@@ -66,7 +66,8 @@ class StatusWidget : GlanceAppWidget() {
                     context = context,
                     themeMode = settings.ui.themeMode,
                 )
-            val background = widgetBackground(prefs, defaults)
+            val night = settings.ui.themeMode == ThemeMode.OLED
+            val background = widgetBackground(prefs, defaults, night)
             val outlined = widgetOutlineEnabled(prefs, defaults)
             val layoutMode =
                 initialStatusWidgetLayoutMode(
@@ -79,7 +80,10 @@ class StatusWidget : GlanceAppWidget() {
             val i2pPhase by connection.i2pPhase.collectAsState()
             val refreshPhase by StatusWidgetRefreshState.phase.collectAsState()
             val refreshFrame by StatusWidgetRefreshState.frame.collectAsState()
-            CompositionLocalProvider(LocalWidgetPixelArtEnabled provides settings.ui.pixelArtEnabled) {
+            CompositionLocalProvider(
+                LocalWidgetNight provides night,
+                LocalWidgetPixelArtEnabled provides settings.ui.pixelArtEnabled
+            ) {
                 StatusWidgetContent(
                     context = context,
                     presentation =
@@ -108,7 +112,7 @@ class StatusWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 @Composable
-private fun StatusWidgetContent(
+internal fun StatusWidgetContent(
     context: Context,
     presentation: StatusWidgetPresentation,
     background: WidgetBackground,
@@ -124,7 +128,6 @@ private fun StatusWidgetContent(
             presentation = presentation,
             background = background,
             outlined = outlined,
-            refreshPhase = refreshPhase,
         )
     } else {
         StatusWidgetExpandedContent(
@@ -157,7 +160,7 @@ private fun StatusWidgetExpandedContent(
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .cornerRadius(WIDGET_SURFACE_CORNER_RADIUS),
         ) {
-            StatusWidgetHeader(context, background, refreshPhase, refreshFrame)
+            StatusWidgetHeader(context, presentation, background, refreshPhase, refreshFrame)
             Spacer(modifier = GlanceModifier.height(2.dp))
             Box(
                 modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
@@ -165,10 +168,10 @@ private fun StatusWidgetExpandedContent(
             ) {
                 if (expanded) {
                     Column(modifier = GlanceModifier.fillMaxWidth()) {
-                        StatusWidgetFacts(context, presentation, background, refreshPhase)
+                        StatusWidgetFacts(context, presentation, background)
                     }
                 } else {
-                    StatusWidgetSummary(context, presentation, background, refreshPhase)
+                    StatusWidgetSummary(context, presentation, background)
                 }
             }
             StatusWidgetControls(context, presentation)
@@ -182,27 +185,23 @@ private fun StatusWidgetSimpleContent(
     presentation: StatusWidgetPresentation,
     background: WidgetBackground,
     outlined: Boolean,
-    refreshPhase: StatusWidgetRefreshPhase,
 ) {
     val status = presentation.simpleStatus()
-    val identityContent = StatusWidgetSimpleIdentityContent(
-        tokens = presentation.simpleIdentityTokens(),
-        refreshPhase = refreshPhase,
-        connection = presentation.connection,
-    )
+    val identities = if (presentation.connection in setOf(
+            StatusWidgetConnection.CONNECTING,
+            StatusWidgetConnection.RECONNECTING, StatusWidgetConnection.DISCONNECTING
+        )
+    ) {
+        emptyList()
+    } else {
+        presentation.simpleIdentityTokens()
+    }
     val size = LocalSize.current
     val metrics = statusWidgetSimpleMetrics(size.width, size.height)
     val contentWidth = statusWidgetSimpleContentWidth(size.width)
     val availableWidth = contentWidth - metrics.horizontalPadding * 2
-    val actionWidth = statusWidgetSimpleActionWidth(availableWidth)
-    val scenarioFontSize = (metrics.locationFontSize - 2).coerceAtLeast(9)
-    val scenario = presentation.scenario
-    val scenarioVisible = scenario?.vpn != null || scenario?.tor != null
-    val textHeight = measureStyledWidgetTextHeight(context, metrics.statusFontSize) + 1.dp +
-        measureStyledWidgetTextHeight(context, metrics.locationFontSize).coerceAtLeast(metrics.deviceIconSize) +
-        (if (scenarioVisible) 1.dp + measureStyledWidgetTextHeight(context, scenarioFontSize) else 0.dp)
-    val logoSize = metrics.circleSize.coerceAtLeast(textHeight)
-    val logoTouchSize = STATUS_WIDGET_SIMPLE_TOUCH_SIZE.coerceAtLeast(logoSize)
+    val logoSize = 38.dp
+    val logoTouchSize = STATUS_WIDGET_SIMPLE_TOUCH_SIZE
     WidgetFrame(background = background, outlined = outlined) {
         Box(modifier = GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -214,38 +213,24 @@ private fun StatusWidgetSimpleContent(
             ) {
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.Start,
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StatusWidgetSimpleLogo(context = context, logoSize = logoSize, touchSize = logoTouchSize)
                     Spacer(modifier = GlanceModifier.width(8.dp))
                     StatusWidgetSimpleStatusBlock(
                         context = context,
-                        text = context.getString(status.labelRes),
+                        text = presentation.widgetConnectionLabel(context),
                         color = status.color,
-                        identityContent = identityContent,
-                        deviceTone = presentation.simpleDeviceTone(),
+                        identities = identities,
                         background = background,
                         metrics = metrics,
-                        scenario = scenario,
-                        scenarioFontSize = scenarioFontSize,
-                        availableWidth = (availableWidth - logoTouchSize - 8.dp).coerceAtLeast(0.dp),
-                        modifier = GlanceModifier,
+                        availableWidth = (availableWidth - logoTouchSize - STATUS_WIDGET_SIMPLE_TOUCH_SIZE - 16.dp).coerceAtLeast(
+                            0.dp
+                        ),
                     )
-                }
-                Spacer(modifier = GlanceModifier.height(6.dp))
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    StatusWidgetSimplePowerButton(
-                        context = context,
-                        action = presentation.simplePowerAction(),
-                        connection = presentation.connection,
-                        background = background,
-                        metrics = metrics,
-                        width = actionWidth,
-                    )
+                    Spacer(modifier = GlanceModifier.width(8.dp))
+                    StatusWidgetPowerButton(context, presentation, background)
                 }
             }
         }
@@ -267,10 +252,10 @@ private fun StatusWidgetSimpleLogo(
         modifier = GlanceModifier
             .size(touchSize)
             .clickable(actionStartActivity<CliMainActivity>()),
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.Center,
     ) {
         Image(
-            provider = ImageProvider(R.drawable.ic_launcher_openwrt),
+            provider = widgetLogoImage(context, LocalWidgetNight.current, R.drawable.fox_brand),
             contentDescription = context.getString(R.string.widget_status_open_app),
             modifier = GlanceModifier.size(logoSize),
         )
@@ -282,89 +267,32 @@ private fun StatusWidgetSimpleStatusBlock(
     context: Context,
     text: String,
     color: Color,
-    identityContent: StatusWidgetSimpleIdentityContent,
-    deviceTone: StatusWidgetSimpleDeviceTone,
+    identities: List<StatusWidgetSimpleIdentityToken>,
     background: WidgetBackground,
     metrics: StatusWidgetSimpleMetrics,
-    scenario: StatusWidgetScenario?,
-    scenarioFontSize: Int,
     availableWidth: Dp,
-    modifier: GlanceModifier,
 ) {
     if (availableWidth <= 0.dp) return
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.CenterStart,
+    Column(
+        horizontalAlignment = Alignment.Start,
     ) {
-        Column(
-            horizontalAlignment = Alignment.Start,
-        ) {
-            StatusWidgetSimpleStatusText(
-                context = context,
-                text = text,
-                color = color,
-                fontSize = metrics.statusFontSize,
-                maxWidth = availableWidth,
-            )
-            if (scenario?.vpn != null || scenario?.tor != null) {
-                Spacer(modifier = GlanceModifier.height(1.dp))
-                StatusWidgetSimpleScenarioRow(context, scenario, background, scenarioFontSize, availableWidth)
-            }
-            Spacer(modifier = GlanceModifier.height(1.dp))
-            StatusWidgetSimpleIdentityRow(
-                context = context,
-                content = identityContent,
-                deviceTone = deviceTone,
-                background = background,
-                metrics = metrics,
-                maxWidth = availableWidth,
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatusWidgetSimpleScenarioRow(
-    context: Context,
-    scenario: StatusWidgetScenario?,
-    background: WidgetBackground,
-    fontSize: Int,
-    maxWidth: Dp,
-) {
-    val vpn = scenario?.vpn
-    val tor = scenario?.tor
-    val scopes = if (vpn != null && tor != null && vpn != tor) {
-        listOf(context.getString(R.string.cli_st_vpn) to vpn, context.getString(R.string.cli_st_tor) to tor)
-    } else {
-        listOfNotNull((vpn ?: tor)?.let { context.getString(R.string.widget_status_scenario) to it })
-    }
-    val gap = 4.dp
-    val width = ((maxWidth - gap * (scopes.size - 1).coerceAtLeast(0)) / scopes.size.coerceAtLeast(1))
-        .coerceAtLeast(0.dp)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        scopes.forEachIndexed { index, (label, scope) ->
-            if (index > 0) Spacer(modifier = GlanceModifier.width(gap))
-            val value = context.getString(
-                when (scope) {
-                    StatusWidgetScope.WHOLE_DEVICE -> R.string.widget_scenario_whole_device
-                    StatusWidgetScope.SELECTED_APPS -> R.string.widget_scenario_selected_apps
-                    StatusWidgetScope.EXCEPT_SELECTED -> R.string.cli_home_status_scenario_proxy_except
-                    StatusWidgetScope.PROXY_SERVER -> R.string.cli_home_status_scenario_proxy_server
-                },
-            )
-            val light = background.text == Color.Black
-            StyledWidgetText(
-                context = context,
-                text = "$label: $value",
-                color = if (scope == StatusWidgetScope.WHOLE_DEVICE) {
-                    if (light) CliLightColors.ok else WIDGET_OK
-                } else {
-                    if (light) CliLightColors.data else CliDataBlue
-                },
-                fontSize = fontSize,
-                maxWidth = width,
-            )
-        }
+        StatusWidgetSimpleStatusText(
+            context = context,
+            text = text,
+            color = color,
+            fontSize = metrics.statusFontSize,
+            iconColor = background.secondaryText,
+            iconSize = metrics.statusIconSize,
+            maxWidth = availableWidth,
+        )
+        Spacer(modifier = GlanceModifier.height(1.dp))
+        StatusWidgetSimpleIdentityRow(
+            context = context,
+            tokens = identities,
+            background = background,
+            metrics = metrics,
+            maxWidth = availableWidth,
+        )
     }
 }
 
@@ -374,140 +302,83 @@ private fun StatusWidgetSimpleStatusText(
     text: String,
     color: Color,
     fontSize: Int,
+    iconColor: Color,
+    iconSize: Dp,
     maxWidth: Dp,
 ) {
-    StyledWidgetText(
-        context = context,
-        text = text,
-        color = color,
-        fontSize = fontSize,
-        uppercase = true,
-        maxWidth = maxWidth,
+    val gap = 3.dp
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StatusWidgetStatusGlobe(iconColor, iconSize)
+        Spacer(modifier = GlanceModifier.width(gap))
+        StyledWidgetText(
+            context = context,
+            text = text,
+            color = color,
+            fontSize = fontSize,
+            uppercase = false,
+            maxWidth = (maxWidth - iconSize - gap).coerceAtLeast(0.dp),
+        )
+    }
+}
+
+@Composable
+private fun StatusWidgetStatusGlobe(color: Color, size: Dp) {
+    Image(
+        provider = ImageProvider(R.drawable.lin_globe),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(ColorProvider(widgetInk(color, LocalWidgetNight.current))),
+        modifier = GlanceModifier.size(size),
     )
 }
 
 @Composable
 private fun StatusWidgetSimpleIdentityRow(
     context: Context,
-    content: StatusWidgetSimpleIdentityContent,
-    deviceTone: StatusWidgetSimpleDeviceTone,
+    tokens: List<StatusWidgetSimpleIdentityToken>,
     background: WidgetBackground,
     metrics: StatusWidgetSimpleMetrics,
     maxWidth: Dp,
 ) {
-    val contentWidth = (maxWidth - metrics.deviceIconSize - metrics.tokenSpacing).coerceAtLeast(0.dp)
+    val contentWidth = maxWidth.coerceAtLeast(0.dp)
     if (contentWidth <= 0.dp) return
     Row(verticalAlignment = Alignment.CenterVertically) {
-        StatusWidgetSimpleDeviceIcon(
-            context = context,
-            tone = deviceTone,
-            background = background,
-            metrics = metrics,
-        )
-        Spacer(modifier = GlanceModifier.width(metrics.tokenSpacing))
-        val refreshStatusRes = statusWidgetSimpleIdentityStatusRes(
-            connection = content.connection,
-            refreshPhase = content.refreshPhase,
-        )
-        if (refreshStatusRes != null) {
-            val refreshColor =
-                if (content.refreshPhase == StatusWidgetRefreshPhase.FAILED) {
-                    WIDGET_ERROR
-                } else {
-                    background.text
-                }
+        if (tokens.isEmpty()) {
             StyledWidgetText(
                 context = context,
-                text = context.getString(refreshStatusRes),
-                color = refreshColor,
+                text = WIDGET_DASH,
+                color = background.secondaryText,
                 fontSize = metrics.locationFontSize,
-                maxWidth = contentWidth,
+                maxWidth = contentWidth
             )
+        }
+        val tokenCount = tokens.size.coerceAtLeast(1)
+        val separatorWidth = if (tokenCount > 1) {
+            measureStyledWidgetTextWidth(context, " · ", metrics.locationFontSize)
+                .coerceAtMost(contentWidth / tokenCount)
         } else {
-            val tokenCount = content.tokens.size.coerceAtLeast(1)
-            val separatorWidth = if (tokenCount > 1) {
-                measureStyledWidgetTextWidth(context, " · ", metrics.locationFontSize)
-                    .coerceAtMost(contentWidth / tokenCount)
-            } else {
-                0.dp
-            }
-            val tokenWidth = (
-                (contentWidth - separatorWidth * (tokenCount - 1)) / tokenCount
+            0.dp
+        }
+        val tokenWidth = (
+            (contentWidth - separatorWidth * (tokenCount - 1)) / tokenCount
             ).coerceAtLeast(0.dp)
-            content.tokens.forEachIndexed { index, token ->
-                if (index > 0 && separatorWidth > 0.dp) {
-                    StyledWidgetText(
-                        context = context,
-                        text = " · ",
-                        color = background.secondaryText,
-                        fontSize = metrics.locationFontSize,
-                        maxWidth = separatorWidth,
-                    )
-                }
-                StatusWidgetSimpleLocation(
+        tokens.forEachIndexed { index, token ->
+            if (index > 0 && separatorWidth > 0.dp) {
+                StyledWidgetText(
                     context = context,
-                    identity = token.identity,
-                    background = background,
-                    metrics = metrics,
-                    maxWidth = tokenWidth,
+                    text = " · ",
+                    color = background.secondaryText,
+                    fontSize = metrics.locationFontSize,
+                    maxWidth = separatorWidth,
                 )
             }
+            StatusWidgetSimpleLocation(
+                context = context,
+                identity = token.identity,
+                background = background,
+                metrics = metrics,
+                maxWidth = tokenWidth,
+            )
         }
-    }
-}
-
-private data class StatusWidgetSimpleIdentityContent(
-    val tokens: List<StatusWidgetSimpleIdentityToken>,
-    val refreshPhase: StatusWidgetRefreshPhase,
-    val connection: StatusWidgetConnection,
-)
-
-internal fun statusWidgetSimpleIdentityStatusRes(
-    connection: StatusWidgetConnection,
-    refreshPhase: StatusWidgetRefreshPhase,
-): Int? = refreshPhase.simpleIdentityStatusRes() ?: when {
-    connection == StatusWidgetConnection.CONNECTING ||
-        connection == StatusWidgetConnection.RECONNECTING ||
-        connection == StatusWidgetConnection.DISCONNECTING
-    -> R.string.widget_status_updating_status
-    else -> null
-}
-
-internal fun StatusWidgetRefreshPhase.simpleIdentityStatusRes(): Int? = when (this) {
-    StatusWidgetRefreshPhase.IDLE -> null
-    StatusWidgetRefreshPhase.LOADING -> R.string.widget_status_updating_status
-    StatusWidgetRefreshPhase.FAILED -> R.string.widget_status_refresh_failed
-}
-
-@Composable
-private fun StatusWidgetSimpleDeviceIcon(
-    context: Context,
-    tone: StatusWidgetSimpleDeviceTone,
-    background: WidgetBackground,
-    metrics: StatusWidgetSimpleMetrics,
-) {
-    if (tone == StatusWidgetSimpleDeviceTone.VPN_TOR) {
-        Image(
-            provider = ImageProvider(R.drawable.widget_simple_device_vpn_tor),
-            contentDescription = context.getString(R.string.cli_rt_device),
-            modifier = GlanceModifier.size(metrics.deviceIconSize),
-        )
-    } else {
-        Image(
-            provider = ImageProvider(R.drawable.lin_device),
-            contentDescription = context.getString(R.string.cli_rt_device),
-            colorFilter =
-            ColorFilter.tint(
-                ColorProvider(
-                    if (tone == StatusWidgetSimpleDeviceTone.DISCONNECTED) {
-                        background.secondaryText
-                    } else {
-                        tone.color
-                    },
-                ),
-            ),
-            modifier = GlanceModifier.size(metrics.deviceIconSize),
-        )
     }
 }
 
@@ -550,77 +421,54 @@ internal fun statusWidgetSimpleActionEnabled(connection: StatusWidgetConnection)
     connection != StatusWidgetConnection.DISCONNECTING
 
 @Composable
-private fun StatusWidgetSimplePowerButton(
+private fun StatusWidgetPowerButton(
     context: Context,
-    action: StatusWidgetSimplePowerAction,
-    connection: StatusWidgetConnection,
-    background: WidgetBackground,
-    metrics: StatusWidgetSimpleMetrics,
-    width: Dp,
+    presentation: StatusWidgetPresentation,
+    background: WidgetBackground
 ) {
-    val outline = when (action) {
-        StatusWidgetSimplePowerAction.CONNECT -> R.drawable.widget_simple_action_connect
-        StatusWidgetSimplePowerAction.STOP -> R.drawable.widget_simple_action_stop
-    }
+    val action = presentation.simplePowerAction()
+    val stop = action == StatusWidgetSimplePowerAction.STOP
+    val enabled = statusWidgetSimpleActionEnabled(presentation.connection)
     val light = background.text == Color.Black
-    val color = when (action) {
-        StatusWidgetSimplePowerAction.CONNECT -> if (light) CliLightColors.ok else WIDGET_OK
-        StatusWidgetSimplePowerAction.STOP -> if (light) CliLightColors.err else WIDGET_ERROR
+    val ink = when {
+        LocalWidgetNight.current -> Color.White
+        stop -> if (light) CliLightColors.err else WIDGET_ERROR
+        else -> if (light) CliLightColors.ok else WIDGET_OK
     }
-    val enabled = statusWidgetSimpleActionEnabled(connection)
-    val label = if (enabled) {
+    val description = if (enabled) {
         context.getString(
-            when (action) {
-                StatusWidgetSimplePowerAction.CONNECT -> R.string.widget_status_connect_action
-                StatusWidgetSimplePowerAction.STOP -> R.string.widget_status_disconnect_action
-            },
+            if (stop) R.string.widget_status_disconnect_action else R.string.widget_status_connect_action,
         )
     } else {
-        connection.text(context)
+        presentation.connection.text(context)
     }
-    val buttonWidth = statusWidgetSimpleActionWidth(width)
+    val touch = GlanceModifier.size(STATUS_WIDGET_SIMPLE_TOUCH_SIZE).cornerRadius(WIDGET_ACTION_CORNER_RADIUS)
     Box(
-        modifier = GlanceModifier
-            .width(buttonWidth)
-            .height(STATUS_WIDGET_SIMPLE_TOUCH_SIZE)
-            .cornerRadius(STATUS_WIDGET_SIMPLE_ACTION_RADIUS)
-            .let { base ->
-                if (enabled) {
-                    base.clickable(
-                        actionSendBroadcast(
-                            Intent(context, StatusWidgetCommandReceiver::class.java)
-                                .setAction(StatusWidgetCommandReceiver.ACTION_TOGGLE),
-                        ),
-                    )
-                } else {
-                    base
-                }
-            },
-        contentAlignment = Alignment.Center,
+        modifier = if (enabled) {
+            touch.clickable(
+                actionSendBroadcast(
+                    Intent(context, StatusWidgetCommandReceiver::class.java).setAction(
+                        if (stop) StatusWidgetCommandReceiver.ACTION_STOP else StatusWidgetCommandReceiver.ACTION_START,
+                    ),
+                )
+            )
+        } else {
+            touch
+        },
+        contentAlignment = Alignment.Center
     ) {
         Image(
-            provider = ImageProvider(outline),
+            provider = ImageProvider(R.drawable.widget_power_outline),
             contentDescription = null,
-            colorFilter = ColorFilter.tint(ColorProvider(color)),
-            modifier = GlanceModifier.fillMaxSize(),
+            colorFilter = ColorFilter.tint(ColorProvider(ink)),
+            modifier = GlanceModifier.size(38.dp)
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                provider = ImageProvider(R.drawable.lin_power),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(ColorProvider(color)),
-                modifier = GlanceModifier.size(metrics.powerSize),
-            )
-            Spacer(modifier = GlanceModifier.width(8.dp))
-            StyledWidgetText(
-                context = context,
-                text = label,
-                color = color,
-                fontSize = 12,
-                uppercase = true,
-                maxWidth = (buttonWidth - metrics.powerSize - 8.dp - 24.dp).coerceAtLeast(0.dp),
-            )
-        }
+        Image(
+            provider = ImageProvider(if (stop) R.drawable.lin_player_stop else R.drawable.lin_power),
+            contentDescription = description,
+            colorFilter = ColorFilter.tint(ColorProvider(ink)),
+            modifier = GlanceModifier.size(19.dp)
+        )
     }
 }
 
@@ -634,21 +482,19 @@ internal fun statusWidgetSimpleMetrics(
         StatusWidgetSimpleMetrics(
             circleSize = 30.dp,
             powerSize = 18.dp,
-            deviceIconSize = 12.dp,
+            statusIconSize = 12.dp,
             statusFontSize = 11,
             locationFontSize = 10,
             horizontalPadding = 5.dp,
-            tokenSpacing = 2.dp,
         )
     } else {
         StatusWidgetSimpleMetrics(
             circleSize = 36.dp,
             powerSize = 20.dp,
-            deviceIconSize = 15.dp,
+            statusIconSize = 15.dp,
             statusFontSize = 14,
             locationFontSize = 13,
             horizontalPadding = 10.dp,
-            tokenSpacing = 3.dp,
         )
     }
 }
@@ -656,16 +502,16 @@ internal fun statusWidgetSimpleMetrics(
 internal data class StatusWidgetSimpleMetrics(
     val circleSize: Dp,
     val powerSize: Dp,
-    val deviceIconSize: Dp,
+    val statusIconSize: Dp,
     val statusFontSize: Int,
     val locationFontSize: Int,
     val horizontalPadding: Dp,
-    val tokenSpacing: Dp,
 )
 
 @Composable
 private fun StatusWidgetHeader(
     context: Context,
+    presentation: StatusWidgetPresentation,
     background: WidgetBackground,
     refreshPhase: StatusWidgetRefreshPhase,
     refreshFrame: Int,
@@ -673,6 +519,8 @@ private fun StatusWidgetHeader(
     WidgetBrandHeader(
         context = context,
         background = background,
+        connectionLogo = true,
+        afterTitle = { StatusWidgetPowerButton(context, presentation, background) },
         trailing = {
             Box(
                 modifier =
@@ -710,20 +558,18 @@ private fun StatusWidgetSummary(
     context: Context,
     presentation: StatusWidgetPresentation,
     background: WidgetBackground,
-    refreshPhase: StatusWidgetRefreshPhase,
 ) {
-    val summary =
-        if (refreshPhase == StatusWidgetRefreshPhase.LOADING) {
-            context.getString(R.string.widget_status_refreshing)
-        } else {
-            presentation.summaryText(context)
-        }
+    val summary = presentation.expandedIdentity().widgetIdentityText()
+    val status = presentation.simpleStatus()
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        StatusWidgetStatusGlobe(background.secondaryText, 10.dp)
+        Spacer(modifier = GlanceModifier.width(3.dp))
         StyledWidgetText(
             context = context,
-            text = presentation.connection.text(context),
-            color = presentation.connection.color,
+            text = presentation.widgetConnectionLabel(context),
+            color = status.color,
             fontSize = 9,
+            uppercase = false,
         )
         Spacer(modifier = GlanceModifier.width(6.dp))
         Box(
@@ -746,14 +592,14 @@ private fun StatusWidgetFacts(
     context: Context,
     presentation: StatusWidgetPresentation,
     background: WidgetBackground,
-    refreshPhase: StatusWidgetRefreshPhase,
 ) {
+    val status = presentation.simpleStatus()
     StatusFactRow(
         context = context,
-        icon = R.drawable.lin_status,
+        icon = R.drawable.lin_globe,
         label = context.getString(R.string.widget_status_state),
-        value = presentation.connection.text(context),
-        valueColor = presentation.connection.color,
+        value = presentation.widgetConnectionLabel(context),
+        valueColor = status.color,
         background = background,
     )
     StatusFactRow(
@@ -777,21 +623,9 @@ private fun StatusWidgetFacts(
         value = presentation.dnsServer,
         background = background,
     )
-    StatusFactRow(
-        context = context,
-        icon = R.drawable.lin_link,
-        label = context.getString(R.string.widget_status_scenario),
-        value = presentation.routeText(context),
-        background = background,
-    )
     StatusComponentsRow(context, presentation.components, background)
     val identityInfo = presentation.expandedIdentity()
-    val identity =
-        when (refreshPhase) {
-            StatusWidgetRefreshPhase.LOADING -> context.getString(R.string.widget_status_refreshing)
-            StatusWidgetRefreshPhase.FAILED -> context.getString(R.string.widget_status_refresh_failed)
-            StatusWidgetRefreshPhase.IDLE -> identityInfo.widgetIdentityText()
-        }
+    val identity = identityInfo.widgetIdentityText()
     StatusFactRow(
         context = context,
         icon = R.drawable.lin_map,
@@ -799,8 +633,7 @@ private fun StatusWidgetFacts(
         value = identity,
         countryFlag = statusWidgetCountryFlag(
             context = context,
-            countryCode = identityInfo?.countryCode
-                .takeIf { refreshPhase == StatusWidgetRefreshPhase.IDLE },
+            countryCode = identityInfo?.countryCode,
         ),
         background = background,
     )
@@ -816,18 +649,7 @@ private fun StatusWidgetFacts(
             context = context,
             icon = R.drawable.lin_tor,
             label = context.getString(R.string.widget_status_tor_ip_geo),
-            value =
-            if (refreshPhase == StatusWidgetRefreshPhase.LOADING) {
-                context.getString(R.string.widget_status_refreshing)
-            } else {
-                presentation.torIdentity.widgetIdentityText()
-            },
-            countryFlag = statusWidgetCountryFlag(
-                context = context,
-                countryCode = presentation.torIdentity?.countryCode
-                    .takeIf { refreshPhase == StatusWidgetRefreshPhase.IDLE },
-            ),
-            valueColor = WIDGET_TOR,
+            value = presentation.torIdentity.widgetIdentityText(),
             background = background,
         )
     }
@@ -916,7 +738,7 @@ private fun StatusComponentsRow(
                 Image(
                     provider = ImageProvider(component.icon),
                     contentDescription = component.text(context),
-                    colorFilter = ColorFilter.tint(ColorProvider(component.color)),
+                    colorFilter = ColorFilter.tint(ColorProvider(widgetInk(component.color, LocalWidgetNight.current))),
                     modifier = GlanceModifier.size(9.dp),
                 )
                 Spacer(modifier = GlanceModifier.width(1.dp))
@@ -931,35 +753,8 @@ private fun StatusWidgetControls(
     context: Context,
     presentation: StatusWidgetPresentation,
 ) {
-    val actions = statusWidgetControlActions(presentation.connection, presentation.primaryActive)
-    when {
-        actions.isEmpty() ->
-            StatusOutlinedButton(
-                context,
-                presentation.connection.text(context),
-                R.drawable.widget_refreshing_button,
-                WIDGET_INFO,
-                null,
-                STATUS_WIDGET_CONTROL_HEIGHT,
-            )
-        actions.size == 2 ->
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                StatusWidgetControlButton(
-                    context,
-                    actions.first(),
-                    STATUS_WIDGET_CONTROL_HEIGHT,
-                    GlanceModifier.defaultWeight(),
-                )
-                Spacer(modifier = GlanceModifier.width(4.dp))
-                StatusWidgetControlButton(
-                    context,
-                    actions.last(),
-                    STATUS_WIDGET_CONTROL_HEIGHT,
-                    GlanceModifier.defaultWeight(),
-                )
-            }
-        else ->
-            StatusWidgetControlButton(context, actions.single(), STATUS_WIDGET_CONTROL_HEIGHT)
+    if (StatusWidgetControlAction.RESTART in statusWidgetControlActions(presentation.connection, presentation.primaryActive)) {
+        StatusWidgetControlButton(context, StatusWidgetControlAction.RESTART, STATUS_WIDGET_CONTROL_HEIGHT)
     }
 }
 
@@ -1020,7 +815,7 @@ private fun StatusOutlinedButton(
         modifier
             .height(height)
             .cornerRadius(WIDGET_ACTION_CORNER_RADIUS)
-            .background(ImageProvider(backgroundRes))
+            .background(ImageProvider(if (LocalWidgetNight.current) R.drawable.widget_night_button else backgroundRes))
             .let { base ->
                 if (action == null) {
                     base
@@ -1044,15 +839,6 @@ private fun StatusOutlinedButton(
     }
 }
 
-private fun StatusWidgetPresentation.summaryText(context: Context): String =
-    routeText(context)
-
-private fun StatusWidgetPresentation.routeText(context: Context): String =
-    listOfNotNull(
-        routeStatus?.let { status -> context.getString(status.labelRes) },
-        context.getString(R.string.widget_component_i2p).takeIf { i2pConnected },
-    ).joinToString(" · ").ifBlank { WIDGET_DASH }
-
 private fun StatusWidgetConnection.text(context: Context): String =
     context.getString(
         when (this) {
@@ -1067,19 +853,6 @@ private fun StatusWidgetConnection.text(context: Context): String =
 
 private val WIDGET_ACTION_CORNER_RADIUS = 6.dp
 private val WIDGET_CIRCLE_CORNER_RADIUS = 100.dp
-
-private val StatusWidgetConnection.color: Color
-    get() =
-        when (this) {
-            StatusWidgetConnection.CONNECTED -> WIDGET_OK
-            StatusWidgetConnection.CONNECTING,
-            StatusWidgetConnection.RECONNECTING,
-            StatusWidgetConnection.DISCONNECTING,
-            -> WIDGET_INFO
-            StatusWidgetConnection.DISCONNECTED,
-            StatusWidgetConnection.ERROR,
-            -> WIDGET_ERROR
-        }
 
 private val StatusWidgetSimpleStatus.color: Color
     get() =
@@ -1097,16 +870,6 @@ private val StatusWidgetSimpleStatus.color: Color
             StatusWidgetSimpleStatus.OFF,
             StatusWidgetSimpleStatus.ERROR,
             -> WIDGET_ERROR
-        }
-
-private val StatusWidgetSimpleDeviceTone.color: Color
-    get() =
-        when (this) {
-            StatusWidgetSimpleDeviceTone.DISCONNECTED -> WIDGET_INFO
-            StatusWidgetSimpleDeviceTone.VPN -> WIDGET_VPN
-            StatusWidgetSimpleDeviceTone.TOR -> WIDGET_TOR
-            StatusWidgetSimpleDeviceTone.VPN_TOR -> WIDGET_VPN
-            StatusWidgetSimpleDeviceTone.I2P -> WIDGET_I2P
         }
 
 private val StatusWidgetComponent.icon: Int
@@ -1169,7 +932,6 @@ internal val STATUS_WIDGET_EXPANDED_HEIGHT = 162.dp
 private val STATUS_WIDGET_SIMPLE_WIDE_WIDTH = 240.dp
 private val STATUS_WIDGET_SIMPLE_TALL_HEIGHT = 180.dp
 private val STATUS_WIDGET_SIMPLE_TOUCH_SIZE = 48.dp
-private val STATUS_WIDGET_SIMPLE_ACTION_RADIUS = 0.dp
 private val STATUS_WIDGET_CONTROL_HEIGHT = 32.dp
 private val STATUS_WIDGET_FACT_LABEL_MAX_WIDTH = 88.dp
 private val STATUS_WIDGET_FACT_RESERVED_WIDTH = 150.dp

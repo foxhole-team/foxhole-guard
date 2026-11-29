@@ -280,7 +280,9 @@ internal object FoxCorePolicyTranslator {
         val cidrs = route["cidrs"] as? JsonArray
         val boundedRoutes = if (cidrs != null && cidrs.size > 64) {
             cidrs.chunked(64).map { chunk -> JsonObject(route + ("cidrs" to JsonArray(chunk))) }
-        } else listOf(route)
+        } else {
+            listOf(route)
+        }
         if (target.routes.size + boundedRoutes.size > 4_096) {
             rejectFoxCoreConfig(FoxCoreConfigRejection.POLICY_UNREPRESENTABLE, path)
         }
@@ -394,6 +396,32 @@ internal object FoxCorePolicyTranslator {
         }
 
     @Suppress("CyclomaticComplexMethod")
+    private fun translatePacketTunnelDns(
+        source: JsonObject,
+        servers: List<JsonObject>,
+        overlays: Set<FoxCoreOverlay>
+    ): DnsTranslation {
+        val finalTag = source.optionalString("final", "$.dns")
+        if (finalTag != null) {
+            servers.forEachIndexed { index, server ->
+                val path = "$.dns.servers[$index]"
+                if (server.optionalString("tag", path) == finalTag &&
+                    server.optionalString("type", path)?.lowercase() in setOf("quic", "h3")
+                ) {
+                    rejectFoxCoreConfig(
+                        FoxCoreConfigRejection.POLICY_UNREPRESENTABLE,
+                        "$path.type",
+                        "encrypted QUIC DNS requires the DNS interceptor, which is unavailable on a packet tunnel; " +
+                            "select the profile's own DNS resolver instead",
+                    )
+                }
+            }
+        }
+        val packetTunnel = packetTunnelDns(servers)
+        requireI2pFakeIpDns(overlays, packetTunnel.config.optionalString("mode", "$.dns"))
+        return packetTunnel
+    }
+
     private fun translateDns(
         root: JsonObject,
         primaryIsPacketTunnel: Boolean,
@@ -420,42 +448,11 @@ internal object FoxCorePolicyTranslator {
                 }
                 ?: rejectFoxCoreConfig(FoxCoreConfigRejection.INVALID_SHAPE, "$.dns.servers")
         if (primaryIsPacketTunnel) {
-            val finalTag = source.optionalString("final", "$.dns")
-            if (finalTag != null) {
-                servers.forEachIndexed { index, server ->
-                    val path = "$.dns.servers[$index]"
-                    if (server.optionalString("tag", path) == finalTag &&
-                        server.optionalString("type", path)?.lowercase() in setOf("quic", "h3")
-                    ) {
-                        rejectFoxCoreConfig(
-                            FoxCoreConfigRejection.POLICY_UNREPRESENTABLE,
-                            "$path.type",
-                            "encrypted QUIC DNS requires the DNS interceptor, which is unavailable on a packet tunnel; " +
-                                "select the profile's own DNS resolver instead",
-                        )
-                    }
-                }
-            }
-            val packetTunnel = packetTunnelDns(servers)
-            requireI2pFakeIpDns(overlays, packetTunnel.config.optionalString("mode", "$.dns"))
-            return packetTunnel
+            return translatePacketTunnelDns(source, servers, overlays)
         }
         validateDnsServers(servers, overlays)
         val filter = translateDnsRules(source, overlays)
-        if (filter.enabled && dnsRuleSetBootstrap == null) {
-            rejectFoxCoreConfig(
-                FoxCoreConfigRejection.OVERLAY_CONFIGURATION_UNSUPPORTED,
-                "$.dns.rules",
-            )
-        }
-        if (!filter.enabled &&
-            (filter.allowSuffixes.isNotEmpty() || filter.bypassPackages.isNotEmpty())
-        ) {
-            rejectFoxCoreConfig(
-                FoxCoreConfigRejection.POLICY_UNREPRESENTABLE,
-                "$.dns.rules",
-            )
-        }
+        requireSupportedDnsFilter(filter, dnsRuleSetBootstrap)
         val finalTag = source.requiredString("final", "$.dns")
         val selectedIndexes =
             servers.mapIndexedNotNull { index, server ->
@@ -495,36 +492,57 @@ internal object FoxCorePolicyTranslator {
                             )
                         },
                     )
-                    if (filter.allowSuffixes.isNotEmpty() || filter.bypassPackages.isNotEmpty()) {
+                    addDnsFilterExceptions(filter)
+                }
+            }
+        return DnsTranslation(config = config, packetTunnelAdvertise = null)
+    }
+
+    private fun requireSupportedDnsFilter(filter: DnsFilterTranslation, dnsRuleSetBootstrap: FoxCoreDnsRuleSetBootstrap?) {
+        if (filter.enabled && dnsRuleSetBootstrap == null) {
+            rejectFoxCoreConfig(
+                FoxCoreConfigRejection.OVERLAY_CONFIGURATION_UNSUPPORTED,
+                "$.dns.rules",
+            )
+        }
+        if (!filter.enabled &&
+            (filter.allowSuffixes.isNotEmpty() || filter.bypassPackages.isNotEmpty())
+        ) {
+            rejectFoxCoreConfig(
+                FoxCoreConfigRejection.POLICY_UNREPRESENTABLE,
+                "$.dns.rules",
+            )
+        }
+    }
+
+    private fun kotlinx.serialization.json.JsonObjectBuilder.addDnsFilterExceptions(filter: DnsFilterTranslation) {
+        if (filter.allowSuffixes.isNotEmpty() || filter.bypassPackages.isNotEmpty()) {
+            put(
+                "blocklist",
+                buildJsonObject {
+                    if (filter.allowSuffixes.isNotEmpty()) {
                         put(
-                            "blocklist",
-                            buildJsonObject {
-                                if (filter.allowSuffixes.isNotEmpty()) {
-                                    put(
-                                        "allow_suffixes",
-                                        buildJsonArray {
-                                            filter.allowSuffixes.forEach { domain ->
-                                                add(JsonPrimitive(domain))
-                                            }
-                                        },
-                                    )
-                                }
-                                if (filter.bypassPackages.isNotEmpty()) {
-                                    put(
-                                        "bypass_packages",
-                                        buildJsonArray {
-                                            filter.bypassPackages.forEach { packageName ->
-                                                add(JsonPrimitive(packageName))
-                                            }
-                                        },
-                                    )
+                            "allow_suffixes",
+                            buildJsonArray {
+                                filter.allowSuffixes.forEach { domain ->
+                                    add(JsonPrimitive(domain))
                                 }
                             },
                         )
                     }
-                }
-            }
-        return DnsTranslation(config = config, packetTunnelAdvertise = null)
+                    if (filter.bypassPackages.isNotEmpty()) {
+                        put(
+                            "bypass_packages",
+                            buildJsonArray {
+                                filter.bypassPackages.forEach { packageName ->
+                                    add(JsonPrimitive(packageName))
+                                }
+                            },
+                        )
+                    }
+                },
+            )
+        }
     }
 
     private fun translatedDnsRuleSet(bootstrap: FoxCoreDnsRuleSetBootstrap, requested: Set<DnsFilterCategory>): JsonObject =

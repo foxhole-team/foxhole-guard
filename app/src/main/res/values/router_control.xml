@@ -12,9 +12,9 @@
     <string name="guard_router_router_control_create_help">Hysteria2 client. A public router address and a configured incoming VPN are required.</string>
     <string name="guard_router_router_control_enable">Router management</string>
     <string name="guard_router_router_control_enable_help">Enable or disable router management.</string>
-    <string name="guard_router_router_control_home_help">Smart disconnects only the active home VPN profile imported from this paired router when its authenticated home Wi-Fi network and VPN routing are verified. On transition to the cellular network, it reconnects that same unchanged profile. Home VPN server and mobile network management must be enabled. Other profiles, other Wi-Fi networks and manual actions are never overridden. Smart is off by default and requires the monitoring notification. Reconnect is attempted within 90 seconds after home Wi-Fi is lost, not after pausing. Manual control or a changed profile cancels the handoff. Guard switches VPN-only sessions; mixed Tor, I2P, firewall and DNS-filter sessions stay running.</string>
+    <string name="guard_router_router_control_home_help">Smart pauses only the active VPN profile from this paired router after verifying the home Wi-Fi and the router VPN. On mobile data or another Wi-Fi it reconnects the same profile within 90 seconds, or offers Connect in the monitoring notification. A manual stop or profile change cancels the handoff. Enable the home VPN server, mobile management and the monitoring notification to use Smart. Local firewall protection stays on.</string>
     <string name="guard_router_router_control_import_phone">IMPORT TO PHONE</string>
-    <string name="guard_router_router_control_imported">Profile imported</string>
+    <string name="guard_router_router_control_imported">VPN profile imported successfully</string>
     <string name="guard_router_router_control_lan_clients">Home devices</string>
     <string name="guard_router_router_control_lan_help">Choose VPN or Direct for each device. VPN is the default. Starting a VPN profile is controlled separately.</string>
     <string name="guard_router_router_control_pairing_required">Pairing is unavailable. Reconnect to the router.</string>
@@ -62,7 +62,7 @@
     <string name="guard_router_router_engines_verification_failed">The router rejected the installation files.</string>
     <string name="guard_router_router_engines_verifying">Verifying files</string>
     <string name="guard_router_router_help_country_source">When enabled, local traffic bypasses VPN. For example, if the router is in RU, RU sites and services use the router’s IP address. Traffic to foreign services uses the active VPN connection.</string>
-    <string name="guard_router_router_help_home">Smart disconnects only the active home VPN profile imported from this paired router when its authenticated home Wi-Fi network and VPN routing are verified. On transition to the cellular network, it reconnects that same unchanged profile. Home VPN server and mobile network management must be enabled. Other profiles, other Wi-Fi networks and manual actions are never overridden. Smart is off by default and requires the monitoring notification. Reconnect is attempted within 90 seconds after home Wi-Fi is lost, not after pausing. Manual control or a changed profile cancels the handoff. Guard switches VPN-only sessions; mixed Tor, I2P, firewall and DNS-filter sessions stay running.</string>
+    <string name="guard_router_router_help_home">Smart disconnects only the active home VPN profile imported from this paired router when its authenticated home Wi-Fi network and VPN routing are verified. On transition to the cellular network, it reconnects that same unchanged profile. Home VPN server and mobile network management must be enabled. Other profiles, other Wi-Fi networks and manual actions are never overridden. Smart is off by default and requires the monitoring notification. Reconnect is attempted within 90 seconds after home Wi-Fi is lost, not after pausing. Manual control or a changed profile cancels the handoff. Guard switches VPN-only sessions; mixed TOR, I2P, firewall and DNS-filter sessions stay running.</string>
     <string name="guard_router_router_help_install_server">Enable this if your devices will connect to the router through VPN using its public IP address. The wizard will download and install a separate Hysteria2 server component. Remote access requires a static public IPv4 address and an open UDP port. You can finish configuring access after installation.</string>
     <string name="guard_router_router_help_open">Help: %1$s</string>
     <string name="guard_router_router_help_password">Enter the OpenWrt administrator password. The username is usually root.</string>
@@ -144,12 +144,12 @@
     <string name="guard_router_router_review_unpair">Unpair the router?</string>
     <string name="guard_router_router_review_unpair_description">The phone will stop managing the router. VPN will keep running unless FoxHole OpenWrt is removed.</string>
     <string name="guard_router_router_review_vpn_clients">VPN clients</string>
-    <string name="guard_router_router_updates_apply">UPDATE</string>
+    <string name="guard_router_router_updates_apply">Download and apply</string>
     <string name="guard_router_router_updates_auth_failed">Router authorization was rejected. Pair again to continue.</string>
     <string name="guard_router_router_updates_auto">Auto update</string>
     <string name="guard_router_router_updates_auto_help">When enabled, the router checks for and installs verified FoxHole package updates every 24 hours. You can turn this off during installation or later in router settings. The policy remains on the router after unpairing.</string>
     <string name="guard_router_router_updates_automatic_job">Automatic update on the router</string>
-    <string name="guard_router_router_updates_available">Update available</string>
+    <string name="guard_router_router_updates_available">A newer software version is available</string>
     <string name="guard_router_router_updates_available_version">Available version: %1$s</string>
     <string name="guard_router_router_updates_changes">Changes to install</string>
     <string name="guard_router_router_updates_check">CHECK</string>
@@ -279,4 +279,11 @@
     <string name="guard_router_router_control_protocols_empty">Available protocols: none installed</string>
     <string name="guard_router_router_updates_core_current">FoxHole Core modules are up to date</string>
     <string name="guard_router_router_updates_checking">Checking for updates</string>
+    <string name="router_package_update_screen">FoxHole OpenWRT update</string>
+    <string name="router_package_installed_version">Current version</string>
+    <string name="router_package_target_version">Version to download</string>
+    <string name="router_package_release_notes">Release notes</string>
+    <string name="router_package_notes_loading">Loading release notes…</string>
+    <string name="router_package_notes_unavailable">Release notes unavailable</string>
+    <string name="router_openwrt_management_action">Manage FoxHole OpenWrt</string>
 </resources>

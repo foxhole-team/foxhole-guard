@@ -1,15 +1,13 @@
 package com.foxhole.guard.router
 
-import java.io.IOException
-import java.net.ConnectException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -28,6 +26,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
+import java.net.ConnectException
 
 class RouterDiscoveryCoordinatorTest {
     private val identity = RouterTlsIdentity(RouterEndpoint("192.168.1.1"), "a".repeat(64))
@@ -37,15 +37,35 @@ class RouterDiscoveryCoordinatorTest {
         var saveCalls = 0
         override suspend fun read() = value?.copy()
         override suspend fun readAll() = listOfNotNull(value?.copy(), otherRouter?.copy())
-        override suspend fun save(pairing: RouterPairing) { saveCalls++; value?.clear(); value = pairing.copy() }
-        override suspend fun remove(expectedId: String) { if (value?.id == expectedId) { value?.clear(); value = null } }
+        override suspend fun save(pairing: RouterPairing) {
+            saveCalls++
+            value?.clear()
+            value = pairing.copy()
+        }
+        override suspend fun remove(expectedId: String) {
+            if (value?.id == expectedId) {
+                value?.clear()
+                value = null
+            }
+        }
     }
-    private class FixtureCall(private val request: Request, private val answer: String?) : Call by OkHttpClient().newCall(request) {
+    private class FixtureCall(
+        private val request: Request,
+        private val answer: String?
+    ) : Call by OkHttpClient().newCall(
+        request
+    ) {
         override fun execute(): Response = error("blocking fixture forbidden")
         override fun enqueue(callback: Callback) {
-            if (answer == null) callback.onFailure(this, IOException("synthetic lost reset reply"))
-            else callback.onResponse(this, Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200)
-                .message("fixture").body(answer.toResponseBody("application/json".toMediaType())).build())
+            if (answer == null) {
+                callback.onFailure(this, IOException("synthetic lost reset reply"))
+            } else {
+                callback.onResponse(
+                    this,
+                    Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200)
+                        .message("fixture").body(answer.toResponseBody("application/json".toMediaType())).build()
+                )
+            }
         }
     }
     private inner class Fixture(
@@ -54,6 +74,9 @@ class RouterDiscoveryCoordinatorTest {
         var tlsAvailable: Boolean = true,
         var statusValid: Boolean = true,
     ) {
+        var statusOverride: String? = null
+        var advertised = listOf<RouterTlsIdentity>()
+        var observedIdentity = identity
         var packageVersion: String? = null
         var openWrtVersion: String? = null
         val actions = mutableListOf<String>()
@@ -68,42 +91,52 @@ class RouterDiscoveryCoordinatorTest {
         val transport = object : RouterWizardTransport {
             override suspend fun requireDiscoveryAccess(endpoint: RouterEndpoint) { discoveryAccess() }
             override fun gateway() = "192.168.1.1"
+            override suspend fun advertisedCandidates() = advertised.map { it.endpoint }
             override suspend fun inspectIdentity(endpoint: RouterEndpoint): RouterTlsIdentity {
                 tlsInspections++
                 tlsInspection()
                 if (!tlsAvailable) throw ConnectException("no synthetic TLS endpoint")
-                return identity
+                return advertised.firstOrNull { it.endpoint == endpoint } ?: observedIdentity
             }
-            override fun api(identity: RouterTlsIdentity) = RouterPanelApi(identity, Call.Factory { request ->
-                val body = Json.parseToJsonElement(Buffer().also { requireNotNull(request.body).writeTo(it) }.readUtf8()).jsonObject
-                val action = requireNotNull(body["action"]).jsonPrimitive.content
-                val payload = requireNotNull(body["payload"]).jsonObject
-                actions += action
-                val answer = when (action) {
-                    "package.status" -> if (statusValid) """{"schema":1,"product":"foxhole","installed":true,"pinConfigured":$configured,"resetSupported":true${packageVersion?.let { ",\"version\":\"$it\"" }.orEmpty()}${openWrtVersion?.let { ",\"openWrtVersion\":\"$it\"" }.orEmpty()}}""" else "{}"
-                    "unlock" -> """{"token":"${"b".repeat(64)}","pinChangeRequired":false}"""
-                    "state" -> """{"revision":7}"""
-                    "setup.reset" -> {
-                        assertEquals("true", payload["confirm"]?.jsonPrimitive?.content)
-                        assertEquals("7", payload["revision"]?.jsonPrimitive?.content)
-                        resetObservation?.invoke()
-                        if (resetReplyLost) null else {
-                            configured = false
-                            """{"schema":1,"scope":"foxhole","reset":true,"revision":8,"token":"${"d".repeat(64)}","pinChangeRequired":true}"""
+            override fun api(identity: RouterTlsIdentity) = RouterPanelApi(
+                identity,
+                Call.Factory { request ->
+                    val body = Json.parseToJsonElement(
+                        Buffer().also { requireNotNull(request.body).writeTo(it) }.readUtf8()
+                    ).jsonObject
+                    val action = requireNotNull(body["action"]).jsonPrimitive.content
+                    val payload = requireNotNull(body["payload"]).jsonObject
+                    actions += action
+                    val answer = when (action) {
+                        "package.status" -> statusOverride ?: if (statusValid) """{"schema":1,"product":"foxhole","installed":true,"pinConfigured":$configured,"resetSupported":true${packageVersion?.let { ",\"version\":\"$it\"" }.orEmpty()}${openWrtVersion?.let { ",\"openWrtVersion\":\"$it\"" }.orEmpty()}}""" else "{}"
+                        "unlock" -> """{"token":"${"b".repeat(64)}","pinChangeRequired":false}"""
+                        "state" -> """{"revision":7}"""
+                        "setup.reset" -> {
+                            assertEquals("true", payload["confirm"]?.jsonPrimitive?.content)
+                            assertEquals("7", payload["revision"]?.jsonPrimitive?.content)
+                            resetObservation?.invoke()
+                            if (resetReplyLost) {
+                                null
+                            } else {
+                                configured = false
+                                """{"schema":1,"scope":"foxhole","reset":true,"revision":8,"token":"${"d".repeat(
+                                    64
+                                )}","pinChangeRequired":true}"""
+                            }
                         }
+                        "pin.change" -> """{"token":"${"e".repeat(64)}"}"""
+                        "pair.create" -> {
+                            val id = requireNotNull(payload["id"]).jsonPrimitive.content
+                            enrolled += id
+                            """{"id":"$id"}"""
+                        }
+                        "pair.unlock" -> """{"token":"p1.${"c".repeat(64)}"}"""
+                        "lock" -> "{}"
+                        else -> error("unexpected fixture action")
                     }
-                    "pin.change" -> """{"token":"${"e".repeat(64)}"}"""
-                    "pair.create" -> {
-                        val id = requireNotNull(payload["id"]).jsonPrimitive.content
-                        enrolled += id
-                        """{"id":"$id"}"""
-                    }
-                    "pair.unlock" -> """{"token":"p1.${"c".repeat(64)}"}"""
-                    "lock" -> "{}"
-                    else -> error("unexpected fixture action")
+                    FixtureCall(request, answer)
                 }
-                FixtureCall(request, answer)
-            })
+            )
         }
         val setup = object : RouterSetupService {
             override val installCatalog = RouterInstallCatalogTest.catalog(setOf(RouterInstallProtocol.HYSTERIA2))
@@ -112,25 +145,126 @@ class RouterDiscoveryCoordinatorTest {
                 if (!sshAvailable) throw IOException("no synthetic SSH endpoint")
                 return byteArrayOf(1, 2, 3)
             }
-            override suspend fun inspect(address: String, hostKey: ByteArray, password: CharArray,
-                selection: RouterInstallProtocolSelection): RouterInstallProposal = error("no password during discovery")
-            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error("no install during discovery")
+            override suspend fun inspect(
+                address: String,
+                hostKey: ByteArray,
+                password: CharArray,
+                selection: RouterInstallProtocolSelection
+            ): RouterInstallProposal = error("no password during discovery")
+            override suspend fun install(proposal: RouterInstallProposal): RouterInstallResult = error(
+                "no install during discovery"
+            )
         }
-        val coordinator = RouterWizardCoordinator(transport, store, "Phone", setup, object : RouterWizardProvisioner {
-            override val supportedInboundProtocols = setOf("hysteria2")
-            override val supportsHomeAutodetection = false
-        override suspend fun routerCountry(api: RouterPanelApi, session: RouterPanelSession) = "NL"
-            override suspend fun availableInboundProtocols(api: RouterPanelApi, session: RouterPanelSession) = supportedInboundProtocols
-            override suspend fun finish(api: RouterPanelApi, session: RouterPanelSession, pairing: RouterPairing,
-                options: RouterWizardOptions, selectedProfile: RouterProfileSelection?) = RouterWizardResult(pairing.id)
-        }, { null }, { true })
-        suspend fun find(addingNew: Boolean = false) = coroutineScope {
+        val coordinator = RouterWizardCoordinator(
+            transport,
+            store,
+            "Phone",
+            setup,
+            object : RouterWizardProvisioner {
+                override val supportedInboundProtocols = setOf("hysteria2")
+                override val supportsHomeAutodetection = false
+                override suspend fun routerCountry(api: RouterPanelApi, session: RouterPanelSession) = "NL"
+                override suspend fun availableInboundProtocols(
+                    api: RouterPanelApi,
+                    session: RouterPanelSession
+                ) = supportedInboundProtocols
+                override suspend fun finish(
+                    api: RouterPanelApi,
+                    session: RouterPanelSession,
+                    pairing: RouterPairing,
+                    options: RouterWizardOptions,
+                    selectedProfile: RouterProfileSelection?
+                ) = RouterWizardResult(pairing.id)
+            },
+            { null },
+            { true }
+        )
+        suspend fun find(
+            addingNew: Boolean = false,
+            openPairing: Boolean = false,
+            excludeCurrent: Boolean = false
+        ) = coroutineScope {
             coordinator.begin(RouterWizardPath.PAIR, "NL", addingNew = addingNew)
             // Await the owned operation on a real clock: production cleanup uses real IO.
-            launch(Dispatchers.Default) { coordinator.findRouter() }.join()
+            launch(Dispatchers.Default) { coordinator.findRouter(openPairing, excludeCurrent) }.join()
         }
-        fun oldPair() = RouterPairing(identity, "pair-" + "1".repeat(32), ByteArray(32) { 3 }, "Phone", true,
-            "server-" + "2".repeat(12), "3".repeat(64))
+        fun oldPair() = RouterPairing(
+            identity,
+            "pair-" + "1".repeat(32),
+            ByteArray(32) { 3 },
+            "Phone",
+            true,
+            "server-" + "2".repeat(12),
+            "3".repeat(64)
+        )
+    }
+
+    @Test fun findReportsAlreadyAddedOnlyAfterCheckingOtherDiscoveryCandidates() = runBlocking {
+        val f = Fixture()
+        val saved = f.oldPair()
+        f.store.value = saved
+        try {
+            f.find(addingNew = true, openPairing = true, excludeCurrent = true)
+            assertEquals(RouterDiscoveryIssue.ALREADY_ADDED, f.coordinator.state.value.discovery?.issue)
+            assertEquals(RouterWizardStage.ENTRY, f.coordinator.state.value.stage)
+            assertEquals(null, f.coordinator.state.value.error)
+            assertEquals(listOf("package.status"), f.actions)
+            val other = RouterTlsIdentity(RouterEndpoint("192.168.1.2"), "b".repeat(64))
+            f.advertised = listOf(other)
+            f.find(addingNew = true, openPairing = true, excludeCurrent = true)
+            assertEquals(null, f.coordinator.state.value.error)
+            assertEquals(RouterWizardStage.LOGIN, f.coordinator.state.value.stage)
+            assertEquals(other.endpoint.address, f.coordinator.state.value.discovery?.address)
+            assertEquals(RouterDiscoveryKind.INSTALLED, f.coordinator.state.value.discovery?.kind)
+            assertEquals(listOf("package.status", "package.status", "package.status"), f.actions)
+            assertEquals(0, f.store.saveCalls)
+            assertEquals(saved.identity, f.store.value?.identity)
+        } finally {
+            f.coordinator.close()
+            saved.clear()
+        }
+    }
+
+    @Test fun findOpensPinnedLoginDirectlyOnLegacyRamUpdaterError() = runBlocking {
+        val f = Fixture()
+        f.statusOverride = """{"_foxhole_error":"update_package_verification_failed"}"""
+        f.find(openPairing = true)
+        assertEquals(RouterDiscoveryIssue.UPDATE_VERIFICATION, f.coordinator.state.value.discovery?.issue)
+        assertEquals(RouterWizardStage.LOGIN, f.coordinator.state.value.stage)
+        assertEquals(listOf("package.status"), f.actions)
+        f.coordinator.login("567890".toCharArray())
+        assertEquals(RouterWizardStage.COMPLETE, f.coordinator.state.value.stage)
+        assertEquals(listOf("package.status", "unlock", "pair.create", "pair.unlock", "lock"), f.actions)
+        assertEquals(f.store.value?.id, f.coordinator.state.value.pairedId)
+        f.coordinator.close()
+    }
+
+    @Test fun findOpensTheOwnerPinForAnInstalledRouterAndKeepsForeignResponsesAtEntry() = runBlocking {
+        val ready = Fixture()
+        ready.find(openPairing = true)
+        assertEquals(RouterWizardStage.LOGIN, ready.coordinator.state.value.stage)
+        assertEquals(listOf("package.status"), ready.actions)
+        val unknown = Fixture(statusValid = false)
+        unknown.find(openPairing = true)
+        assertEquals(RouterWizardStage.ENTRY, unknown.coordinator.state.value.stage)
+        assertEquals(listOf("package.status"), unknown.actions)
+        ready.coordinator.close()
+        unknown.coordinator.close()
+    }
+
+    @Test fun legacyRecoveryRejectsChangedCertificateAndReset() = runBlocking {
+        val f = Fixture()
+        f.statusOverride = """{"_foxhole_error":"update_package_verification_failed"}"""
+        f.find()
+        f.coordinator.connectDiscovered(true)
+        assertEquals(RouterWizardError.UNSUPPORTED, f.coordinator.state.value.error)
+        f.find()
+        f.observedIdentity = identity.copy(certificateSha256 = "d".repeat(64))
+        f.coordinator.connectDiscovered()
+        assertEquals(RouterWizardError.IDENTITY, f.coordinator.state.value.error)
+        assertTrue(f.actions.all { it == "package.status" })
+        assertEquals(0, f.store.saveCalls)
+        f.coordinator.close()
     }
 
     @Test fun retryKeepsNotFoundVisibleThroughBeginAndPendingDiscovery() = runTest {
@@ -140,7 +274,10 @@ class RouterDiscoveryCoordinatorTest {
         val previous = requireNotNull(f.coordinator.state.value.discovery)
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        f.tlsInspection = { entered.complete(Unit); release.await() }
+        f.tlsInspection = {
+            entered.complete(Unit)
+            release.await()
+        }
         f.coordinator.begin(RouterWizardPath.PAIR, null, keepNotFoundPresentation = true)
         assertEquals(previous, f.coordinator.state.value.discovery)
         val job = launch { f.coordinator.findRouter() }
@@ -164,7 +301,10 @@ class RouterDiscoveryCoordinatorTest {
         assertEquals(null, f.coordinator.state.value.discovery)
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        f.tlsInspection = { entered.complete(Unit); release.await() }
+        f.tlsInspection = {
+            entered.complete(Unit)
+            release.await()
+        }
         val job = launch { f.coordinator.findRouter() }
         entered.await()
         assertTrue(f.coordinator.state.value.busy)
@@ -202,7 +342,10 @@ class RouterDiscoveryCoordinatorTest {
         val f = Fixture()
         val entered = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        f.discoveryAccess = { entered.complete(Unit); release.await() }
+        f.discoveryAccess = {
+            entered.complete(Unit)
+            release.await()
+        }
         f.coordinator.begin(RouterWizardPath.PAIR, "NL")
         val job = launch { f.coordinator.findRouter() }
         entered.await()
@@ -255,7 +398,8 @@ class RouterDiscoveryCoordinatorTest {
     }
 
     @Test fun installedDiscoveryIsTypedAndDoesNotSendAnyCredential() = runTest {
-        val f = Fixture(); f.find()
+        val f = Fixture()
+        f.find()
         assertEquals(RouterWizardStage.ENTRY, f.coordinator.state.value.stage)
         assertEquals(RouterDiscoveryKind.INSTALLED, f.coordinator.state.value.discovery?.kind)
         assertEquals(listOf("package.status"), f.actions)
@@ -266,25 +410,31 @@ class RouterDiscoveryCoordinatorTest {
     }
 
     @Test fun unconfiguredPackageRequiresAuthenticatedLuciSetupWithoutAnInitialPinAttempt() = runTest {
-        val f = Fixture(configured = false); f.find(); f.coordinator.connectDiscovered()
+        val f = Fixture(configured = false)
+        f.find()
+        f.coordinator.connectDiscovered()
         assertEquals(RouterWizardStage.PIN_SETUP_REQUIRED, f.coordinator.state.value.stage)
-        val secret = "1234".toCharArray(); f.coordinator.login(secret)
+        val secret = "1234".toCharArray()
+        f.coordinator.login(secret)
         assertArrayEquals(CharArray(4), secret)
         assertFalse(f.actions.contains("unlock"))
     }
 
     @Test fun sshReachabilityDoesNotClaimPackageAbsenceAndCanSelectInstallWithoutPassword() = runTest {
-        val f = Fixture(tlsAvailable = false); f.find()
+        val f = Fixture(tlsAvailable = false)
+        f.find()
         assertEquals(RouterDiscoveryKind.SSH_AVAILABLE, f.coordinator.state.value.discovery?.kind)
         assertEquals(null, f.coordinator.state.value.discovery?.pinConfigured)
         assertTrue(f.actions.isEmpty())
         f.coordinator.installDiscovered()
-        assertEquals(RouterWizardStage.PROTOCOLS, f.coordinator.state.value.stage)
+        assertTrue(f.actions.isEmpty())
+        assertEquals(RouterWizardStage.LOGIN, f.coordinator.state.value.stage)
         assertEquals(setOf(RouterInstallProtocol.HYSTERIA2), f.coordinator.state.value.installSelection?.protocols)
     }
 
     @Test fun foreignTlsMetadataIsUnknownAndDoesNotSilentlyChooseInstallation() = runTest {
-        val f = Fixture(statusValid = false); f.find()
+        val f = Fixture(statusValid = false)
+        f.find()
         assertEquals(RouterDiscoveryKind.UNKNOWN, f.coordinator.state.value.discovery?.kind)
         assertEquals(0, f.sshInspections)
         f.coordinator.installDiscovered()
@@ -304,7 +454,11 @@ class RouterDiscoveryCoordinatorTest {
             assertEquals(original.id, f.store.value?.id)
             assertEquals(original.identity, f.store.value?.identity)
             assertArrayEquals(original.credential, requireNotNull(f.store.value).credential)
-        } finally { f.coordinator.close(); original.clear(); f.store.value?.clear() }
+        } finally {
+            f.coordinator.close()
+            original.clear()
+            f.store.value?.clear()
+        }
     }
 
     @Test fun genericNetworkFailureDoesNotInventPackageAbsenceOrChooseSsh() = runTest {
@@ -319,8 +473,11 @@ class RouterDiscoveryCoordinatorTest {
     }
 
     @Test fun connectWithoutResetPreservesExistingPairingAndPendingSync() = runTest {
-        val f = Fixture(); f.store.value = f.oldPair()
-        f.find(); f.coordinator.connectDiscovered(); f.coordinator.login("567890".toCharArray())
+        val f = Fixture()
+        f.store.value = f.oldPair()
+        f.find()
+        f.coordinator.connectDiscovered()
+        f.coordinator.login("567890".toCharArray())
         assertEquals(RouterWizardStage.COMPLETE, f.coordinator.state.value.stage)
         assertFalse(f.actions.contains("setup.reset"))
         assertEquals("pair-" + "1".repeat(32), f.store.value?.id)
@@ -328,18 +485,25 @@ class RouterDiscoveryCoordinatorTest {
     }
 
     @Test fun resetAcknowledgmentRemovesOnlyOldRouterSyncIdentityAndCreatesFreshEnrollment() = runBlocking {
-        val f = Fixture(); f.store.value = f.oldPair()
+        val f = Fixture()
+        f.store.value = f.oldPair()
         val oldId = requireNotNull(f.store.value).id
         val oldKey = requireNotNull(f.store.value).credential.copyOf()
-        f.resetObservation = { assertEquals(oldId, f.store.value?.id); assertEquals("server-" + "2".repeat(12), f.store.value?.pendingServerId) }
-        f.find(); f.coordinator.connectDiscovered(resetFoxHole = true); f.coordinator.login("567890".toCharArray())
+        f.resetObservation = {
+            assertEquals(oldId, f.store.value?.id)
+            assertEquals("server-" + "2".repeat(12), f.store.value?.pendingServerId)
+        }
+        f.find()
+        f.coordinator.connectDiscovered(resetFoxHole = true)
+        f.coordinator.login("567890".toCharArray())
         assertEquals(RouterWizardStage.PIN_SETUP_REQUIRED, f.coordinator.state.value.stage)
         assertFalse(f.configured)
         assertEquals(null, f.store.value)
         // Initial PIN setup is performed in LuCI before authenticated rediscovery.
         assertFalse(f.actions.contains("pin.change"))
         f.configured = true
-        f.find(); f.coordinator.connectDiscovered()
+        f.find()
+        f.coordinator.connectDiscovered()
         val pin = "789012".toCharArray()
         f.coordinator.login(pin)
         assertArrayEquals(CharArray(6), pin)
@@ -352,8 +516,12 @@ class RouterDiscoveryCoordinatorTest {
     }
 
     @Test fun lostResetReplyRetainsTheOldPairAndPendingSyncForHonestRecovery() = runTest {
-        val f = Fixture(); f.store.value = f.oldPair(); f.resetReplyLost = true
-        f.find(); f.coordinator.connectDiscovered(resetFoxHole = true); f.coordinator.login("567890".toCharArray())
+        val f = Fixture()
+        f.store.value = f.oldPair()
+        f.resetReplyLost = true
+        f.find()
+        f.coordinator.connectDiscovered(resetFoxHole = true)
+        f.coordinator.login("567890".toCharArray())
         assertEquals(RouterWizardError.NETWORK, f.coordinator.state.value.error)
         assertEquals(RouterWizardStage.LOGIN, f.coordinator.state.value.stage)
         assertEquals("pair-" + "1".repeat(32), f.store.value?.id)
@@ -362,10 +530,16 @@ class RouterDiscoveryCoordinatorTest {
     }
 
     @Test fun anotherLocalPairCreatedDuringResetReplyIsPreservedAndNotReenrolled() = runTest {
-        val f = Fixture(); f.store.value = f.oldPair()
+        val f = Fixture()
+        f.store.value = f.oldPair()
         val replacement = RouterPairing.create(identity, "Other phone")
-        f.resetObservation = { f.store.value?.clear(); f.store.value = replacement.copy() }
-        f.find(); f.coordinator.connectDiscovered(resetFoxHole = true); f.coordinator.login("567890".toCharArray())
+        f.resetObservation = {
+            f.store.value?.clear()
+            f.store.value = replacement.copy()
+        }
+        f.find()
+        f.coordinator.connectDiscovered(resetFoxHole = true)
+        f.coordinator.login("567890".toCharArray())
         assertEquals(RouterWizardError.UNAVAILABLE, f.coordinator.state.value.error)
         assertEquals(replacement.id, f.store.value?.id)
         assertTrue(f.enrolled.isEmpty())
@@ -373,11 +547,17 @@ class RouterDiscoveryCoordinatorTest {
     }
 
     @Test fun resetAcknowledgmentPreservesAnUnrelatedRouterThroughFreshEnrollment() = runBlocking {
-        val f = Fixture(); f.store.value = f.oldPair()
-        val other = RouterPairing.create(RouterTlsIdentity(RouterEndpoint("192.168.50.1"), "f".repeat(64)), "Other router")
+        val f = Fixture()
+        f.store.value = f.oldPair()
+        val other = RouterPairing.create(
+            RouterTlsIdentity(RouterEndpoint("192.168.50.1"), "f".repeat(64)),
+            "Other router"
+        )
         f.store.otherRouter = other.copy()
         try {
-            f.find(); f.coordinator.connectDiscovered(resetFoxHole = true); f.coordinator.login("567890".toCharArray())
+            f.find()
+            f.coordinator.connectDiscovered(resetFoxHole = true)
+            f.coordinator.login("567890".toCharArray())
             assertEquals(RouterWizardStage.PIN_SETUP_REQUIRED, f.coordinator.state.value.stage)
             assertFalse(f.configured)
             assertEquals(null, f.coordinator.state.value.error)
@@ -385,7 +565,8 @@ class RouterDiscoveryCoordinatorTest {
             // Initial PIN setup is performed in LuCI before authenticated rediscovery.
             assertFalse(f.actions.contains("pin.change"))
             f.configured = true
-            f.find(addingNew = true); f.coordinator.connectDiscovered()
+            f.find(addingNew = true)
+            f.coordinator.connectDiscovered()
             val pin = "789012".toCharArray()
             f.coordinator.login(pin)
             assertArrayEquals(CharArray(6), pin)
@@ -397,7 +578,9 @@ class RouterDiscoveryCoordinatorTest {
             assertArrayEquals(other.credential, requireNotNull(f.store.otherRouter).credential)
         } finally {
             f.coordinator.close()
-            f.store.value?.clear(); f.store.otherRouter?.clear(); other.clear()
+            f.store.value?.clear()
+            f.store.otherRouter?.clear()
+            other.clear()
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.foxhole.guard.ui.cli
 
 import android.content.res.Resources
+import android.os.Build
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
@@ -9,12 +10,12 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -49,11 +51,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.AutoConnectReasonCode
 import com.foxhole.core.model.InterfaceMode
+import com.foxhole.core.model.Settings
 import com.foxhole.guard.R
 import com.foxhole.guard.core.security.LockState
 import com.foxhole.guard.ui.FoxholeBannerAction
@@ -108,18 +111,19 @@ import com.foxhole.guard.ui.unlockWithPassword
 import kotlinx.coroutines.delay
 
 @Composable
-fun CliApp(viewModel: HomeViewModel) {
+fun CliApp(viewModel: HomeViewModel, routerUpdate: @Composable () -> Unit = {}) {
     val colors = LocalCliColors.current
     val lockState by viewModel.lockState.collectAsStateWithLifecycle()
-    val interfaceMode by viewModel.interfaceMode.collectAsStateWithLifecycle()
+    val interfaceModeBinding = viewModel.interfaceMode.collectAsStateWithLifecycle()
+    val interfaceMode by interfaceModeBinding
 
-    var screen by rememberSaveable(
+    val screenBinding = rememberSaveable(
         stateSaver = Saver(
             save = { value -> value.name },
             restore = { name -> CliScreen.entries.firstOrNull { e -> e.name == name } ?: CliScreen.HOME },
         ),
     ) { mutableStateOf(CliScreen.HOME) }
-    var openRouterInSettings by rememberSaveable { mutableStateOf(false) }
+    var screen by screenBinding
     val appContext = LocalContext.current.applicationContext
     val terminalStrings = remember(appContext) { cliTerminalStrings(appContext.resources) }
     val terminal = rememberCliTerminalState(strings = terminalStrings)
@@ -134,20 +138,7 @@ fun CliApp(viewModel: HomeViewModel) {
         visible = CLI_EXPERIMENTAL_TOP_NOTICES_ENABLED && lockState == LockState.UNLOCKED &&
             (pending.action != null || pending.notice != null),
         noticeContent = {
-            pending.action?.let { banner ->
-                CliActionBannerRow(viewModel, banner, onClear = {
-                    if (pending.action == banner) pending.action = null
-                })
-            }
-            pending.notice?.let { notice ->
-                val noticeId = pending.noticeId
-                CliUserNoticeRow(
-                    notice = notice,
-                    noticeId = noticeId,
-                    lifetime = pending.lifetime,
-                    onDismiss = { if (pending.noticeId == noticeId) pending.notice = null },
-                )
-            }
+            CliPendingNoticeContent(viewModel, pending)
         },
     ) {
         CliTopNoticeHost()
@@ -164,59 +155,35 @@ fun CliApp(viewModel: HomeViewModel) {
             return@CliTopNoticeProvider
         }
 
+        routerUpdate()
+
         val homeFrontendReady by viewModel.homeFrontendReady.collectAsStateWithLifecycle()
         ReportDrawnWhen { homeFrontendReady }
 
-        CliQuickStartSheet(viewModel = viewModel)
-
-        val betaNoticeRequired by viewModel.betaNoticeRequired.collectAsStateWithLifecycle()
-        if (betaNoticeRequired) {
-            CliBetaNoticeSheet(onAcknowledge = viewModel::onBetaNoticeAcknowledged)
-        } else {
-            CliUpdateNoticeSheet(viewModel = viewModel)
-        }
-        CliConnectionHapticEffect(viewModel = viewModel)
+        CliStartupNotices(viewModel)
 
         CliRouteVisibilityEffect(viewModel = viewModel, screen = screen)
 
+        val routerDockVisibleBinding = viewModel.container.settingsRepository.navigation.routerDockShortcutVisible.collectAsStateWithLifecycle()
+        val routerDockVisible by routerDockVisibleBinding
         val dockScreens = rememberDockScreens(
             viewModel = viewModel,
             interfaceMode = interfaceMode,
             screen = screen,
+            routerShortcutVisible = routerDockVisible,
             onScreenRemoved = { removed ->
                 screen = if (removed == CliScreen.STATS) CliScreen.SETTINGS else CliScreen.HOME
             },
         )
-        val routerDockVisible by viewModel.container.settingsRepository.routerDockShortcutVisible.collectAsStateWithLifecycle()
-        val dockOrder by viewModel.container.settingsRepository.dockOptionalOrder.collectAsStateWithLifecycle()
-        val settingsHydrated by viewModel.container.settingsRepository.hydrated.collectAsStateWithLifecycle()
-        val visibleOptional = buildList {
-            if (CliScreen.WEBAPPS in dockScreens) add("WEBAPPS")
-            if (CliScreen.STATS in dockScreens) add("STATS")
-            if (routerDockVisible) add("ROUTER")
-        }
-        var previousOptional by remember { mutableStateOf<Set<String>?>(null) }
-        LaunchedEffect(settingsHydrated, visibleOptional) {
-            if (!settingsHydrated) return@LaunchedEffect
-            val actualSettings = viewModel.container.settingsRepository.settings.value
-            val active = buildList {
-                if (actualSettings.webApps.enabled && actualSettings.webApps.dockScreenEnabled) add("WEBAPPS")
-                if (actualSettings.ui.statisticsDockIconEnabled) add("STATS")
-                if (viewModel.container.settingsRepository.routerDockShortcutVisible.value) add("ROUTER")
-            }
-            val previous = previousOptional
-            var order = viewModel.container.settingsRepository.dockOptionalOrder.value
-            if (previous == null) order = order + active.filterNot(order::contains)
-            else active.filterNot(previous::contains).forEach { key -> order = order.filterNot { it == key } + key }
-            viewModel.container.settingsRepository.updateDockOptionalOrder(order)
-            previousOptional = active.toSet()
-        }
-        val openRouter: () -> Unit = {
-            openRouterInSettings = true
-            screen = CliScreen.SETTINGS
-        }
+        val dockOrderBinding = viewModel.container.settingsRepository.navigation.dockOptionalOrder.collectAsStateWithLifecycle()
+        ObserveDockShortcuts(viewModel, dockScreens, routerDockVisible)
+        val openRouter: () -> Unit = { screen = CliScreen.ROUTER }
 
-        BackHandler(enabled = screen != CliScreen.HOME) { screen = CliScreen.HOME }
+        val mapOriginBinding = rememberSaveable { mutableStateOf(CliScreen.HOME) }
+        var mapOrigin by mapOriginBinding
+        BackHandler(
+            enabled = screen != CliScreen.HOME
+        ) { screen = if (screen == CliScreen.MAP) mapOrigin else CliScreen.HOME }
 
         var bottomChromeHeightPx by remember { mutableIntStateOf(0) }
         val bottomChromeClearance = with(LocalDensity.current) { bottomChromeHeightPx.toDp() }
@@ -232,20 +199,9 @@ fun CliApp(viewModel: HomeViewModel) {
                         .background(colors.bg)
                         .clipToBounds(),
                 ) {
-                    CliTabPager(
-                        screen = screen,
-                        viewModel = viewModel,
-                        terminal = terminal,
-                        terminalListState = terminalListState,
-                        terminalFollowsOutput = terminalFollowsOutput,
-                        onTerminalFollowsOutputChanged = { terminalFollowsOutput = it },
-                        onOpenMap = { screen = CliScreen.MAP },
-                        onOpenProfiles = { screen = CliScreen.PROFILES },
-                        onOpenRouter = openRouter,
-                        openRouterRequested = openRouterInSettings,
-                        onRouterRequestConsumed = { openRouterInSettings = false },
-                        onRouterClosed = { openRouterInSettings = false; screen = CliScreen.HOME },
-                    )
+                    CliMainTabNavigator(viewModel, screenBinding, terminal, terminalListState, terminalFollowsOutput, {
+                        terminalFollowsOutput = it
+                    }, openRouter, mapOriginBinding)
                 }
                 Column(
                     modifier = Modifier
@@ -262,12 +218,12 @@ fun CliApp(viewModel: HomeViewModel) {
                             )
                         }
                     }
-                    CliHintBar(
-                        current = cliDockSelectedScreen(screen, interfaceMode),
-                        onSelect = { screen = it },
-                        screens = dockScreens,
-                        onRouterShortcut = openRouter.takeIf { routerDockVisible },
-                        optionalOrder = dockOrder,
+                    CliDockNavigation(
+                        interfaceModeBinding,
+                        screenBinding,
+                        dockScreens,
+                        dockOrderBinding,
+                        mapOriginBinding
                     )
                 }
                 CliWebAppOverlay(viewModel = viewModel)
@@ -275,6 +231,14 @@ fun CliApp(viewModel: HomeViewModel) {
         }
     }
 }
+
+private fun activeDockShortcuts(actualSettings: Settings, viewModel: HomeViewModel): List<String> =
+    buildList {
+        if (actualSettings.ui.activityDockOverride == true) add("MAP")
+        if (actualSettings.webApps.enabled && actualSettings.webApps.dockScreenEnabled) add("WEBAPPS")
+        if (actualSettings.ui.statisticsDockIconEnabled) add("STATS")
+        if (viewModel.container.settingsRepository.navigation.routerDockShortcutVisible.value) add("ROUTER")
+    }
 
 private class CliPendingBanners(
     actionState: MutableState<FoxholeBannerEvent?>,
@@ -307,8 +271,13 @@ private fun CliNoticeHapticEffect(pending: CliPendingBanners, visible: Boolean) 
     val noticeId = pending.noticeId
     LifecycleResumeEffect(visible, action, noticeId) {
         if (visible) {
-            if ((action != null && action != shownAction) || (notice != null && noticeId != shownNoticeId)) {
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            newNoticeHapticTone(action, shownAction, notice, noticeId, shownNoticeId)?.let { tone ->
+                val feedback = when (tone) {
+                    FoxholeBannerTone.SUCCESS -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CLOCK_TICK
+                    FoxholeBannerTone.ERROR -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+                    FoxholeBannerTone.INFO, FoxholeBannerTone.WARNING -> HapticFeedbackConstants.CLOCK_TICK
+                }
+                view.performHapticFeedback(feedback)
             }
             shownAction = action
             shownNoticeId = noticeId
@@ -360,19 +329,24 @@ private fun rememberDockScreens(
     viewModel: HomeViewModel,
     interfaceMode: InterfaceMode,
     screen: CliScreen,
+    routerShortcutVisible: Boolean,
     onScreenRemoved: (CliScreen) -> Unit,
 ): List<CliScreen> {
     val settingsRouteState by viewModel.settingsRouteState.collectAsStateWithLifecycle()
     val webAppsVisible = settingsRouteState.settings.webApps.enabled &&
         settingsRouteState.settings.webApps.dockScreenEnabled
     val statisticsDockIconEnabled = settingsRouteState.settings.ui.statisticsDockIconEnabled
-    val dockScreens = remember(webAppsVisible, statisticsDockIconEnabled, interfaceMode) {
-        cliDockScreens(
-            webAppsVisible = webAppsVisible,
-            statisticsDockIconEnabled = statisticsDockIconEnabled,
-            interfaceMode = interfaceMode,
-        )
-    }
+    val activityVisible = settingsRouteState.settings.ui.activityDockVisible
+    val dockScreens =
+        remember(webAppsVisible, statisticsDockIconEnabled, interfaceMode, activityVisible, routerShortcutVisible) {
+            cliDockScreens(
+                webAppsVisible = webAppsVisible,
+                statisticsDockIconEnabled = statisticsDockIconEnabled,
+                interfaceMode = interfaceMode,
+                activityVisible = activityVisible,
+                routerShortcutVisible = routerShortcutVisible,
+            )
+        }
     LaunchedEffect(webAppsVisible, statisticsDockIconEnabled, screen) {
         when {
             !webAppsVisible && screen == CliScreen.WEBAPPS -> onScreenRemoved(CliScreen.WEBAPPS)
@@ -386,14 +360,26 @@ internal fun cliDockScreens(
     webAppsVisible: Boolean,
     statisticsDockIconEnabled: Boolean,
     interfaceMode: InterfaceMode,
+    activityVisible: Boolean = interfaceMode == InterfaceMode.EXPERT,
+    routerShortcutVisible: Boolean = false,
 ): List<CliScreen> = CliScreen.entries.filter { screen ->
     (screen != CliScreen.WEBAPPS || webAppsVisible) &&
         (screen != CliScreen.STATS || statisticsDockIconEnabled) &&
-        (screen != CliScreen.MAP || interfaceMode == InterfaceMode.EXPERT)
+        (screen != CliScreen.MAP || activityVisible) &&
+        (screen != CliScreen.ROUTER || routerShortcutVisible)
 }
 
-internal fun cliDockSelectedScreen(screen: CliScreen, interfaceMode: InterfaceMode): CliScreen =
-    if (screen == CliScreen.MAP && interfaceMode == InterfaceMode.USER) CliScreen.HOME else screen
+internal fun cliDockSelectedScreen(
+    screen: CliScreen,
+    interfaceMode: InterfaceMode,
+    activityVisible: Boolean = interfaceMode == InterfaceMode.EXPERT,
+    mapOrigin: CliScreen = CliScreen.HOME,
+    routerShortcutVisible: Boolean = false,
+): CliScreen = when {
+    screen == CliScreen.ROUTER && !routerShortcutVisible -> CliScreen.HOME
+    screen == CliScreen.MAP && !activityVisible -> mapOrigin
+    else -> screen
+}
 
 @Composable
 private fun CliWebAppOverlay(viewModel: HomeViewModel) {
@@ -496,8 +482,6 @@ private fun CliTabPager(
     onOpenMap: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenRouter: () -> Unit,
-    openRouterRequested: Boolean,
-    onRouterRequestConsumed: () -> Unit,
     onRouterClosed: () -> Unit,
 ) {
     AnimatedContent(
@@ -521,8 +505,6 @@ private fun CliTabPager(
             onOpenMap = onOpenMap,
             onOpenProfiles = onOpenProfiles,
             onOpenRouter = onOpenRouter,
-            openRouterRequested = openRouterRequested,
-            onRouterRequestConsumed = onRouterRequestConsumed,
             onRouterClosed = onRouterClosed,
         )
     }
@@ -539,8 +521,6 @@ private fun CliTabContent(
     onOpenMap: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenRouter: () -> Unit,
-    openRouterRequested: Boolean,
-    onRouterRequestConsumed: () -> Unit,
     onRouterClosed: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize().testTag(cliScreenTag(target))) {
@@ -567,10 +547,10 @@ private fun CliTabContent(
             CliScreen.MAP -> CliMapScreen(viewModel = viewModel)
             CliScreen.WEBAPPS -> CliWebAppsScreen(viewModel = viewModel)
             CliScreen.STATS -> CliStatsScreen(viewModel = viewModel)
-            CliScreen.SETTINGS -> CliSettingsScreen(
+            CliScreen.SETTINGS, CliScreen.ROUTER -> CliSettingsScreen(
                 viewModel = viewModel,
-                openRouterRequested = openRouterRequested,
-                onRouterRequestConsumed = onRouterRequestConsumed,
+                routerPage = target == CliScreen.ROUTER,
+                onOpenRouter = onOpenRouter,
                 onRouterClosed = onRouterClosed,
             )
         }
@@ -707,6 +687,7 @@ private fun cliTerminalStrings(resources: Resources) = CliTerminalStrings(
     i2pStarting = resources.getString(R.string.cli_home_term_i2p_starting),
     i2pDiscovering = resources.getString(R.string.cli_home_term_i2p_discovering),
     i2pTunnels = resources.getString(R.string.cli_home_term_i2p_tunnels),
+    i2pWaiting = resources.getString(R.string.i2p_readiness_waiting),
     i2pTunnelsCount = resources.getString(R.string.cli_home_term_i2p_tunnels_count),
     i2pConnected = resources.getString(R.string.cli_home_term_i2p_connected),
     i2pStopped = resources.getString(R.string.cli_home_term_i2p_stopped),
@@ -741,4 +722,125 @@ private fun bannerTone(tone: FoxholeBannerTone): CliLineTone = when (tone) {
     FoxholeBannerTone.WARNING -> CliLineTone.WARN
     FoxholeBannerTone.SUCCESS -> CliLineTone.INFO
     FoxholeBannerTone.INFO -> CliLineTone.INFO
+}
+
+@Composable
+private fun CliPendingNoticeContent(
+    viewModel: HomeViewModel,
+    pending: CliPendingBanners,
+) {
+    pending.action?.let { banner ->
+        CliActionBannerRow(viewModel, banner, onClear = {
+            if (pending.action == banner) pending.action = null
+        })
+    }
+    pending.notice?.let { notice ->
+        val noticeId = pending.noticeId
+        CliUserNoticeRow(
+            notice = notice,
+            noticeId = noticeId,
+            lifetime = pending.lifetime,
+            onDismiss = { if (pending.noticeId == noticeId) pending.notice = null },
+        )
+    }
+}
+
+@Composable
+private fun CliMainTabNavigator(
+    viewModel: HomeViewModel,
+    screenBinding: MutableState<CliScreen>,
+    terminal: CliTerminalState,
+    terminalListState: LazyListState,
+    terminalFollowsOutput: Boolean,
+    onTerminalFollowsOutputChanged: (Boolean) -> Unit,
+    openRouter: () -> Unit,
+    mapOriginBinding: MutableState<CliScreen>,
+) {
+    var screen by screenBinding
+    var mapOrigin by mapOriginBinding
+    CliTabPager(
+        screen = screen,
+        viewModel = viewModel,
+        terminal = terminal,
+        terminalListState = terminalListState,
+        terminalFollowsOutput = terminalFollowsOutput,
+        onTerminalFollowsOutputChanged = onTerminalFollowsOutputChanged,
+        onOpenMap = {
+            mapOrigin = if (screen == CliScreen.SETTINGS) CliScreen.SETTINGS else CliScreen.HOME
+            screen = CliScreen.MAP
+        },
+        onOpenProfiles = { screen = CliScreen.PROFILES },
+        onOpenRouter = openRouter,
+        onRouterClosed = { screen = CliScreen.HOME },
+    )
+}
+
+@Composable
+private fun CliDockNavigation(
+    interfaceModeBinding: State<InterfaceMode>,
+    screenBinding: MutableState<CliScreen>,
+    dockScreens: List<CliScreen>,
+    dockOrderBinding: State<List<String>>,
+    mapOriginBinding: MutableState<CliScreen>,
+) {
+    val interfaceMode by interfaceModeBinding
+    var screen by screenBinding
+    val dockOrder by dockOrderBinding
+    var mapOrigin by mapOriginBinding
+    CliHintBar(
+        current = cliDockSelectedScreen(
+            screen,
+            interfaceMode,
+            CliScreen.MAP in dockScreens,
+            mapOrigin,
+            CliScreen.ROUTER in dockScreens
+        ),
+        onSelect = { target ->
+            if (target == CliScreen.MAP) {
+                mapOrigin = CliScreen.HOME
+            }
+            screen = target
+        },
+        screens = dockScreens,
+        optionalOrder = dockOrder,
+    )
+}
+
+@Composable
+private fun ObserveDockShortcuts(viewModel: HomeViewModel, dockScreens: List<CliScreen>, routerDockVisible: Boolean) {
+    val settingsHydrated by viewModel.container.settingsRepository.hydrated.collectAsStateWithLifecycle()
+    val visibleOptional = buildList {
+        if (CliScreen.MAP in dockScreens) add("MAP")
+        if (CliScreen.WEBAPPS in dockScreens) add("WEBAPPS")
+        if (CliScreen.STATS in dockScreens) add("STATS")
+        if (routerDockVisible) add("ROUTER")
+    }
+    var previousOptional by remember { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(settingsHydrated, visibleOptional) {
+        if (!settingsHydrated) return@LaunchedEffect
+        val actualSettings = viewModel.container.settingsRepository.settings.value
+        val active = activeDockShortcuts(actualSettings, viewModel)
+        val previous = previousOptional
+        var order = viewModel.container.settingsRepository.navigation.dockOptionalOrder.value
+        if (previous == null) {
+            order = order + active.filterNot(order::contains)
+        } else {
+            active.filterNot(previous::contains).forEach { key -> order = order.filterNot { it == key } + key }
+        }
+        viewModel.container.settingsRepository.navigation.updateDockOptionalOrder(order)
+        previousOptional = active.toSet()
+    }
+}
+
+@Composable
+private fun CliStartupNotices(viewModel: HomeViewModel) {
+    CliQuickStartSheet(viewModel = viewModel)
+
+    val betaNoticeRequired by viewModel.betaNoticeRequired.collectAsStateWithLifecycle()
+    if (betaNoticeRequired) {
+        CliBetaNoticeSheet(onAcknowledge = viewModel::onBetaNoticeAcknowledged)
+    } else {
+        CliUpdateNoticeSheet(viewModel = viewModel)
+    }
+    CliConnectionHapticEffect(viewModel = viewModel)
 }

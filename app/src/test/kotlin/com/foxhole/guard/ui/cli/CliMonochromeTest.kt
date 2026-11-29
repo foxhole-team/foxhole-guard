@@ -67,7 +67,7 @@ class CliMonochromeTest {
             assertEquals(Color.Black, cliColorsFor(ThemeMode.DARK, accent, true).bg)
             assertEquals(Color.White, cliColorsFor(ThemeMode.DARK, accent, true).accent)
             assertEquals(Color(0xFFCBCACA), cliColorsFor(ThemeMode.LIGHT, accent, true).bg)
-            assertEquals(cliColorsFor(ThemeMode.DARK, accent, true), cliColorsFor(ThemeMode.OLED, accent, true))
+            assertEquals(Color.Black, cliColorsFor(ThemeMode.OLED, accent, true).bg)
         }
         assertEquals(Color.White, cliColorsFor(ThemeMode.DARK, AccentColor.WHITE).accent)
         assertTrue(cliColorsFor(ThemeMode.LIGHT, AccentColor.WHITE).accent != Color.White)

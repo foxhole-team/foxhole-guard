@@ -57,13 +57,23 @@ class TunNetworkIdentityTest {
     @Test
     fun `replacement during fdinfo acquisition cannot validate a recycled descriptor`() {
         var owned = true
-        assertFalse(matches(readFdInfo = { owned = false; "iff:\ttun7\n" }, isCurrent = { owned }))
+        assertFalse(
+            matches(readFdInfo = {
+                owned = false
+                "iff:\ttun7\n"
+            }, isCurrent = { owned })
+        )
     }
 
     @Test
     fun `retired owner cannot read a descriptor belonging to its replacement`() {
         var read = false
-        assertFalse(matches(readFdInfo = { read = true; "iff:\ttun7\n" }, isCurrent = { false }))
+        assertFalse(
+            matches(readFdInfo = {
+                read = true
+                "iff:\ttun7\n"
+            }, isCurrent = { false })
+        )
         assertFalse(read)
     }
 

@@ -15,8 +15,10 @@ SOURCE_INPUTS = {
 }
 # Exact results of pinned stock common.py cdfdce8 signing removal.
 FDROID_STOCK_SIGNING_TRANSFORMS = {
-    '633f3b0609e2b4acffac2921c71d2a3aaeb0cbf1f93b36ad87e80f6023a0e605': 'c27347b6e1f4a4bf6cc2df72ae2e12e580982e9b797de202c38b910024b629c7',
-    'bb3fc5290b204bb9dad942787ba64c7949cf19cf0e46876749238e6ba9cbfd31': '268d4249b99b10356c966daf07c757f9af80432bdfbaf412a0e275055fd57f39',
+    (181, '1.0.7', '633f3b0609e2b4acffac2921c71d2a3aaeb0cbf1f93b36ad87e80f6023a0e605'): 'c27347b6e1f4a4bf6cc2df72ae2e12e580982e9b797de202c38b910024b629c7',
+    (181, '1.0.7', 'bb3fc5290b204bb9dad942787ba64c7949cf19cf0e46876749238e6ba9cbfd31'): '268d4249b99b10356c966daf07c757f9af80432bdfbaf412a0e275055fd57f39',
+    (182, '1.0.8', '3e5a0a074afc8dfedf90fae95c2284e774bc91894509bc3d738c66d6cf2bf1b5'): 'b14460c22ef584a64605c5154c263154b8e4460bf7fad40202402145961812d2',
+    (182, '1.0.8', 'b72d49a903c9ec2f0698771ab12f365fb7d453c5d0ed721da6df6e88ec615775'): '626baf54abc6f5158723abcaf66a5e6b6ce682de0e00f08c3061ea6e0fb35f25',
 }
 NIO = 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
 NIO_CONFIG = 'com.android.tools:desugar_jdk_libs_configuration_nio:2.1.5'
@@ -307,8 +309,8 @@ def load_bundle(repo, bundle, expected_manifest, *, expected_producer=None, fdro
     need(type(fdroid_unsigned_source) is bool, 'Explicit F-Droid source mode required')
     if fdroid_unsigned_source:
         # Exact signing-only transform captured with stock F-Droid common.py cdfdce8.
-        need(producer['versionCode'] == 181 and producer['versionName'] == '1.0.7' and
-             producer['sourceInputs'].get('app/build.gradle.kts') in FDROID_STOCK_SIGNING_TRANSFORMS,
+        signing_projection = (producer['versionCode'], producer['versionName'], producer['sourceInputs'].get('app/build.gradle.kts'))
+        need(signing_projection in FDROID_STOCK_SIGNING_TRANSFORMS,
              'Unknown original source for F-Droid signing projection')
     payload = rows(producer['payloadFiles'], 'path')
     need(set(payload) == set(checked) - {'PRODUCER.json'}, 'producer payload closure differs')
@@ -362,7 +364,7 @@ def load_bundle(repo, bundle, expected_manifest, *, expected_producer=None, fdro
     for name, digest in producer['sourceInputs'].items():
         expected_source = digest
         if fdroid_unsigned_source and name == 'app/build.gradle.kts':
-            expected_source = FDROID_STOCK_SIGNING_TRANSFORMS[digest]
+            expected_source = FDROID_STOCK_SIGNING_TRANSFORMS[signing_projection]
         need(sha(read(member(repo, name))) == pin(expected_source), 'current consumer source is stale: ' + name)
     # No unsigned source projection is invented; actual final180 stock-transform proof remains required.
     return checked, producer

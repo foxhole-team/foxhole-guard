@@ -2,6 +2,7 @@ package com.foxhole.guard.ui.cli
 
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.foxhole.guard.kotlinSnippet
 import com.foxhole.guard.ui.cli.components.CLI_BUTTON_LEADING_ICON_DROP
 import com.foxhole.guard.ui.cli.components.CLI_BUTTON_LEADING_ICON_SIZE
 import com.foxhole.guard.ui.cli.components.cliStatusDotAnimates
@@ -78,7 +79,9 @@ internal class CliMotionAndScaleContractTest {
         assertEquals(18.dp, CLI_BUTTON_LEADING_ICON_SIZE)
         assertEquals((-1).dp, CLI_BUTTON_LEADING_ICON_DROP)
         assertTrue(button.contains(".size(CLI_BUTTON_LEADING_ICON_SIZE)"))
-        assertTrue(button.contains(".offset(y = CLI_BUTTON_LEADING_ICON_DROP)"))
+        assertTrue(button.contains("iconOffsetY: Dp = CLI_BUTTON_LEADING_ICON_DROP"))
+        assertTrue(button.contains("offsetY = iconOffsetY"))
+        assertTrue(button.contains(".offset(y = offsetY)"))
         assertTrue(button.contains("iconContent != null -> Box("))
         assertTrue(button.contains("scaleX = CLI_ICON_DRAW_SCALE"))
         assertTrue(button.contains("scaleY = CLI_ICON_DRAW_SCALE"))
@@ -95,7 +98,7 @@ internal class CliMotionAndScaleContractTest {
         assertFalse(motion.contains("cliPanelSwap"))
         assertFalse(motion.contains("plain: Boolean"))
         assertFalse(motion.contains("initialOffsetX = { full -> full * direction }"))
-        assertTrue(app.contains("BackHandler(enabled = screen != CliScreen.HOME)"))
+        assertTrue(kotlinSnippet("BackHandler(enabled = screen != CliScreen.HOME)").containsMatchIn(app))
         assertFalse(app.contains("PredictiveBackHandler"))
         assertFalse(app.contains("backPeek"))
     }
@@ -225,7 +228,7 @@ internal class CliMotionAndScaleContractTest {
     fun `home brand status and terminal footnotes use shared semantic roles`() {
         val terminal = cli("home/CliHomeTerminal.kt")
 
-        assertTrue(terminal.contains("style = cliDisplayStyle(\"FOXHOLE GUARD\").copy("))
+        assertTrue(kotlinSnippet("val base = cliDisplayStyle(\"FOXHOLE GUARD\").copy(").containsMatchIn(terminal))
         assertTrue(
             terminal.contains("val baseStatusStyle = cliTypography(pixelArtEnabled = false).button.copy("),
         )
@@ -330,7 +333,7 @@ internal class CliMotionAndScaleContractTest {
         cliPixelFontSizeForMonoSp(base * 1.1f * CLI_UNIFIED_METRIC_SCALE)
 
     @Test
-    fun `selected vpn profile and protocol markers stay static`() {
+    fun `selected VPN profiles pulse and protocol option markers stay static`() {
         val rows = cli("components/CliRows.kt")
         val panel = cli("components/CliPanel.kt")
         val homeSelector = cli("home/CliProfileQuickSelector.kt")
@@ -345,9 +348,9 @@ internal class CliMotionAndScaleContractTest {
         assertFalse(activeDot.contains("animateFloat"))
         assertFalse(activeDot.contains("graphicsLayer"))
         assertFalse(activeDot.contains("CLI_ATTENTION_PULSE_MS"))
-        assertTrue(cli("profiles/CliProfileListItem.kt").contains("CliActiveDot(active = true)"))
+        assertTrue(cli("profiles/CliProfileListItem.kt").contains("CliActiveDot(active = true, pulsing = true)"))
         assertTrue(cli("profiles/CliProtocolDropdown.kt").contains("CliActiveDot(active = true)"))
-        assertTrue(homeSelector.contains("CliActiveDot(active = active)"))
+        assertTrue(homeSelector.contains("CliActiveDot(active = active, pulsing = true)"))
         val profileRow = cli("profiles/CliProfileListItem.kt")
             .substringAfter("private fun CliProfileRow(")
             .substringBefore("private fun ProfileTableLeadingCell(")

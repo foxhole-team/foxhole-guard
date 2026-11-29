@@ -31,6 +31,7 @@ internal fun CliConfirmSheet(
     note: String? = null,
     confirmTag: String? = null,
     cancelTag: String? = null,
+    secondaryLabel: String? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val colors = LocalCliColors.current
@@ -39,7 +40,7 @@ internal fun CliConfirmSheet(
         modifier = modifier,
         title = title,
         icon = icon,
-        closeActionTag = cancelTag,
+        closeAction = CliSheetCloseAction(tag = cancelTag),
     ) {
         Text(
             text = cliLabelText(question),
@@ -56,7 +57,15 @@ internal fun CliConfirmSheet(
         }
         Spacer(modifier = Modifier.height(CliSpacing.md))
         CliSheetActionsRow(
-            actions = listOf(
+            actions = listOfNotNull(
+                secondaryLabel?.let {
+                    CliSheetAction(
+                        label = it,
+                        onClick = onDismiss,
+                        tone = CliSheetActionTone.ACCENT,
+                        dismissAfterClick = true
+                    )
+                },
                 CliSheetAction(
                     label = confirmLabel ?: stringResource(R.string.cli_common_yes_confirm),
                     onClick = onConfirm,
@@ -64,6 +73,8 @@ internal fun CliConfirmSheet(
                     dismissAfterClick = true,
                 ),
             ),
+            horizontal = secondaryLabel != null,
+            labelLines = if (secondaryLabel != null) 2 else 1,
         )
     }
 }
@@ -84,12 +95,14 @@ internal fun CliSheetActionsRow(
     actions: List<CliSheetAction>,
     modifier: Modifier = Modifier,
     horizontal: Boolean = false,
+    labelLines: Int = 1,
 ) {
     val colors = LocalCliColors.current
     val dismissAfter = LocalCliBottomSheetDismissAfter.current
     val actionButton: @Composable (CliSheetAction, Modifier) -> Unit = { action, buttonModifier ->
         CliButton(
             label = action.label,
+            labelLines = labelLines,
             color = when (action.tone) {
                 CliSheetActionTone.CONFIRM -> colors.ok
                 CliSheetActionTone.DESTRUCTIVE -> colors.err

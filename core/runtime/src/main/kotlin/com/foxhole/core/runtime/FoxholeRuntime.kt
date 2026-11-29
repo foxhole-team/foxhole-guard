@@ -3,10 +3,44 @@ package com.foxhole.core.runtime
 import com.foxhole.core.model.LanProxyStatusSnapshot
 import com.foxhole.core.model.LanProxyUnavailableReason
 import com.foxhole.core.model.LocalProxyStatusSnapshot
+import com.foxhole.core.model.LocalProxyUpstream
 import com.foxhole.core.model.VpnSession
 import java.net.InetAddress
 
-interface FoxholeRuntime : RuntimeNetworkChangeSource, RuntimeDnsRuleSetInstallSource {
+/** Runtime-owned proxy endpoints and session-bound leases. */
+interface RuntimeProxyControl {
+    fun syncLanProxy(
+        request: LanProxyRequest?,
+        blocked: LanProxyUnavailableReason? = null,
+    ): LanProxyStatusSnapshot = LanProxyStatusSnapshot()
+
+    fun lanProxyStatus(): LanProxyStatusSnapshot = LanProxyStatusSnapshot()
+
+    fun syncLocalProxy(request: LocalProxyRequest?): LocalProxyStatusSnapshot = LocalProxyStatusSnapshot()
+
+    fun localProxyStatus(): LocalProxyStatusSnapshot = LocalProxyStatusSnapshot()
+
+    suspend fun acquireI2pdEgressProxy(
+        upstream: LocalProxyUpstream,
+        isOwnerCurrent: () -> Boolean,
+    ): I2pdEgressLease? = null
+
+    suspend fun releaseI2pdEgressProxy(expected: I2pdEgressLease) {}
+
+    fun syncTorProbeProxy(owner: TorProbeProxyOwner?): Result<TorProbeProxyLease?> =
+        Result.failure(TorProbeProxyUnavailableException(TorProbeProxyFailure.NO_RUNTIME))
+
+    /** Read-only current lease; credentials never leave process memory or enter settings. */
+    fun torProbeProxyLease(): TorProbeProxyLease? = null
+
+    /** Current owner-correlated typed failure; carries no network identity or credentials. */
+    fun torProbeProxyIssue(): TorProbeProxyIssue? = null
+
+    fun releaseTorProbeProxy(owner: TorProbeProxyOwner): Result<Boolean> =
+        Result.failure(TorProbeProxyUnavailableException(TorProbeProxyFailure.NO_RUNTIME))
+}
+
+interface FoxholeRuntime : RuntimeNetworkChangeSource, RuntimeDnsRuleSetInstallSource, RuntimeProxyControl {
     suspend fun start(session: VpnSession, host: RuntimeServiceHost): Result<Unit>
 
     suspend fun reload(session: VpnSession, host: RuntimeServiceHost): Result<Unit>
@@ -51,29 +85,6 @@ interface FoxholeRuntime : RuntimeNetworkChangeSource, RuntimeDnsRuleSetInstallS
         signature: ByteArray,
         artifact: ByteArray,
     ): RuntimeDnsRuleSetInstallOutcome = RuntimeDnsRuleSetInstallOutcome.Deferred
-
-    fun syncLanProxy(
-        request: LanProxyRequest?,
-        blocked: LanProxyUnavailableReason? = null,
-    ): LanProxyStatusSnapshot = LanProxyStatusSnapshot()
-
-    fun lanProxyStatus(): LanProxyStatusSnapshot = LanProxyStatusSnapshot()
-
-    fun syncLocalProxy(request: LocalProxyRequest?): LocalProxyStatusSnapshot = LocalProxyStatusSnapshot()
-
-    fun localProxyStatus(): LocalProxyStatusSnapshot = LocalProxyStatusSnapshot()
-
-    fun syncTorProbeProxy(owner: TorProbeProxyOwner?): Result<TorProbeProxyLease?> =
-        Result.failure(TorProbeProxyUnavailableException(TorProbeProxyFailure.NO_RUNTIME))
-
-    /** Read-only current lease; credentials never leave process memory or enter settings. */
-    fun torProbeProxyLease(): TorProbeProxyLease? = null
-
-    /** Current owner-correlated typed failure; carries no network identity or credentials. */
-    fun torProbeProxyIssue(): TorProbeProxyIssue? = null
-
-    fun releaseTorProbeProxy(owner: TorProbeProxyOwner): Result<Boolean> =
-        Result.failure(TorProbeProxyUnavailableException(TorProbeProxyFailure.NO_RUNTIME))
 
     fun revokeFlows(target: RevokeTarget): RevokeOutcome = RevokeOutcome.NotRunning
 

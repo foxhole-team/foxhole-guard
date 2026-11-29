@@ -22,7 +22,10 @@ internal class RouterHomeVpnConnection private constructor(
     fun requireCurrent() {
         accessCheck()
         if (!isHomeVpn(manager.getNetworkCapabilities(network)) ||
-            manager.getLinkProperties(network)?.reachesHomeRouter(endpoint) != true) throw RouterHomeVpnRequired()
+            manager.getLinkProperties(network)?.reachesHomeRouter(endpoint) != true
+        ) {
+            throw RouterHomeVpnRequired()
+        }
     }
 
     // This socket stays inside the selected VPN. It must never be protected or bound to an underlying network.
@@ -31,27 +34,55 @@ internal class RouterHomeVpnConnection private constructor(
     val socketFactory: SocketFactory = object : SocketFactory() {
         override fun createSocket(): Socket = this@RouterHomeVpnConnection.createSocket()
         override fun createSocket(host: String, port: Int): Socket = connected(host, port)
-        override fun createSocket(address: InetAddress, port: Int): Socket = connected(address.hostAddress.orEmpty(), port)
-        override fun createSocket(host: String, port: Int, local: InetAddress, localPort: Int): Socket = throw RouterHomeVpnRequired()
-        override fun createSocket(address: InetAddress, port: Int, local: InetAddress, localPort: Int): Socket = throw RouterHomeVpnRequired()
+        override fun createSocket(address: InetAddress, port: Int): Socket = connected(
+            address.hostAddress.orEmpty(),
+            port
+        )
+        override fun createSocket(
+            host: String,
+            port: Int,
+            local: InetAddress,
+            localPort: Int
+        ): Socket = throw RouterHomeVpnRequired()
+        override fun createSocket(
+            address: InetAddress,
+            port: Int,
+            local: InetAddress,
+            localPort: Int
+        ): Socket = throw RouterHomeVpnRequired()
         private fun connected(host: String, port: Int): Socket {
             if (host != endpoint.address || port != endpoint.port) throw RouterHomeVpnRequired()
             return createSocket().apply {
-                try { connect(endpoint.socketAddress(), 15000); requireCurrent() }
-                catch (failure: Exception) { close(); throw failure }
+                try {
+                    connect(endpoint.socketAddress(), 15000)
+                    requireCurrent()
+                } catch (failure: Exception) {
+                    close()
+                    throw failure
+                }
             }
         }
     }
 
     companion object {
-        fun select(manager: ConnectivityManager, endpoint: RouterEndpoint, accessCheck: () -> Unit, expectedNetworkHandle: Long? = null): RouterHomeVpnConnection {
+        fun select(
+            manager: ConnectivityManager,
+            endpoint: RouterEndpoint,
+            accessCheck: () -> Unit,
+            expectedNetworkHandle: Long? = null
+        ): RouterHomeVpnConnection {
             accessCheck()
             val candidates = manager.allNetworks.filter { network ->
                 (expectedNetworkHandle == null || network.networkHandle == expectedNetworkHandle) &&
                     isHomeVpn(manager.getNetworkCapabilities(network)) &&
                     manager.getLinkProperties(network)?.reachesHomeRouter(endpoint) == true
             }
-            return RouterHomeVpnConnection(manager, candidates.singleOrNull() ?: throw RouterHomeVpnRequired(), endpoint, accessCheck)
+            return RouterHomeVpnConnection(
+                manager,
+                candidates.singleOrNull() ?: throw RouterHomeVpnRequired(),
+                endpoint,
+                accessCheck
+            )
         }
     }
 }

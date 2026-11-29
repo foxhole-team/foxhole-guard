@@ -8,6 +8,7 @@ import android.os.Process
 import com.foxhole.guard.BuildConfig
 import java.io.File
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
 class AppUpdateApkVerifier(
@@ -23,18 +24,7 @@ class AppUpdateApkVerifier(
             if (!apk.isFile || apk.length() !in 1..(256L * 1024 * 1024)) {
                 throw AppUpdateVerificationException("downloaded package size is invalid")
             }
-            val digest = MessageDigest.getInstance("SHA-256")
-            apk.inputStream().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    digest.update(buffer, 0, count)
-                }
-            }
-            if (!digest.digest().joinToString("") { "%02x".format(it) }.equals(manifest.apkSha256, ignoreCase = true)) {
-                throw AppUpdateVerificationException("downloaded package digest differs from the manifest")
-            }
+            verifyDigest(apk, manifest.apkSha256)
             val packageManager = appContext.packageManager
             val archive =
                 packageManager.getPackageArchiveInfo(apk.absolutePath, SIGNING_FLAGS)
@@ -51,28 +41,52 @@ class AppUpdateApkVerifier(
                 )
             }
             val installed = packageManager.getPackageInfo(appContext.packageName, SIGNING_FLAGS)
-            if (archiveVersionCode <= installed.longVersionCodeCompat() || archive.versionName != manifest.versionName ||
-                archive.applicationInfo?.minSdkVersion?.let { it > Build.VERSION.SDK_INT } != false ||
-                !archive.splitNames.isNullOrEmpty()
-            ) {
-                throw AppUpdateVerificationException("downloaded package is not a compatible newer base package")
-            }
-            val installedPaths = listOf(appContext.applicationInfo.sourceDir) + appContext.applicationInfo.splitSourceDirs.orEmpty()
-            val installedAbis = installedPaths.flatMap { appUpdateApkNativeLibraries(File(it)).keys }.toSet()
-            val supportedAbis = if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS
-            val runningAbi = appUpdateRunningAbi(installedAbis, supportedAbis.toList())
-            if (!appUpdateNativeProfileCompatible(
-                    runningAbi,
-                    appUpdateApkNativeLibraries(apk),
-                    BuildConfig.UPDATE_MANIFEST_ASSET == AppUpdateClient.ARMV7_MANIFEST_ASSET_NAME,
-                )
-            ) {
-                throw AppUpdateVerificationException("native ABI profile differs from the installed build")
-            }
+            verifyBaseVersion(archive, archiveVersionCode, installed, manifest)
+            verifyNativeProfile(apk)
             if (!appUpdateSignersMatch(installed.signerDigests(), archive.signerDigests())) {
                 throw AppUpdateVerificationException("signing certificate differs from the installed app")
             }
         }
+
+    private fun verifyDigest(apk: File, expected: String) {
+        val digest = MessageDigest.getInstance("SHA-256")
+        apk.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        if (!digest.digest().joinToString("") { "%02x".format(it) }.equals(expected, ignoreCase = true)) {
+            throw AppUpdateVerificationException("downloaded package digest differs from the manifest")
+        }
+    }
+
+    private fun verifyNativeProfile(apk: File) {
+        val installedPaths = listOf(appContext.applicationInfo.sourceDir) + appContext.applicationInfo.splitSourceDirs.orEmpty()
+        val installedAbis = installedPaths.flatMap { appUpdateApkNativeLibraries(File(it)).keys }.toSet()
+        val supportedAbis = if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS
+        val runningAbi = appUpdateRunningAbi(installedAbis, supportedAbis.toList())
+        if (!appUpdateNativeProfileCompatible(
+                runningAbi,
+                appUpdateApkNativeLibraries(apk),
+                BuildConfig.UPDATE_MANIFEST_ASSET == AppUpdateClient.ARMV7_MANIFEST_ASSET_NAME,
+            )
+        ) {
+            throw AppUpdateVerificationException("native ABI profile differs from the installed build")
+        }
+    }
+
+    private fun verifyBaseVersion(archive: PackageInfo, archiveVersionCode: Long, installed: PackageInfo, manifest: AppUpdateManifest) {
+        val newerVersion = archiveVersionCode > installed.longVersionCodeCompat() && archive.versionName == manifest.versionName
+        if (!newerVersion ||
+            archive.applicationInfo?.minSdkVersion?.let { it > Build.VERSION.SDK_INT } != false ||
+            !archive.splitNames.isNullOrEmpty()
+        ) {
+            throw AppUpdateVerificationException("downloaded package is not a compatible newer base package")
+        }
+    }
 
     private fun PackageInfo.longVersionCodeCompat(): Long =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -116,7 +130,11 @@ internal fun appUpdateSignersMatch(
 ): Boolean = installed == setOf(AppUpdatePolicy.RELEASE_CERT_SHA256) && installed == candidate
 
 internal val appUpdateRequiredNativeLibraries = setOf(
-    "libfoxhole_native.so", "libfoxhole_sentinel_yara.so", "libi2pd.so", "liblyrebird.so", "libconjure_client.so",
+    "libfoxhole_native.so",
+    "libfoxhole_sentinel_yara.so",
+    "libi2pd.so",
+    "liblyrebird.so",
+    "libconjure_client.so",
 )
 
 internal fun appUpdateRunningAbi(installedAbis: Set<String>, supportedAbis: List<String>): String? =
@@ -143,36 +161,58 @@ internal fun appUpdateApkNativeLibraries(apk: File): Map<String, Set<String>> = 
         if (nativeEntries > 256 || entry.isDirectory || entry.size < 20) {
             throw AppUpdateVerificationException("invalid native library entry")
         }
-        val parts = entry.name.split('/')
-        if (parts.size != 3 || parts.any { it.isEmpty() || it == "." || it == ".." } ||
-            entry.name.any { it == '\\' || it == ':' || it.isISOControl() }
-        ) throw AppUpdateVerificationException("invalid native library path")
-        val expected = when (parts[1]) {
-            "armeabi-v7a" -> 1 to 40
-            "arm64-v8a" -> 2 to 183
-            "x86" -> 1 to 3
-            "x86_64" -> 2 to 62
-            else -> throw AppUpdateVerificationException("unknown native ABI")
-        }
-        val header = ByteArray(20)
-        var bytesRead = 0
-        zip.getInputStream(entry).use { stream ->
-            while (bytesRead < header.size) {
-                val count = stream.read(header, bytesRead, header.size - bytesRead)
-                if (count <= 0) break
-                bytesRead += count
-            }
-        }
-        val machine = if (bytesRead == 20) (header[18].toInt() and 255) or ((header[19].toInt() and 255) shl 8) else -1
-        if (bytesRead != 20 || header.take(4) != listOf(127.toByte(), 69.toByte(), 76.toByte(), 70.toByte()) ||
-            header[4].toInt() != expected.first || header[5].toInt() != 1 || header[6].toInt() != 1 || machine != expected.second
-        ) throw AppUpdateVerificationException("native ELF differs from its advertised ABI")
+        val parts = entry.checkedNativePath()
+        zip.verifyEntryAbi(entry, parts[1])
         if (!result.getOrPut(parts[1]) { linkedSetOf() }.add(parts[2])) {
             throw AppUpdateVerificationException("duplicate native library")
         }
     }
     result
 }
+
+private fun ZipEntry.checkedNativePath(): List<String> {
+    val parts = name.split('/')
+    val validSegments = parts.size == 3 && parts.none { it.isEmpty() || it == "." || it == ".." }
+    if (!validSegments || name.any { it in "\\:" || it.isISOControl() }) {
+        throw AppUpdateVerificationException("invalid native library path")
+    }
+    return parts
+}
+
+private fun ZipFile.verifyEntryAbi(entry: ZipEntry, abi: String) {
+    val expected = expectedElfIdentity(abi)
+    val header = ByteArray(20)
+    var bytesRead = 0
+    getInputStream(entry).use { stream ->
+        while (bytesRead < header.size) {
+            val count = stream.read(header, bytesRead, header.size - bytesRead)
+            if (count <= 0) break
+            bytesRead += count
+        }
+    }
+    val machine = (header[18].toInt() and 255) or ((header[19].toInt() and 255) shl 8)
+    val magic = hasElfSignature(bytesRead, header)
+    val littleEndianElf = header[5].toInt() == 1 && header[6].toInt() == 1
+    val matchesAbi = header[4].toInt() == expected.first && machine == expected.second
+    if (!magic || !littleEndianElf || !matchesAbi) {
+        throw AppUpdateVerificationException(
+            "native ELF differs from its advertised ABI"
+        )
+    }
+}
+
+private fun expectedElfIdentity(abi: String): Pair<Int, Int> =
+    when (abi) {
+        "armeabi-v7a" -> 1 to 40
+        "arm64-v8a" -> 2 to 183
+        "x86" -> 1 to 3
+        "x86_64" -> 2 to 62
+        else -> throw AppUpdateVerificationException("unknown native ABI")
+    }
+
+private fun hasElfSignature(bytesRead: Int, header: ByteArray): Boolean =
+    bytesRead == header.size && header[0] == 127.toByte() && header[1] == 'E'.code.toByte() &&
+        header[2] == 'L'.code.toByte() && header[3] == 'F'.code.toByte()
 
 internal fun ByteArray.sha256HexDigest(): String =
     MessageDigest.getInstance("SHA-256").digest(this).joinToString("") { byte -> "%02x".format(byte) }

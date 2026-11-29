@@ -1,0 +1,14 @@
+<resources>
+    <string name="router_find_intro">Установите совместимый FoxHole OpenWrt Client по официальной %1$s</string>
+    <string name="router_find_instruction_link">инструкции</string>
+    <string name="router_find_already_added">Обнаруженный роутер уже был добавлен ранее. Других доступных устройств не обнаружено.</string>
+    <string name="router_find_brand">Бренд</string>
+    <string name="router_find_model">Модель</string>
+    <string name="router_find_ram_note">Установка только в RAM. Ряд функций недоступен из-за ограниченной памяти роутера.</string>
+    <string name="router_search_connections">Поиск доступных подключений</string>
+    <string name="router_search_no_devices">Доступных для подключения устройств не обнаружено</string>
+    <string name="router_manual_address_title">Введите IP-адрес роутера</string>
+    <string name="router_manual_address_label">IP-адрес</string>
+    <string name="router_manual_address_part">IP-адрес, часть %1$d</string>
+    <string name="router_manual_check_connection">Проверить подключение</string>
+</resources>

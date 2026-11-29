@@ -1,16 +1,16 @@
 package com.foxhole.guard.router
 
-import java.io.ByteArrayInputStream
-import java.io.InputStream
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.ConcurrentLinkedQueue
-import kotlin.concurrent.thread
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 class RouterInstallProgressTest {
     @Test fun unknownLengthAndNonTransferStagesHaveNoInventedPercentage() {
@@ -51,7 +51,11 @@ class RouterInstallProgressTest {
         val release = CountDownLatch(1)
         val events = ConcurrentLinkedQueue<RouterInstallProgress>()
         val source = object : InputStream() {
-            override fun read(): Int { entered.countDown(); release.await(2, TimeUnit.SECONDS); return 1 }
+            override fun read(): Int {
+                entered.countDown()
+                release.await(2, TimeUnit.SECONDS)
+                return 1
+            }
             override fun close() { release.countDown() }
         }
         val input = RouterInstallInputStream(source, 1, events::add)

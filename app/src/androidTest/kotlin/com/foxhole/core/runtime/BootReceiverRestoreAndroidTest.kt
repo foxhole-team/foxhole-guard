@@ -11,6 +11,7 @@ import com.foxhole.guard.FoxholeApplication
 import com.foxhole.guard.core.settings.updateDnsReplaceSystemDns
 import com.foxhole.guard.core.settings.updateFirewallEnabled
 import com.foxhole.guard.core.settings.updateTrafficMode
+import com.foxhole.guard.runtime.recoverAfterPackageReplace
 import com.foxhole.guard.runtime.handleBootReceiverAction
 import java.io.FileInputStream
 import kotlinx.coroutines.delay
@@ -62,6 +63,8 @@ class BootReceiverRestoreAndroidTest {
             app.container.settingsRepository.updateDnsReplaceSystemDns(false)
 
             handleBootReceiverAction(app, Intent.ACTION_MY_PACKAGE_REPLACED, app.appGraph)
+            assertTrue(waitForDiagnostic(app, "package replace recovery enqueued"))
+            recoverAfterPackageReplace(app, app.appGraph)
 
             assertTrue(
                 "package replace diagnostic missing; diagnostics=${diagnosticSummary(app)}",

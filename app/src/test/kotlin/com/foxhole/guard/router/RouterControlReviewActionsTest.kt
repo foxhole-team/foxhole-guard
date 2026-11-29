@@ -3,7 +3,6 @@ package com.foxhole.guard.router
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -20,9 +19,15 @@ class RouterControlReviewActionsTest {
     private class Store(pair: RouterPairing) : RouterPairingStore {
         var current: RouterPairing? = pair.copy()
         override suspend fun read() = current?.copy()
-        override suspend fun save(pairing: RouterPairing) { current?.clear(); current = pairing.copy() }
+        override suspend fun save(pairing: RouterPairing) {
+            current?.clear()
+            current = pairing.copy()
+        }
         override suspend fun remove(expectedId: String) {
-            if (current?.id == expectedId) { current?.clear(); current = null }
+            if (current?.id == expectedId) {
+                current?.clear()
+                current = null
+            }
         }
     }
 
@@ -32,11 +37,22 @@ class RouterControlReviewActionsTest {
     }
 
     private fun localControl(store: Store, preferences: Preferences, onNetwork: () -> Unit = {}) =
-        RouterControlCoordinator(object : RouterWizardTransport {
-            override fun gateway() = "192.168.1.1"
-            override suspend fun inspectIdentity(endpoint: RouterEndpoint): RouterTlsIdentity = throw RouterWifiRequired()
-            override fun api(identity: RouterTlsIdentity): RouterPanelApi { onNetwork(); throw RouterWifiRequired() }
-        }, store, preferences, RouterHttpProvisioner(localAddress = { "192.168.1.101" }), copyProfile = {})
+        RouterControlCoordinator(
+            object : RouterWizardTransport {
+                override fun gateway() = "192.168.1.1"
+                override suspend fun inspectIdentity(
+                    endpoint: RouterEndpoint
+                ): RouterTlsIdentity = throw RouterWifiRequired()
+                override fun api(identity: RouterTlsIdentity): RouterPanelApi {
+                    onNetwork()
+                    throw RouterWifiRequired()
+                }
+            },
+            store,
+            preferences,
+            RouterHttpProvisioner(localAddress = { "192.168.1.101" }),
+            copyProfile = {}
+        )
 
     @Test fun coldPairingStateAndBareUnpairNeverNeedNetwork() = runTest {
         val store = Store(pairing)
@@ -60,9 +76,9 @@ class RouterControlReviewActionsTest {
         val control = localControl(Store(pairing), preferences) { network++ }
         control.loadPairingState()
         assertFalse(preferences.value.publicIpConfirmed)
-        control.createRemoteClient("Phone")
+        control.profiles.createRemoteClient("Phone")
         assertEquals(RouterWizardError.UNSUPPORTED, control.state.value.error)
-        control.setPublicIpConfirmed(true)
+        control.home.setPublicIpConfirmed(true)
         assertTrue(preferences.value.publicIpConfirmed)
         assertEquals(0, network)
         control.close()
@@ -84,8 +100,12 @@ class RouterControlReviewActionsTest {
 
     @Test fun authenticatedDeviceStatusMustBeExplicitAndRulesKeepTheirIdentity() {
         val rule = buildJsonObject {
-            put("id", "device-000000000001"); put("name", "Phone"); put("address", "192.168.1.20")
-            put("mac", "02:01:02:03:04:05"); put("bindMac", true); put("route", "direct")
+            put("id", "device-000000000001")
+            put("name", "Phone")
+            put("address", "192.168.1.20")
+            put("mac", "02:01:02:03:04:05")
+            put("bindMac", true)
+            put("route", "direct")
         }
         val snapshot = snapshot(JsonArray(listOf(rule)))
         val absent = parseRouterLanDevices(devices(), snapshot).single()
@@ -99,19 +119,41 @@ class RouterControlReviewActionsTest {
 
     @Test fun malformedDeviceStatusAndForeignAddressCannotBecomeLiveRows() {
         for (value in listOf(devices(JsonPrimitive("true")), devices(address = "1.1.1.1"), devices(mac = "invalid"))) {
-            try { parseRouterLanDevices(value, snapshot()); error("malformed device accepted") }
-            catch (failure: RouterApiFailure) { assertEquals(RouterApiError.INVALID_RESPONSE, failure.kind) }
+            try {
+                parseRouterLanDevices(
+                    value,
+                    snapshot()
+                )
+                error(
+                    "malformed device accepted"
+                )
+            } catch (failure: RouterApiFailure) { assertEquals(RouterApiError.INVALID_RESPONSE, failure.kind) }
         }
     }
 
     private fun devices(status: JsonPrimitive? = null, address: String = "192.168.1.20", mac: String = "02:01:02:03:04:05") = buildJsonObject {
-        put("devices", JsonArray(listOf(buildJsonObject {
-            put("name", "Phone"); put("address", address); put("mac", mac)
-            if (status != null) put("online", status)
-        })))
+        put(
+            "devices",
+            JsonArray(
+                listOf(
+                    buildJsonObject {
+                        put("name", "Phone")
+                        put("address", address)
+                        put("mac", mac)
+                        if (status != null) put("online", status)
+                    }
+                )
+            )
+        )
     }
 
-    private fun snapshot(devices: JsonArray = JsonArray(emptyList())) = RouterControlSnapshot(1,
-        buildJsonObject { put("localRules", true); put("localScope", "all") }, JsonArray(emptyList()), devices,
-        JsonArray(emptyList()), emptyList(), emptyList(), null, false)
+    private fun snapshot(devices: JsonArray = JsonArray(emptyList())) = RouterControlSnapshot(
+        1,
+        buildJsonObject {
+            put("localRules", true)
+            put("localScope", "all")
+        },
+        JsonArray(emptyList()), devices,
+        JsonArray(emptyList()), emptyList(), emptyList(), null, false
+    )
 }

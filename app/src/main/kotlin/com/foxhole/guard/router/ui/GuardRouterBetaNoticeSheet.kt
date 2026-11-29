@@ -32,6 +32,7 @@ import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.components.CliBottomSheet
+import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
 
 @Composable
 internal fun GuardRouterBetaNoticeSheet(preferences: RouterBetaNoticePreferences, onDismiss: () -> Unit) {
@@ -41,12 +42,20 @@ internal fun GuardRouterBetaNoticeSheet(preferences: RouterBetaNoticePreferences
     val text = remember(body, colors.accent, uriHandler) {
         buildAnnotatedString {
             val start = body.indexOf(CLIENT_LABEL)
-            if (start < 0) append(body) else {
+            if (start < 0) {
+                append(body)
+            } else {
                 append(body.substring(0, start))
-                withLink(LinkAnnotation.Url(REPOSITORY_URL,
-                    TextLinkStyles(style = SpanStyle(color = colors.accent, textDecoration = TextDecoration.Underline))) {
-                    runCatching { uriHandler.openUri(REPOSITORY_URL) }
-                }) { append(CLIENT_LABEL) }
+                withLink(
+                    LinkAnnotation.Url(
+                        REPOSITORY_URL,
+                        TextLinkStyles(
+                            style = SpanStyle(color = colors.accent, textDecoration = TextDecoration.Underline)
+                        )
+                    ) {
+                        runCatching { uriHandler.openUri(REPOSITORY_URL) }
+                    }
+                ) { append(CLIENT_LABEL) }
                 append(body.substring(start + CLIENT_LABEL.length))
             }
         }
@@ -55,7 +64,7 @@ internal fun GuardRouterBetaNoticeSheet(preferences: RouterBetaNoticePreferences
         onDismiss = onDismiss,
         title = stringResource(R.string.router_beta_notice_title),
         icon = R.drawable.lin_info,
-        closeLabel = stringResource(R.string.cli_common_close_action),
+        closeAction = CliSheetCloseAction(visible = false),
         footerContent = { GuardRouterBetaNoticeOptOut(preferences) },
     ) {
         Text(text = text, style = CliType.body, color = colors.fg)
@@ -75,8 +84,12 @@ private fun GuardRouterBetaNoticeOptOut(preferences: RouterBetaNoticePreferences
         horizontalArrangement = Arrangement.spacedBy(CliSpacing.xs),
     ) {
         Checkbox(checked = checked, onCheckedChange = null)
-        Text(stringResource(R.string.router_beta_notice_dont_show_again), Modifier.weight(1f),
-            style = CliType.body, color = LocalCliColors.current.fg)
+        Text(
+            stringResource(R.string.router_beta_notice_dont_show_again),
+            Modifier.weight(1f),
+            style = CliType.body,
+            color = LocalCliColors.current.fg
+        )
     }
 }
 

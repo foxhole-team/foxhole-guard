@@ -13,6 +13,7 @@ import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.components.CliBottomSheet
 import com.foxhole.guard.ui.cli.components.CliSheetAction
 import com.foxhole.guard.ui.cli.components.CliSheetActionsRow
+import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
 
 @Composable
 internal fun CliProtocolSwitchConfirmation(onContinue: () -> Unit, onDismiss: () -> Unit) {
@@ -44,7 +45,7 @@ private fun CliProfileActionConfirmation(
     CliBottomSheet(
         title = title,
         icon = R.drawable.lin_profiles,
-        closeLabel = stringResource(R.string.cli_profile_confirmation_cancel),
+        closeAction = CliSheetCloseAction(label = stringResource(R.string.cli_profile_confirmation_cancel)),
         onDismiss = onDismiss,
     ) {
         Text(body, style = CliType.body, color = LocalCliColors.current.fg)

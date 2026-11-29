@@ -97,7 +97,7 @@ suspend fun ProfileRepository.subscriptionProtocolsPreview(rawInput: String): Pr
             val insecureTlsProtocolLabels =
                 insecureTlsWarning?.issues?.map { issue -> issue.protocolLabel }.orEmpty()
             ProfileImportPreview(
-                displayName = parsed.displayName,
+                displayName = response.metadataTitle?.takeIf { it.isNotBlank() } ?: parsed.displayName,
                 subscription = true,
                 protocolHints = hints,
                 host = runCatching { URI(sourceUrl).host }.getOrNull(),

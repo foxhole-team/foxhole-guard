@@ -28,8 +28,11 @@ internal fun GuardRouterSettingsEntry(onOpen: () -> Unit) {
     var owner by remember(model) { mutableStateOf<Long?>(null) }
     var permissionDenied by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted && routerLocalNetworkAccessGranted(context)) owner?.let { model.setSettingsEnabled(it, true) }
-        else permissionDenied = true
+        if (granted && routerLocalNetworkAccessGranted(context)) {
+            owner?.let { model.setSettingsEnabled(it, true) }
+        } else {
+            permissionDenied = true
+        }
     }
     DisposableEffect(model) {
         val generation = model.openSettings()
@@ -42,11 +45,25 @@ internal fun GuardRouterSettingsEntry(onOpen: () -> Unit) {
         permissionDenied = permissionDenied,
         onToggle = { enabled ->
             permissionDenied = false
-            if (!enabled || routerLocalNetworkAccessGranted(context)) owner?.let { model.setSettingsEnabled(it, enabled) }
-            else try { permission.launch(ROUTER_LOCAL_NETWORK_PERMISSION) }
-            catch (_: IllegalStateException) { permissionDenied = true }
+            if (!enabled || routerLocalNetworkAccessGranted(context)) {
+                owner?.let {
+                    model.setSettingsEnabled(
+                        it,
+                        enabled
+                    )
+                }
+            } else {
+                try {
+                    permission.launch(
+                        ROUTER_LOCAL_NETWORK_PERMISSION
+                    )
+                } catch (_: IllegalStateException) { permissionDenied = true }
+            }
         },
-        onOpen = { owner?.let(model::closeSettings); onOpen() },
+        onOpen = {
+            owner?.let(model::closeSettings)
+            onOpen()
+        },
     )
 }
 

@@ -1,10 +1,10 @@
 package com.foxhole.guard.router
 
 import com.foxhole.guard.router.profile.VpnProfileImporter
-import java.net.URI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.net.URI
 
 class RouterClientProfileNameTest {
     private val original = "hysteria2://SyntheticOnly@1.1.1.1:443?peer=router.example#Generated"

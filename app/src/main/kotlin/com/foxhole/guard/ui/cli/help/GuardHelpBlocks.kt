@@ -5,11 +5,34 @@ import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -17,18 +40,18 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foxhole.guard.R
@@ -43,11 +66,25 @@ internal fun GuardHelpBlocks(blocks: List<HelpBlock>, modifier: Modifier = Modif
         blocks.forEachIndexed { index, block ->
             key(scope, index) {
                 when (block) {
-                    is HelpBlock.Heading -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        block.icon?.let { Icon(painterResource(it), null, Modifier.size(22.dp), tint = LocalCliColors.current.info) }
-                        Text(stringResource(block.text), Modifier.weight(1f).semantics { heading() },
-                            color = LocalCliColors.current.fg, style = MaterialTheme.typography.titleSmall)
+                    is HelpBlock.Heading -> Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        block.icon?.let {
+                            Icon(
+                                painterResource(it),
+                                null,
+                                Modifier.size(22.dp),
+                                tint = LocalCliColors.current.info
+                            )
+                        }
+                        Text(
+                            stringResource(block.text),
+                            Modifier.weight(1f).semantics { heading() },
+                            color = LocalCliColors.current.fg,
+                            style = MaterialTheme.typography.titleSmall
+                        )
                     }
                     is HelpBlock.Paragraph -> HelpParagraph(stringResource(block.text))
                     is HelpBlock.Items -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -58,16 +95,26 @@ internal fun GuardHelpBlocks(blocks: List<HelpBlock>, modifier: Modifier = Modif
                             }
                         }
                     }
-                    is HelpBlock.Notice -> Surface(Modifier.fillMaxWidth(), color = LocalCliColors.current.panel,
-                        border = BorderStroke(1.dp, LocalCliColors.current.border), shape = MaterialTheme.shapes.small) {
+                    is HelpBlock.Notice -> Surface(
+                        Modifier.fillMaxWidth(),
+                        color = LocalCliColors.current.panel,
+                        border = BorderStroke(1.dp, LocalCliColors.current.border),
+                        shape = MaterialTheme.shapes.small
+                    ) {
                         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(painterResource(R.drawable.lin_info), null, Modifier.size(20.dp), tint = LocalCliColors.current.info)
+                            Icon(
+                                painterResource(R.drawable.lin_info),
+                                null,
+                                Modifier.size(20.dp),
+                                tint = LocalCliColors.current.info
+                            )
                             HelpParagraph(stringResource(block.text), Modifier.weight(1f))
                         }
                     }
                     is HelpBlock.Comparison -> HelpComparison(block)
                     is HelpBlock.Chips -> HelpProtocolChips(block.labels)
                     is HelpBlock.Details -> HelpDetails(block, "$scope/$index")
+                    HelpBlock.RouterModels -> com.foxhole.guard.router.ui.RouterSupportedModels()
                     is HelpBlock.Link -> HelpLink(block)
                 }
             }
@@ -76,21 +123,46 @@ internal fun GuardHelpBlocks(blocks: List<HelpBlock>, modifier: Modifier = Modif
 }
 
 @Composable
-private fun HelpParagraph(text: String, modifier: Modifier = Modifier, code: Boolean = false, link: HelpInlineLink? = null) {
+private fun HelpParagraph(
+    text: String,
+    modifier: Modifier = Modifier,
+    code: Boolean = false,
+    link: HelpInlineLink? = null
+) {
     val label = link?.let { stringResource(it.label) }
-    val start = label?.let { text.indexOf(it) } ?: -1
+    val start = label?.let { text.uniqueLabelStart(it) } ?: -1
     val linkColor = MaterialTheme.colorScheme.primary
     val content = buildAnnotatedString {
-        if (link != null && label != null && start >= 0 && text.indexOf(label, start + label.length) < 0) {
+        if (link != null && label != null && start >= 0) {
             append(text.substring(0, start))
-            withLink(LinkAnnotation.Url(link.url, TextLinkStyles(SpanStyle(color = linkColor,
-                textDecoration = TextDecoration.Underline)))) { append(label) }
+            withLink(
+                LinkAnnotation.Url(
+                    link.url,
+                    TextLinkStyles(
+                        SpanStyle(
+                            color = linkColor,
+                            textDecoration = TextDecoration.Underline
+                        )
+                    )
+                )
+            ) { append(label) }
             append(text.substring(start + label.length))
-        } else append(text)
+        } else {
+            append(text)
+        }
     }
-    Text(content, modifier, color = LocalCliColors.current.fg, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.SansSerif, fontSize = 16.sp, lineHeight = 24.sp).let {
-        if (code) it.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr) else it
-    })
+    Text(
+        content,
+        modifier,
+        color = LocalCliColors.current.fg,
+        style = MaterialTheme.typography.bodyMedium.copy(
+            fontFamily = FontFamily.SansSerif,
+            fontSize = 16.sp,
+            lineHeight = 24.sp
+        ).let {
+            if (code) it.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr) else it
+        }
+    )
 }
 
 @Composable
@@ -103,22 +175,45 @@ private fun helpText(value: HelpText): String = when (value) {
 private fun HelpComparison(block: HelpBlock.Comparison) {
     val fontScale = LocalDensity.current.fontScale
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        block.title?.let { Text(stringResource(it), Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleSmall, color = LocalCliColors.current.fg) }
-        if (block.twoColumns) HelpTwoColumnTable(block)
-        else BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val vertical = helpUsesVerticalRows(maxWidth.value, fontScale)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                block.rows.forEach { row ->
-                    Surface(Modifier.fillMaxWidth(), color = LocalCliColors.current.panel,
-                        border = BorderStroke(1.dp, LocalCliColors.current.border), shape = MaterialTheme.shapes.small) {
-                        if (vertical) Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            HelpParagraph(helpText(row.label), code = row.code)
-                            HelpParagraph(helpText(row.detail))
-                        } else Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.Top) {
-                            HelpParagraph(helpText(row.label), Modifier.weight(1f), code = row.code)
-                            HelpParagraph(helpText(row.detail), Modifier.weight(2f))
+        block.title?.let {
+            Text(
+                stringResource(it),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
+                color = LocalCliColors.current.fg
+            )
+        }
+        if (block.twoColumns) {
+            HelpTwoColumnTable(block)
+        } else {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val vertical = helpUsesVerticalRows(maxWidth.value, fontScale)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    block.rows.forEach { row ->
+                        Surface(
+                            Modifier.fillMaxWidth(),
+                            color = LocalCliColors.current.panel,
+                            border = BorderStroke(1.dp, LocalCliColors.current.border),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            if (vertical) {
+                                Column(
+                                    Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    HelpParagraph(helpText(row.label), code = row.code)
+                                    HelpParagraph(helpText(row.detail))
+                                }
+                            } else {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    HelpParagraph(helpText(row.label), Modifier.weight(1f), code = row.code)
+                                    HelpParagraph(helpText(row.detail), Modifier.weight(2f))
+                                }
+                            }
                         }
                     }
                 }
@@ -134,54 +229,89 @@ private fun HelpTwoColumnTable(block: HelpBlock.Comparison) {
     val density = LocalDensity.current
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val detailStyle = MaterialTheme.typography.bodyMedium.copy(
-        fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif, fontSize = 16.sp, lineHeight = 24.sp)
-    val measuredWidth = if (block.contentSizedDetails) block.rows.maxOfOrNull { row ->
-        measurer.measure(androidx.compose.ui.text.AnnotatedString(helpText(row.detail)), detailStyle,
-            maxLines = 1, softWrap = false).size.width
-    } ?: 0 else 0
+        fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+        fontSize = 16.sp,
+        lineHeight = 24.sp
+    )
+    val measuredWidth = if (block.contentSizedDetails) {
+        block.rows.maxOfOrNull { row ->
+            measurer.measure(
+                androidx.compose.ui.text.AnnotatedString(helpText(row.detail)), detailStyle,
+                maxLines = 1, softWrap = false
+            ).size.width
+        } ?: 0
+    } else {
+        0
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val detailsWidth = with(density) { measuredWidth.toDp() }
-        .coerceAtMost((maxWidth - 76.dp).coerceAtLeast(0.dp))
-    Surface(Modifier.fillMaxWidth(), color = colors.panel,
-        border = BorderStroke(1.dp, colors.border), shape = MaterialTheme.shapes.small) {
-        Column {
-            block.rows.forEachIndexed { index, row ->
-                if (index > 0) HorizontalDivider(color = colors.border)
-                Row(Modifier.fillMaxWidth().padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                    Row(Modifier.weight(if (block.contentSizedDetails) 1f else block.labelFraction), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.Top) {
-                        row.latencyMs?.let { milliseconds ->
-                            val dotColor = when (cliLatencyTone(milliseconds, CliLatencyKind.PROTOCOL)) {
-                                CliLatencyTone.NORMAL -> colors.ok
-                                CliLatencyTone.DEGRADED, CliLatencyTone.ELEVATED -> colors.warn
-                                CliLatencyTone.POOR -> colors.err
-                                CliLatencyTone.UNAVAILABLE -> colors.dim
+        val detailsWidth = with(density) { measuredWidth.toDp() }
+            .coerceAtMost((maxWidth - 76.dp).coerceAtLeast(0.dp))
+        Surface(
+            Modifier.fillMaxWidth(),
+            color = colors.panel,
+            border = BorderStroke(1.dp, colors.border),
+            shape = MaterialTheme.shapes.small
+        ) {
+            Column {
+                block.rows.forEachIndexed { index, row ->
+                    if (index > 0) HorizontalDivider(color = colors.border)
+                    Row(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Row(
+                            Modifier.weight(if (block.contentSizedDetails) 1f else block.labelFraction),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            row.latencyMs?.let { milliseconds ->
+                                val dotColor = when (cliLatencyTone(milliseconds, CliLatencyKind.PROTOCOL)) {
+                                    CliLatencyTone.NORMAL -> colors.ok
+                                    CliLatencyTone.DEGRADED, CliLatencyTone.ELEVATED -> colors.warn
+                                    CliLatencyTone.POOR -> colors.err
+                                    CliLatencyTone.UNAVAILABLE -> colors.dim
+                                }
+                                Box(
+                                    Modifier.width(8.dp).height(firstLineHeight).clearAndSetSemantics {},
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(Modifier.size(8.dp).background(dotColor, CircleShape))
+                                }
                             }
-                            Box(Modifier.width(8.dp).height(firstLineHeight).clearAndSetSemantics {},
-                                contentAlignment = Alignment.Center) {
-                                Box(Modifier.size(8.dp).background(dotColor, CircleShape))
-                            }
+                            HelpParagraph(helpText(row.label), Modifier.weight(1f), code = row.code)
                         }
-                        HelpParagraph(helpText(row.label), Modifier.weight(1f), code = row.code)
+                        HelpParagraph(
+                            helpText(row.detail),
+                            if (block.contentSizedDetails) {
+                                Modifier.width(
+                                    detailsWidth
+                                )
+                            } else {
+                                Modifier.weight(1f - block.labelFraction)
+                            }
+                        )
                     }
-                    HelpParagraph(helpText(row.detail), if (block.contentSizedDetails) Modifier.width(detailsWidth) else Modifier.weight(1f - block.labelFraction))
                 }
             }
         }
     }
 }
 
-    }
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HelpProtocolChips(labels: List<String>) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         labels.forEach { label ->
-            Surface(shape = MaterialTheme.shapes.small, color = LocalCliColors.current.panel,
-                border = BorderStroke(1.dp, LocalCliColors.current.border)) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = LocalCliColors.current.panel,
+                border = BorderStroke(1.dp, LocalCliColors.current.border)
+            ) {
                 HelpParagraph(label, Modifier.padding(horizontal = 10.dp, vertical = 8.dp), code = true)
             }
         }
@@ -193,8 +323,12 @@ private fun HelpDetails(block: HelpBlock.Details, scope: String) {
     var expanded by rememberSaveable(block.id) { mutableStateOf(false) }
     val state = stringResource(if (expanded) R.string.help_expanded else R.string.help_collapsed)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .semantics { stateDescription = state }, contentPadding = PaddingValues(12.dp)) {
+        OutlinedButton(
+            onClick = { expanded = !expanded },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .semantics { stateDescription = state },
+            contentPadding = PaddingValues(12.dp)
+        ) {
             Text(stringResource(block.title), Modifier.weight(1f), maxLines = 2)
             Text(if (expanded) "−" else "+", Modifier.clearAndSetSemantics {})
         }
@@ -216,4 +350,9 @@ private fun HelpLink(block: HelpBlock.Link) {
     }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text(stringResource(block.label), maxLines = 2)
     }
+}
+
+private fun String.uniqueLabelStart(label: String): Int {
+    val first = indexOf(label)
+    return if (first >= 0 && indexOf(label, first + label.length) < 0) first else -1
 }

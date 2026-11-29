@@ -12,9 +12,9 @@
     <string name="guard_router_router_control_create_help">Клиент Hysteria2. Нужны публичный адрес роутера и настроенный входящий VPN.</string>
     <string name="guard_router_router_control_enable">Управление роутером</string>
     <string name="guard_router_router_control_enable_help">Включить или отключить управление роутером.</string>
-    <string name="guard_router_router_control_home_help">Смарт отключает только активное домашнее VPN-соединение, импортированное из этого сопряжённого роутера, при подключении к подтверждённой домашней Wi-Fi сети с проверенной маршрутизацией VPN. При переходе на сотовую сеть автоматически подключается тот же неизменённый профиль. Должны быть включены «Домашний VPN сервер» и «Управление в мобильных сетях». Другие профили, другие Wi-Fi сети и ручные действия не переопределяются. По умолчанию Смарт выключен; для работы нужно уведомление мониторинга. Повторное подключение выполняется в течение 90 секунд после потери домашней Wi-Fi сети, а не после отключения VPN. Ручное управление или изменение профиля отменяет переход. Guard переключает только VPN-соединения; смешанные режимы с Tor, I2P, фаерволом и DNS-фильтрами остаются работать.</string>
+    <string name="guard_router_router_control_home_help">Smart приостанавливает только активный VPN-профиль этого сопряжённого роутера после проверки домашнего Wi-Fi и маршрутизации через VPN роутера. В мобильной сети или другом Wi-Fi Smart восстанавливает тот же профиль в течение 90 секунд либо предлагает подключиться через уведомление. Ручная остановка или смена профиля отменяет переключение. Для Smart включите домашний VPN-сервер, управление в мобильной сети и уведомление мониторинга. Локальный файрвол остаётся включённым.</string>
     <string name="guard_router_router_control_import_phone">ИМПОРТ НА ТЕЛЕФОН</string>
-    <string name="guard_router_router_control_imported">Профиль импортирован</string>
+    <string name="guard_router_router_control_imported">Профиль VPN успешно импортирован</string>
     <string name="guard_router_router_control_lan_clients">Домашние устройства</string>
     <string name="guard_router_router_control_lan_help">Для каждого устройства выберите VPN или «Без VPN». По умолчанию используется VPN. Запуск профиля VPN управляется отдельно.</string>
     <string name="guard_router_router_control_pairing_required">Сопряжение недоступно. Подключитесь к роутеру заново.</string>
@@ -62,7 +62,7 @@
     <string name="guard_router_router_engines_verification_failed">Роутер отклонил файлы установки.</string>
     <string name="guard_router_router_engines_verifying">Проверка файлов</string>
     <string name="guard_router_router_help_country_source">Если функция включена, трафик без VPN идёт в обход VPN. Например, если роутер находится в RU, сайты и сервисы RU открываются с IP-адреса роутера. Трафик к зарубежным сервисам идёт через активное VPN-соединение.</string>
-    <string name="guard_router_router_help_home">Смарт отключает только активное домашнее VPN-соединение, импортированное из этого сопряжённого роутера, при подключении к подтверждённой домашней Wi-Fi сети с проверенной маршрутизацией VPN. При переходе на сотовую сеть автоматически подключается тот же неизменённый профиль. Должны быть включены «Домашний VPN сервер» и «Управление в мобильной сети». Другие профили, другие Wi-Fi сети и ручные действия не переопределяются. По умолчанию Смарт выключен; для работы нужно уведомление мониторинга. Повторное подключение выполняется в течение 90 секунд после потери домашней Wi-Fi сети, а не после отключения VPN. Ручное управление или изменение профиля отменяет переход. Guard переключает только VPN-соединения; смешанные режимы с Tor, I2P, фаерволом и DNS-фильтрами остаются работать.</string>
+    <string name="guard_router_router_help_home">Смарт отключает только активное домашнее VPN-соединение, импортированное из этого сопряжённого роутера, при подключении к подтверждённой домашней Wi-Fi сети с проверенной маршрутизацией VPN. При переходе на сотовую сеть автоматически подключается тот же неизменённый профиль. Должны быть включены «Домашний VPN сервер» и «Управление в мобильной сети». Другие профили, другие Wi-Fi сети и ручные действия не переопределяются. По умолчанию Смарт выключен; для работы нужно уведомление мониторинга. Повторное подключение выполняется в течение 90 секунд после потери домашней Wi-Fi сети, а не после отключения VPN. Ручное управление или изменение профиля отменяет переход. Guard переключает только VPN-соединения; смешанные режимы с TOR, I2P, фаерволом и DNS-фильтрами остаются работать.</string>
     <string name="guard_router_router_help_install_server">Включите, если устройства будут подключаться к роутеру через VPN по его публичному IP-адресу. Мастер загрузит и установит отдельный серверный компонент Hysteria2. Для удалённого доступа нужны статический публичный IPv4-адрес и открытый UDP-порт. Настройку доступа можно завершить после установки.</string>
     <string name="guard_router_router_help_open">Помощь: %1$s</string>
     <string name="guard_router_router_help_password">Введите пароль администратора OpenWrt. Обычно логин - root.</string>
@@ -144,12 +144,12 @@
     <string name="guard_router_router_review_unpair">Удалить сопряжение с роутером?</string>
     <string name="guard_router_router_review_unpair_description">Телефон перестанет управлять роутером. VPN на роутере продолжит работать, если не удалить пакет FoxHole OpenWRT.</string>
     <string name="guard_router_router_review_vpn_clients">Клиенты VPN</string>
-    <string name="guard_router_router_updates_apply">ОБНОВИТЬ</string>
+    <string name="guard_router_router_updates_apply">Загрузить и применить</string>
     <string name="guard_router_router_updates_auth_failed">Авторизация на роутере отклонена. Для продолжения выполните сопряжение заново.</string>
     <string name="guard_router_router_updates_auto">Автообновление</string>
     <string name="guard_router_router_updates_auto_help">Если включено, роутер раз в 24 часа проверяет и устанавливает проверенные обновления пакетов FoxHole. Отключить можно при установке или позже в настройках роутера. После снятия сопряжения политика остаётся на роутере.</string>
     <string name="guard_router_router_updates_automatic_job">Автоматическое обновление на роутере</string>
-    <string name="guard_router_router_updates_available">Доступно обновление</string>
+    <string name="guard_router_router_updates_available">Обнаружена более новая версия программного обеспечения</string>
     <string name="guard_router_router_updates_available_version">Доступная версия: %1$s</string>
     <string name="guard_router_router_updates_changes">Будет обновлено</string>
     <string name="guard_router_router_updates_check">ПРОВЕРИТЬ</string>
@@ -272,11 +272,18 @@
     <string name="guard_router_router_control_hide_offline">Скрыть офлайн устройства</string>
     <string name="guard_router_router_control_hide_offline_help">Не показывать устройства, которые сейчас не подключены к вашей домашней сети.</string>
     <string name="guard_router_router_review_no_online_devices">Нет устройств в сети</string>
-    <string name="guard_router_router_updates_check_entry">Проверить обновление</string>
+    <string name="guard_router_router_updates_check_entry">Проверить обновления</string>
     <string name="guard_router_router_control_available_protocols">Доступные протоколы: %1$s</string>
     <string name="guard_router_router_control_protocols_unknown">Доступные протоколы: неизвестно</string>
     <string name="guard_router_router_control_protocols_loading">Доступные протоколы: проверка…</string>
     <string name="guard_router_router_control_protocols_empty">Доступные протоколы: не установлены</string>
     <string name="guard_router_router_updates_core_current">Модули FoxHole Core актуальны</string>
     <string name="guard_router_router_updates_checking">Проверка обновлений</string>
+    <string name="router_package_update_screen">Обновление FoxHole OpenWRT</string>
+    <string name="router_package_installed_version">Текущая версия</string>
+    <string name="router_package_target_version">Версия для загрузки</string>
+    <string name="router_package_release_notes">Что нового</string>
+    <string name="router_package_notes_loading">Загрузка списка изменений…</string>
+    <string name="router_package_notes_unavailable">Список изменений недоступен</string>
+    <string name="router_openwrt_management_action">Управление FoxHole OpenWRT</string>
 </resources>

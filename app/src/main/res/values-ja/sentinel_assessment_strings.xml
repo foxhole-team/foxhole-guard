@@ -35,7 +35,7 @@
     <string name="sentinel_assessment_copy">値をコピー</string>
     <string name="sentinel_assessment_limitations">制限事項</string>
     <string name="sentinel_assessment_coverage">確認した範囲</string>
-    <string name="sentinel_report_title">Sentinel の検査報告</string>
+    <string name="sentinel_report_title">FoxHole Sentinel の検査報告</string>
     <string name="sentinel_report_open">この報告を表示</string>
     <string name="sentinel_report_history">検査履歴</string>
     <string name="sentinel_report_empty">保存された報告なし</string>

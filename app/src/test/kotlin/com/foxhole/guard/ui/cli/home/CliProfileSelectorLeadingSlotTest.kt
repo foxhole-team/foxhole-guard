@@ -1,5 +1,6 @@
 package com.foxhole.guard.ui.cli.home
 
+import com.foxhole.guard.kotlinSnippet
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,15 +9,17 @@ import java.io.File
 class CliProfileSelectorLeadingSlotTest {
 
     @Test
-    fun `the active row keeps its flag beside the dot`() {
+    fun `the expert row keeps its flag beside the dot and user rows share the icon slot`() {
         val selector = source("home/CliProfileQuickSelector.kt")
         val slot = selector
             .substringAfter("private fun ProfileSelectorLeadingSlot(")
             .substringBefore("@Composable")
 
-        assertTrue(slot.contains("CliActiveDot(active = active)"))
+        val expert = slot.substringAfter("        return")
+        assertTrue(expert.contains("CliActiveDot(active = active, pulsing = true)"))
+        assertTrue(kotlinSnippet("if (active) { CliActiveDot(active = true, pulsing = true) }").containsMatchIn(slot))
         assertTrue(slot.contains("CliFlagIcon(countryCode = country"))
-        assertFalse(slot.contains("if (active)"))
+        assertFalse(expert.contains("if (active)"))
         assertFalse(slot.contains("return@Box"))
     }
 
@@ -30,7 +33,11 @@ class CliProfileSelectorLeadingSlotTest {
             ),
         )
         assertTrue(selector.contains("Modifier.width(PROFILE_SELECTOR_LEADING_SLOT)"))
-        assertTrue(selector.contains("Spacer(modifier = Modifier.width(PROFILE_SELECTOR_LEADING_SLOT))"))
+        assertTrue(
+            kotlinSnippet(
+                "Spacer(modifier = Modifier.width(if (LocalUserProfileSelector.current) userProfileLeadingSlot() else PROFILE_SELECTOR_LEADING_SLOT))"
+            ).containsMatchIn(selector)
+        )
     }
 
     @Test

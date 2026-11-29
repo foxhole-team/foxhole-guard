@@ -2,10 +2,20 @@ package com.foxhole.guard.ui.cli.settings
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -17,19 +27,58 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
-import com.foxhole.guard.ui.cli.*
-import com.foxhole.guard.ui.cli.components.*
-import com.foxhole.guard.ui.cli.help.*
+import com.foxhole.guard.ui.cli.CliSpacing
+import com.foxhole.guard.ui.cli.CliType
+import com.foxhole.guard.ui.cli.LocalCliBottomChromeClearance
+import com.foxhole.guard.ui.cli.LocalCliColors
+import com.foxhole.guard.ui.cli.LocalCliPixelArtEnabled
+import com.foxhole.guard.ui.cli.LocalHideHints
+import com.foxhole.guard.ui.cli.cliCaptionTextStyle
+import com.foxhole.guard.ui.cli.cliHeadingText
+import com.foxhole.guard.ui.cli.cliVerticalEnter
+import com.foxhole.guard.ui.cli.cliVerticalExit
+import com.foxhole.guard.ui.cli.components.CliIcon
+import com.foxhole.guard.ui.cli.components.CliPanel
+import com.foxhole.guard.ui.cli.components.CliScreenHeader
+import com.foxhole.guard.ui.cli.components.CliTrailingGlyphLift
+import com.foxhole.guard.ui.cli.components.cliPressable
+import com.foxhole.guard.ui.cli.components.cliScreenHeaderIconOffsetFor
+import com.foxhole.guard.ui.cli.help.GuardHelpBlocks
+import com.foxhole.guard.ui.cli.help.GuardHelpState
+import com.foxhole.guard.ui.cli.help.GuardHelpTopic
+import com.foxhole.guard.ui.cli.help.guardHelpTopic
+import com.foxhole.guard.ui.cli.help.guardHelpTopics
+import com.foxhole.guard.ui.cli.help.rememberGuardHelpState
 
 @Composable
-internal fun CliHelpSubScreen(modifier: Modifier = Modifier, state: GuardHelpState = rememberGuardHelpState()) {
+internal fun CliHelpSubScreen(
+    modifier: Modifier = Modifier,
+    state: GuardHelpState = rememberGuardHelpState(),
+    onHideHints: (Boolean) -> Unit = {},
+) {
     val colors = LocalCliColors.current
     var expandedKeys by state.expanded
     val scroll = state.scroll
     Column(modifier.fillMaxSize().padding(horizontal = CliSpacing.md)) {
-        CliScreenHeader(label = stringResource(R.string.cli_cfg_more_help), iconGlyph = "?", iconColor = colors.info)
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = LocalCliBottomChromeClearance.current),
-            verticalArrangement = Arrangement.spacedBy(CliSpacing.sm)) {
+        val title = stringResource(R.string.cli_cfg_more_help)
+        CliScreenHeader(
+            label = title,
+            icon = R.drawable.lin_help,
+            iconColor = colors.info,
+            trailing = {
+                CliHintsSwitch(
+                    LocalHideHints.current,
+                    compact = true,
+                    visualOffsetY = cliScreenHeaderIconOffsetFor(cliHeadingText(title), LocalCliPixelArtEnabled.current) -
+                        com.foxhole.guard.ui.cli.components.CliTrailingGlyphLift,
+                    onChange = onHideHints
+                )
+            }
+        )
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = LocalCliBottomChromeClearance.current),
+            verticalArrangement = Arrangement.spacedBy(CliSpacing.sm)
+        ) {
             guardHelpTopics().forEach { section ->
                 key(section.id) {
                     CliHelpCard(section, section.id in expandedKeys) {
@@ -46,14 +95,31 @@ private fun CliHelpCard(section: GuardHelpTopic, expanded: Boolean, onToggle: ()
     val colors = LocalCliColors.current
     val state = stringResource(if (expanded) R.string.help_expanded else R.string.help_collapsed)
     CliPanel(modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .cliPressable(role = Role.Button, onClick = onToggle)
-            .semantics(mergeDescendants = true) { heading(); stateDescription = state },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .cliPressable(role = Role.Button, onClick = onToggle)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    stateDescription = state
+                },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm)
+        ) {
             CliHelpTopicIcon(section.icon)
-            Text(cliHeadingText(stringResource(section.title)), Modifier.weight(1f), style = cliCaptionTextStyle(),
-                color = if (expanded) colors.fg else colors.dim, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(if (expanded) "▾" else "▸", Modifier.clearAndSetSemantics {}, style = CliType.body, color = colors.info)
+            Text(
+                cliHeadingText(stringResource(section.title)),
+                Modifier.weight(1f),
+                style = cliCaptionTextStyle(),
+                color = if (expanded) colors.fg else colors.dim,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                if (expanded) "▾" else "▸",
+                Modifier.clearAndSetSemantics {},
+                style = CliType.body,
+                color = colors.info
+            )
         }
         AnimatedVisibility(expanded, enter = cliVerticalEnter(), exit = cliVerticalExit()) {
             GuardHelpBlocks(section.blocks, Modifier.padding(top = CliSpacing.sm), scope = section.id)

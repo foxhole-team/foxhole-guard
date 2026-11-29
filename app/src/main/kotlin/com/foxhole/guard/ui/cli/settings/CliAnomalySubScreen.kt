@@ -32,8 +32,6 @@ import com.foxhole.core.model.AppTrafficWindow
 import com.foxhole.core.model.InstalledAppOption
 import com.foxhole.core.model.NetworkActivityEvent
 import com.foxhole.guard.R
-import com.foxhole.guard.ui.cli.sentinel.SentinelObservationCards
-import com.foxhole.guard.ui.cli.sentinel.InstalledAppAssessmentContent
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
@@ -51,6 +49,8 @@ import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.CliScreenHeader
 import com.foxhole.guard.ui.cli.components.CliToggleRow
 import com.foxhole.guard.ui.cli.components.cliPressable
+import com.foxhole.guard.ui.cli.sentinel.InstalledAppAssessmentContent
+import com.foxhole.guard.ui.cli.sentinel.SentinelObservationCards
 import com.foxhole.guard.ui.loadInstalledApps
 import com.foxhole.guard.ui.onAnalyzeBackgroundTrafficChanged
 import com.foxhole.guard.ui.onAnalyzeDestinationCountriesChanged
@@ -114,7 +114,10 @@ internal fun CliAnomalySubScreen(
                     icon = R.drawable.lin_up,
                     value = stringResource(settings.anomaly.sensitivity.sensitivityResource()),
                     options = AnomalySensitivity.entries.map { sensitivity ->
-                        CliDropdownOption(id = sensitivity.name, label = stringResource(sensitivity.sensitivityResource()))
+                        CliDropdownOption(
+                            id = sensitivity.name,
+                            label = stringResource(sensitivity.sensitivityResource())
+                        )
                     },
                     selectedId = settings.anomaly.sensitivity.name,
                     onSelect = { id ->
@@ -154,7 +157,6 @@ internal fun CliAnomalySubScreen(
                 )
             }
             Spacer(modifier = Modifier.height(CliSpacing.sm))
-
 
             CliSentinelScanSettings(viewModel)
             Spacer(modifier = Modifier.height(CliSpacing.sm))
@@ -204,8 +206,10 @@ internal fun SentinelObservedAppsTable(
 @Composable
 internal fun SentinelObservedAppRow(packageName: String, app: InstalledAppOption?, onSelect: () -> Unit) {
     val colors = LocalCliColors.current
-    Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = CLI_MENU_ROW_MIN_HEIGHT)
-        .cliPressable(enabled = app != null, onClick = onSelect).padding(vertical = CliSpacing.sm)) {
+    Column(
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = CLI_MENU_ROW_MIN_HEIGHT)
+            .cliPressable(enabled = app != null, onClick = onSelect).padding(vertical = CliSpacing.sm)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SentinelAppIcon(packageName = packageName, app = app, size = SENTINEL_TABLE_ICON_SIZE)
             Text(app?.label ?: packageName, style = CliType.body, modifier = Modifier.padding(start = CliSpacing.sm))
@@ -282,7 +286,11 @@ private fun sentinelLongDate(timestamp: Long?): String =
         ?: "\u2014"
 
 @Composable
-internal fun SentinelDetectionsTable(events: List<AnomalyEvent>, installedApps: List<InstalledAppOption>, onOpenReport: ((String) -> Unit)? = null) {
+internal fun SentinelDetectionsTable(
+    events: List<AnomalyEvent>,
+    installedApps: List<InstalledAppOption>,
+    onOpenReport: ((String) -> Unit)? = null
+) {
     SentinelObservationCards(events, installedApps, onOpenReport)
 }
 

@@ -2,8 +2,8 @@ package com.foxhole.guard.core.data
 
 import com.foxhole.core.importer.SubscriptionHeaderMetadata
 import com.foxhole.core.importer.SubscriptionMetadataParser
-import com.foxhole.core.network.SubscriptionSessionCookieJar
 import com.foxhole.core.network.RemoteHostResolver
+import com.foxhole.core.network.SubscriptionSessionCookieJar
 import com.foxhole.guard.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

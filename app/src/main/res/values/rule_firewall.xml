@@ -1,0 +1,7 @@
+<resources>
+    <string name="rule_firewall_confirm_title">Confirmation required</string>
+    <string name="rule_firewall_block_message">Enable the firewall to block traffic from the selected apps at all times. If it stays off, the rule applies while Guard is running TOR, VPN, I2P or DNS filtering.</string>
+    <string name="rule_firewall_exclude_message">Enable the firewall to keep the selected apps excluded at all times. If it stays off, the rule applies while Guard is running TOR, VPN, I2P or DNS filtering.</string>
+    <string name="rule_firewall_keep_off">Leave off</string>
+    <string name="rule_firewall_enable_now">Enable now</string>
+</resources>

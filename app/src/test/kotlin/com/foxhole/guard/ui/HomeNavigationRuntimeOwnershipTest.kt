@@ -15,7 +15,7 @@ class HomeNavigationRuntimeOwnershipTest {
     @Test
     fun `the activity owns one home view model for every dock screen`() {
         assertEquals(1, activitySource.occurrencesOf("HomeViewModel by viewModels"))
-        assertEquals(1, activitySource.occurrencesOf("CliApp(viewModel = homeViewModel)"))
+        assertEquals(1, activitySource.occurrencesOf("CliApp(viewModel = homeViewModel,"))
         assertFalse(cliAppSource.contains("HomeViewModel("))
         assertFalse(cliAppSource.contains("by viewModels"))
         assertFalse(cliAppSource.contains("hiltViewModel"))

@@ -46,32 +46,37 @@ internal class AppLanguageCoordinator<L : Any>(
 
     suspend fun synchronize(): Boolean {
         currentCoroutineContext().ensureActive()
-        var stored = port.readStored() ?: return false
-        var journal = port.readJournal()
+        val stored = port.readStored() ?: return false
+        val journal = port.readJournal()
         val pending = journal.pending
-        if (pending != null) {
-            if (stored == pending.target) {
-                return operation(pending.target, pending) {
-                    applyIfNeeded(pending.target)
-                    currentCoroutineContext().ensureActive()
-                    checkpointIfAgreed(pending.target, pending)
-                }
-            }
-            if (stored == pending.resumePrior) {
-                val restored = PendingAppLanguage(stored, stored)
-                port.savePending(restored)
-                return operation(stored, restored) {
-                    applyIfNeeded(stored)
-                    currentCoroutineContext().ensureActive()
-                    checkpointIfAgreed(stored, restored)
-                }
-            }
-            if (!port.clearPending(pending)) return false
-            // Do not overwrite a newer unrelated durable choice while discarding stale intent.
-            if (stored != pending.prior) return false
-            stored = port.readStored() ?: return false
-            journal = port.readJournal()
+        return if (pending == null) synchronizePlatform(stored, journal) else reconcilePending(stored, pending)
+    }
+
+    private suspend fun reconcilePending(stored: L, pending: PendingAppLanguage<L>): Boolean = when (stored) {
+        pending.target -> resumePending(pending.target, pending)
+        pending.resumePrior -> {
+            val restored = PendingAppLanguage(stored, stored)
+            port.savePending(restored)
+            resumePending(stored, restored)
         }
+        else -> {
+            val cleared = port.clearPending(pending)
+            if (cleared && stored == pending.prior) {
+                port.readStored()?.let { synchronizePlatform(it, port.readJournal()) } ?: false
+            } else {
+                false
+            }
+        }
+    }
+
+    private suspend fun resumePending(desired: L, pending: PendingAppLanguage<L>): Boolean =
+        operation(desired, pending) {
+            applyIfNeeded(desired)
+            currentCoroutineContext().ensureActive()
+            checkpointIfAgreed(desired, pending)
+        }
+
+    private suspend fun synchronizePlatform(stored: L, journal: AppLanguageJournal<L>): Boolean {
         val platform = port.readPlatform()
         val decision = if (!platformAuthoritative) {
             AppLanguageDecision(stored, true)
@@ -107,8 +112,11 @@ internal class AppLanguageCoordinator<L : Any>(
         if (port.readJournal().pending != pending) return
         val actual = port.readStored() ?: return
         if (actual != pending.target) {
-            if (actual == pending.resumePrior) port.savePending(PendingAppLanguage(actual, actual))
-            else port.clearPending(pending)
+            if (actual == pending.resumePrior) {
+                port.savePending(PendingAppLanguage(actual, actual))
+            } else {
+                port.clearPending(pending)
+            }
             return
         }
         checkpointIfAgreed(pending.target, pending)
@@ -119,22 +127,19 @@ internal class AppLanguageCoordinator<L : Any>(
         pending: PendingAppLanguage<L>?,
         block: suspend () -> Boolean,
     ): Boolean {
-        var primary: Throwable? = null
-        try {
-            return block()
+        suspend fun settlePendingLanguage() = withContext(NonCancellable) { settle(desired, pending) }
+
+        val result = try {
+            block()
         } catch (failure: Throwable) {
-            primary = failure
-            throw failure
-        } finally {
-            // Cleanup never persists a language or applies an OS locale.
-            withContext(NonCancellable) {
-                try {
-                    settle(desired, pending)
-                } catch (cleanup: Throwable) {
-                    val original = primary
-                    if (original != null) original.addSuppressed(cleanup) else throw cleanup
-                }
+            try {
+                settlePendingLanguage()
+            } catch (cleanup: Throwable) {
+                failure.addSuppressed(cleanup)
             }
+            throw failure
         }
+        settlePendingLanguage()
+        return result
     }
 }

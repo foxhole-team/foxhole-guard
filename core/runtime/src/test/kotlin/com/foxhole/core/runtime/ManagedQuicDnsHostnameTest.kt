@@ -63,7 +63,9 @@ internal class ManagedQuicDnsHostnameTest : FoxCoreConfigTranslatorTestSupport()
             for (ip in listOf<String?>(null, "203.0.113.53")) {
                 val remote = remote(type, ip, resolver = "owner-bootstrap")
                 val resolver = buildJsonObject {
-                    put("tag", "owner-bootstrap"); put("type", "udp"); put("server", "1.1.1.1")
+                    put("tag", "owner-bootstrap")
+                    put("type", "udp")
+                    put("server", "1.1.1.1")
                 }
                 val failure = assertThrows(FoxCoreConfigTranslationException::class.java) {
                     translate(ProtocolHint.VLESS, vless(), dnsServers = listOf(remote, resolver))
@@ -86,7 +88,9 @@ internal class ManagedQuicDnsHostnameTest : FoxCoreConfigTranslatorTestSupport()
 
     @Test fun anExplicitConnectionIpKeepsTheTlsNameAndTheConfiguredHttpPath() {
         for (type in listOf("quic", "h3")) {
-            val dns = policy(translate(ProtocolHint.VLESS, vless(), dnsServers = listOf(remote(type, "203.0.113.53")))).getValue("dns").jsonObject
+            val dns = policy(
+                translate(ProtocolHint.VLESS, vless(), dnsServers = listOf(remote(type, "203.0.113.53")))
+            ).getValue("dns").jsonObject
             val upstream = dns.getValue("upstreams").jsonArray.single().jsonObject
             assertEquals("primary", dns.getValue("route").jsonPrimitive.content)
             assertEquals("203.0.113.53", upstream.getValue("server_ip").jsonPrimitive.content)
@@ -102,7 +106,11 @@ internal class ManagedQuicDnsHostnameTest : FoxCoreConfigTranslatorTestSupport()
 
     @Test fun existingEncryptedModesKeepTheirGeneratedBootstrapPolicy() {
         for (mode in listOf(SecureDnsMode.DOT, SecureDnsMode.DOH)) {
-            val servers = managedDns(mode, "resolver.example", "proxy").getValue("servers").jsonArray.map { it.jsonObject }
+            val servers = managedDns(
+                mode,
+                "resolver.example",
+                "proxy"
+            ).getValue("servers").jsonArray.map { it.jsonObject }
             val remote = servers.single { it.getValue("tag").jsonPrimitive.content == DNS_REMOTE_TAG }
             assertEquals(DNS_BOOTSTRAP_TAG, remote.getValue("domain_resolver").jsonPrimitive.content)
             assertTrue(servers.any { it.getValue("tag").jsonPrimitive.content == DNS_BOOTSTRAP_TAG })
@@ -118,7 +126,10 @@ internal class ManagedQuicDnsHostnameTest : FoxCoreConfigTranslatorTestSupport()
         )
 
     private fun remote(type: String, ip: String?, resolver: String? = null): JsonObject = buildJsonObject {
-        put("tag", DNS_REMOTE_TAG); put("type", type); put("server", "resolver.example"); put("detour", "proxy")
+        put("tag", DNS_REMOTE_TAG)
+        put("type", type)
+        put("server", "resolver.example")
+        put("detour", "proxy")
         if (type == "h3") put("path", "/owner-dns")
         ip?.let { put("server_ip", it) }
         resolver?.let { put("domain_resolver", it) }
@@ -142,5 +153,4 @@ internal class ManagedQuicDnsHostnameTest : FoxCoreConfigTranslatorTestSupport()
             put("uuid", "d0cf0001-0000-4000-8000-000000000000")
             put("tls", tls())
         }
-
 }

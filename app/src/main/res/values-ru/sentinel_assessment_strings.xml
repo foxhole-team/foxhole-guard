@@ -35,7 +35,7 @@
     <string name="sentinel_assessment_copy">Скопировать значение</string>
     <string name="sentinel_assessment_limitations">Ограничения</string>
     <string name="sentinel_assessment_coverage">Проверенная область</string>
-    <string name="sentinel_report_title">Отчёт проверки Sentinel</string>
+    <string name="sentinel_report_title">Отчёт проверки FoxHole Sentinel</string>
     <string name="sentinel_report_open">Посмотреть этот отчёт</string>
     <string name="sentinel_report_history">История проверок</string>
     <string name="sentinel_report_empty">Сохранённых отчётов нет</string>

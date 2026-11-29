@@ -154,6 +154,7 @@ internal data class CliTerminalStrings(
     val stepTunnel: String = connecting,
     val torConnectingTitle: String = torConnecting,
     val torEstablished: String = torConnected,
+    val i2pWaiting: String = i2pTunnels,
     val reasonLabels: Map<AutoConnectReasonCode, String> = emptyMap(),
 )
 
@@ -588,6 +589,7 @@ internal class CliTerminalState(
             }
             I2pNetworkPhase.DISCOVERING_PEERS,
             I2pNetworkPhase.BUILDING_TUNNELS,
+            I2pNetworkPhase.WAITING_FOR_TUNNELS,
             I2pNetworkPhase.CONNECTED,
             -> syncI2pProgress(snapshot)
             I2pNetworkPhase.OFFLINE -> {
@@ -599,14 +601,13 @@ internal class CliTerminalState(
         }
     }
 
+    private val primaryProgressPending: Boolean
+        get() = progressLeg == CliProgressLeg.VPN || vpnAwaitingIdentity ||
+            progressLeg == CliProgressLeg.TOR || (torLegOpened && !torResultCommitted)
+
     private fun syncI2pProgress(snapshot: I2pPhaseSnapshot? = lastI2pSnapshot) {
         val current = snapshot ?: return
-        val higherLegPending =
-            progressLeg == CliProgressLeg.VPN ||
-                vpnAwaitingIdentity ||
-                progressLeg == CliProgressLeg.TOR ||
-                (torLegOpened && !torResultCommitted)
-        if (higherLegPending || i2pResultCommitted) return
+        if (primaryProgressPending || i2pResultCommitted) return
         when (current.phase) {
             I2pNetworkPhase.STARTING ->
                 updateProgress(CliProgressLeg.I2P, strings.i2pStarting, CliLineTone.PENDING)
@@ -623,6 +624,8 @@ internal class CliTerminalState(
                     CliLineTone.PENDING,
                     animated = false,
                 )
+            I2pNetworkPhase.WAITING_FOR_TUNNELS ->
+                updateProgress(CliProgressLeg.I2P, strings.i2pWaiting, CliLineTone.WARN, animated = false)
             I2pNetworkPhase.CONNECTED -> {
                 updateProgress(CliProgressLeg.I2P, strings.i2pConnected, CliLineTone.OK)
                 append(
@@ -1191,3 +1194,33 @@ private fun MutableList<CliTerminalLine>.pruneBefore(cutoffMs: Long) {
 
 private fun ConnectionSnapshot.localizedReason(labels: Map<AutoConnectReasonCode, String>): String? =
     reasonCode?.let(labels::get)
+
+private const val TERMINAL_BOTTOM_PROXIMITY_ROWS = 1
+
+internal fun terminalProgressForDisplay(
+    progress: CliTerminalProgress?,
+    promptText: String?,
+): CliTerminalProgress? = progress.takeIf { promptText == null }
+
+internal fun terminalOutputBottomIndex(
+    lineCount: Int,
+    hasVisibleProgress: Boolean,
+): Int = lineCount.coerceAtLeast(0) + if (hasVisibleProgress) 1 else 0
+
+internal fun terminalBottomScrollOffset(
+    viewportStartOffset: Int,
+    viewportEndOffset: Int,
+    anchorHeightPx: Int,
+): Int = -(
+    (viewportEndOffset - viewportStartOffset).coerceAtLeast(0) - anchorHeightPx.coerceAtLeast(0)
+    ).coerceAtLeast(0)
+
+internal fun shouldAutoScrollTerminal(
+    lastIndex: Int,
+    lastVisibleIndex: Int?,
+    userScrollInProgress: Boolean,
+): Boolean {
+    if (lastIndex < 0 || userScrollInProgress) return false
+    val visible = lastVisibleIndex ?: return true
+    return visible >= lastIndex - TERMINAL_BOTTOM_PROXIMITY_ROWS
+}

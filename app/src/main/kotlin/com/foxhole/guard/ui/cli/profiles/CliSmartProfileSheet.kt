@@ -30,6 +30,8 @@ import com.foxhole.guard.ui.cli.components.CliIconTextItem
 import com.foxhole.guard.ui.cli.components.CliIconTextItems
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliPanelEdgeToEdgeContentPadding
+import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
+import com.foxhole.guard.ui.cli.components.CliSheetFooterAction
 import com.foxhole.guard.ui.cli.components.LocalCliBottomSheetDismissRequest
 import com.foxhole.guard.ui.refreshSmartProfileMetrics
 import com.foxhole.guard.ui.refreshSmartProfileMetricsInVpnMode
@@ -50,11 +52,19 @@ internal fun CliSmartProfileSheet(
         modifier = modifier,
         title = stringResource(R.string.cli_prof_smart_sheet_title),
         icon = R.drawable.lin_profiles,
-        trailing = { CliContextHelpButton(bodyRes = R.string.cli_help_smart_body) },
+        trailing = if (com.foxhole.guard.ui.cli.LocalHideHints.current) {
+            null
+        } else {
+            (
+                {
+                    CliContextHelpButton(bodyRes = R.string.cli_help_smart_body)
+                }
+                )
+        },
         sheetGesturesEnabled = false,
         contentScrollEnabled = false,
-        closeActionTag = CLI_SMART_SHEET_CLOSE_TAG,
-        footerTrailing = {
+        closeAction = CliSheetCloseAction(tag = CLI_SMART_SHEET_CLOSE_TAG),
+        footerAction = CliSheetFooterAction.Trailing {
             CliSmartTestButton(
                 viewModel = viewModel,
                 profileId = profile.id,

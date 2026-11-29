@@ -1,17 +1,28 @@
 package com.foxhole.guard.router
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RouterUpdatePollingTest {
-    private fun state() = RouterControlState(stage = RouterControlStage.CONNECTED,
-        preferences = RouterControlPreferences("pair-test", enabled = true), selectedRouterId = "saved-test",
-        updates = RouterUpdateControlState(supported = true,
-            job = parseRouterUpdateJob(UpdateDocuments.job(), UpdateDocuments.ROUTER), pollEpoch = 1))
+    private fun state() = RouterControlState(
+        stage = RouterControlStage.CONNECTED,
+        preferences = RouterControlPreferences("pair-test", enabled = true),
+        selectedRouterId = "saved-test",
+        updates = RouterUpdateControlState(
+            supported = true,
+            job = parseRouterUpdateJob(UpdateDocuments.job(), UpdateDocuments.ROUTER),
+            pollEpoch = 1
+        )
+    )
 
     @Test fun networkFlipsUseFiniteBackoffWithoutResettingTheNinetySecondBudget() {
         val budget = RouterUpdatePollBudget(0, "saved-test")
-        val offline = state().copy(stage = RouterControlStage.OFFLINE, updates = state().updates.copy(unreachable = true))
+        val offline = state().copy(
+            stage = RouterControlStage.OFFLINE,
+            updates = state().updates.copy(unreachable = true)
+        )
         assertEquals(2000L, budget.next(offline, 0)?.delayMs)
         assertEquals(1500L, budget.next(state(), 2000)?.delayMs)
         assertEquals(4000L, budget.next(offline, 4000)?.delayMs)
@@ -31,7 +42,9 @@ class RouterUpdatePollingTest {
         assertNull(budget.next(state().copy(stage = RouterControlStage.PAIRING_REQUIRED), 0))
         assertNull(budget.next(state().copy(selectedRouterId = "other"), 0))
         assertNull(budget.next(state().copy(error = RouterWizardError.IDENTITY), 0))
-        assertNull(budget.next(state().copy(updates = RouterUpdateControlState(reconnecting = true, unreachable = true)), 0))
+        assertNull(
+            budget.next(state().copy(updates = RouterUpdateControlState(reconnecting = true, unreachable = true)), 0)
+        )
     }
 
     @Test fun leavingAndReenteringThePageCannotRenewTheSameJobBudget() {

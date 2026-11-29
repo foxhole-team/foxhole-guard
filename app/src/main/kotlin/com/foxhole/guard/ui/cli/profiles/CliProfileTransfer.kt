@@ -7,8 +7,6 @@ import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -521,37 +521,37 @@ private fun CliQrExportOverlay(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                Text(
-                    text = export.name,
-                    style = CliType.body,
-                    color = colors.fg,
-                    maxLines = 1,
-                )
-                Spacer(modifier = Modifier.height(CliSpacing.sm))
-                val bitmap = qrBitmap
-                when {
-                    bitmap != null ->
-                        Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = stringResource(R.string.cli_prof_exp_qr_title),
-                            filterQuality = FilterQuality.None,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
-                                .background(Color.White)
-                                .padding(CliSpacing.md),
-                        )
-                    qrGenerated ->
-                        CliElbowLine(
-                            text = stringResource(R.string.cli_prof_exp_qr_too_big),
-                            color = colors.err,
-                        )
-                    else ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CliSpinner()
-                            Text(text = " …", style = CliType.small, color = colors.dim)
-                        }
-                }
+                    Text(
+                        text = export.name,
+                        style = CliType.body,
+                        color = colors.fg,
+                        maxLines = 1,
+                    )
+                    Spacer(modifier = Modifier.height(CliSpacing.sm))
+                    val bitmap = qrBitmap
+                    when {
+                        bitmap != null ->
+                            Image(
+                                bitmap = bitmap.asImageBitmap(),
+                                contentDescription = stringResource(R.string.cli_prof_exp_qr_title),
+                                filterQuality = FilterQuality.None,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .background(Color.White)
+                                    .padding(CliSpacing.md),
+                            )
+                        qrGenerated ->
+                            CliElbowLine(
+                                text = stringResource(R.string.cli_prof_exp_qr_too_big),
+                                color = colors.err,
+                            )
+                        else ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CliSpinner()
+                                Text(text = " …", style = CliType.small, color = colors.dim)
+                            }
+                    }
                 }
                 Spacer(modifier = Modifier.height(CliSpacing.sm))
                 CliModalCloseButton(

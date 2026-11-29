@@ -54,8 +54,11 @@ class SentinelThreatIntelProvider(
     private fun bundledSeed(): InstalledAppThreatIntel =
         bundled ?: synchronized(this) {
             bundled ?: bundledDocument().let { document ->
-                if (document === EMPTY_DOCUMENT) InstalledAppThreatIntel.EMPTY else
+                if (document === EMPTY_DOCUMENT) {
+                    InstalledAppThreatIntel.EMPTY
+                } else {
                     document.toThreatIntel(InstalledThreatIntelSource(sourceId = "asset:$BUNDLED_ASSET_PATH"))
+                }
             }.also { bundled = it }
         }
 

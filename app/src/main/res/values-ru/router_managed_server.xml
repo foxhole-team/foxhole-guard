@@ -1,5 +1,5 @@
 <resources>
-    <string name="router_about_title">Состояние роутера</string>
+    <string name="router_about_title">Состояние ПО</string>
     <string name="router_about_status">Статус</string>
     <string name="router_about_package">Версия пакета FoxHole OpenWRT</string>
     <string name="router_about_firmware">Версия OpenWRT</string>

@@ -7,10 +7,10 @@ import com.foxhole.core.model.ConnectionState
 import com.foxhole.core.model.PrivacyRouteMode
 import com.foxhole.core.model.Profile
 import com.foxhole.core.model.isUdpTransport
+import com.foxhole.core.runtime.RuntimePolicyUpdateException
 import com.foxhole.guard.R
 import com.foxhole.guard.diagnosticFailureLabel
 import com.foxhole.guard.runtime.FoxholeVpnService
-import com.foxhole.core.runtime.RuntimePolicyUpdateException
 import com.foxhole.guard.userFacingErrorMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -117,6 +117,7 @@ internal fun HomeViewModel.updateRuntimeSettingAndMaybeReconnect(
 internal fun HomeViewModel.updateRuntimeSettingAndMaybeReload(
     forceRuntimeApply: Boolean = false,
     forceStopStandaloneTor: Boolean = false,
+    reloadAfterUpdate: (suspend () -> Boolean)? = null,
     updateAction: suspend () -> Unit,
 ) {
     val ticket = runtimeSettingUpdates.reserve()
@@ -137,7 +138,7 @@ internal fun HomeViewModel.updateRuntimeSettingAndMaybeReload(
                     )
                 } else {
                     updateAction()
-                    maybeReloadActiveRuntime()
+                    reloadAfterUpdate?.invoke() ?: maybeReloadActiveRuntime()
                 }
             if (shouldSuppressReconnectWarning && !reloadRequested) {
                 clearRuntimeReloadPending()
@@ -219,7 +220,7 @@ internal fun HomeViewModel.forceApplyTorRuntimeSetting(forceStopStandaloneTor: B
     return reloadRequested
 }
 
-private fun HomeViewModel.requestAuthoritativeRuntimeReload(targetProfileId: Long?): Boolean {
+internal fun HomeViewModel.requestAuthoritativeRuntimeReload(targetProfileId: Long?): Boolean {
     val snapshot = container.connectionController.snapshot.value
     if (targetProfileId == null || snapshot.state !in ACTIVE_CONNECTION_STATES) {
         container.diagnosticsLogger.record(
@@ -360,7 +361,7 @@ internal fun HomeViewModel.connect(
     }
 }
 
-private suspend fun HomeViewModel.waitForRuntimeDisconnect() {
+internal suspend fun HomeViewModel.waitForRuntimeDisconnect() {
     val stopped =
         withTimeoutOrNull(RUNTIME_RECONNECT_DISCONNECT_TIMEOUT_MS) {
             container.connectionController.snapshot.first { snapshot ->
@@ -375,6 +376,9 @@ private suspend fun HomeViewModel.waitForRuntimeDisconnect() {
 
 internal fun HomeViewModel.runtimeConnectionFailureMessage(error: Throwable): String {
     val app = getApplication<Application>()
+    if (error is com.foxhole.guard.router.RouterPersonalVpnAtHome) {
+        return app.getString(R.string.guard_router_router_personal_vpn_at_home)
+    }
     if (error is RuntimePolicyUpdateException) {
         return app.getString(
             if (error.reason == RuntimePolicyUpdateException.Reason.UNSUPPORTED) {

@@ -121,12 +121,19 @@ internal object FoxholeConnectionServiceContract {
         val port = intent.getIntExtra(EXTRA_ROUTER_LAN_PORT, -1)
         val verifiedAt = intent.getLongExtra(EXTRA_ROUTER_VERIFIED_AT, -1L)
         val authority = intent.getLongExtra(EXTRA_ROUTER_AUTHORITY_REVISION, -1L)
-        if (profile <= 0 || native <= 0 || network <= 0 || request < 0 || wifi <= 0 || verifiedAt < 0 || authority < 0 ||
-            port !in 1..65535 || com.foxhole.guard.router.routerLanAddress(address) == null) return null
+        val validSession = profile > 0 && native > 0 && network > 0
+        val validWifiProof = wifi > 0 && minOf(request, verifiedAt, authority) >= 0
+        if (!validSession || !validWifiProof) return null
+        if (port !in 1..65535 || com.foxhole.guard.router.routerLanAddress(address) == null) return null
         val smart = intent.getStringExtra(EXTRA_ROUTER_SMART_TOKEN)
-        if (smart != null && !validRouterSmartToken(smart)) return null
-        return RouterOwnedDisconnect(profile, intent.getStringExtra(EXTRA_PROTOCOL_OPTION_ID), native, network, request,
-            wifi, address, port, verifiedAt, authority, smart)
+        return if (smart == null || validRouterSmartToken(smart)) {
+            RouterOwnedDisconnect(
+                profile, intent.getStringExtra(EXTRA_PROTOCOL_OPTION_ID), native, network, request,
+                wifi, address, port, verifiedAt, authority, smart
+            )
+        } else {
+            null
+        }
     }
 
     fun routerOwnedConnectIntent(context: Context, owner: RouterOwnedResume): Intent =
@@ -145,15 +152,23 @@ internal object FoxholeConnectionServiceContract {
         return routerOwnedResumeFromFields(token, profile, option, request, authority)
     }
     fun requestRouterOwnedConnect(context: Context, owner: RouterOwnedResume): Boolean =
-        startForegroundServiceSafely(context, TrafficMode.TUNNEL, ACTION_ROUTER_OWNED_CONNECT,
-            routerOwnedConnectIntent(context, owner)) is ForegroundRuntimeStartResult.Started
+        startForegroundServiceSafely(
+            context,
+            TrafficMode.TUNNEL,
+            ACTION_ROUTER_OWNED_CONNECT,
+            routerOwnedConnectIntent(context, owner)
+        ) is ForegroundRuntimeStartResult.Started
 
     fun requestRouterOwnedDisconnect(context: Context, owner: RouterOwnedDisconnect) {
         // This automatic operation never starts a new foreground runtime or publishes a generic stop.
         if (!serviceLive.get()) return
-        try { context.startService(routerOwnedDisconnectIntent(context, owner)) }
-        catch (_: IllegalStateException) { /* Already stopped or background start rejected: leave VPN alone. */ }
-        catch (_: SecurityException) { /* Never substitute an unconditional stop on failure. */ }
+        try {
+            context.startService(
+                routerOwnedDisconnectIntent(context, owner)
+            )
+        } catch (_: IllegalStateException) {
+            /* Already stopped or background start rejected: leave VPN alone. */
+        } catch (_: SecurityException) { /* Never substitute an unconditional stop on failure. */ }
     }
 
     fun disconnectIntent(

@@ -17,6 +17,7 @@ import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.components.CliBottomSheet
 import com.foxhole.guard.ui.cli.components.CliSheetAction
 import com.foxhole.guard.ui.cli.components.CliSheetActionsRow
+import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
 import com.foxhole.guard.ui.cli.profiles.CliProtocolSwitchConfirmation
 import com.foxhole.guard.ui.confirmDisableTorForUdpProtocol
 import com.foxhole.guard.ui.confirmKeepTorOnDeviceAndStartVpn
@@ -52,11 +53,13 @@ internal fun CliTorPromptPanel(
         title = stringResource(promptTitleRes(prompt)),
         icon = R.drawable.lin_tor,
         trailing = secondsLeft?.let { seconds -> { CliTorPromptCountdown(seconds) } },
-        closeLabel = if (prompt.isVpnTorChoice()) {
-            stringResource(R.string.cli_common_no_cancel)
-        } else {
-            null
-        },
+        closeAction = CliSheetCloseAction(
+            label = if (prompt.isVpnTorChoice()) {
+                stringResource(R.string.cli_common_no_cancel)
+            } else {
+                null
+            }
+        ),
     ) {
         torPromptQuestion(prompt)?.let { question ->
             Text(text = question, style = CliType.body, color = colors.fg)
@@ -102,8 +105,14 @@ private fun torPromptQuestion(prompt: TorTransitionPrompt): String? = when (prom
         stringResource(R.string.cli_home_torprompt_udp_unsupported, prompt.protocolName ?: "UDP")
     TorTransitionPrompt.StartTorFromDeviceWithoutVpn ->
         stringResource(R.string.cli_home_torprompt_direct)
-    TorTransitionPrompt.StartTorBesideUdpVpn ->
-        stringResource(R.string.cli_home_torprompt_beside)
+    is TorTransitionPrompt.StartTorBesideUdpVpn ->
+        stringResource(
+            when {
+                prompt.startVpn -> R.string.tor_beside_start_vpn
+                prompt.allowReconnect -> R.string.tor_beside_confirm_reconnect
+                else -> R.string.cli_home_torprompt_beside
+            }
+        )
     is TorTransitionPrompt.VpnTorStop,
     is TorTransitionPrompt.VpnTorModeChoice,
     -> null
@@ -154,11 +163,11 @@ private fun torPromptActions(
                 onClick = { viewModel.onEnableDirectTorQuickStart() },
             ),
         )
-    TorTransitionPrompt.StartTorBesideUdpVpn ->
+    is TorTransitionPrompt.StartTorBesideUdpVpn ->
         listOf(
             CliSheetAction(
                 label = stringResource(R.string.cli_home_torprompt_yes_beside),
-                onClick = { viewModel.confirmStartTorBesideUdpVpn() },
+                onClick = { viewModel.confirmStartTorBesideUdpVpn(prompt) },
             ),
         )
     is TorTransitionPrompt.VpnTorStop ->

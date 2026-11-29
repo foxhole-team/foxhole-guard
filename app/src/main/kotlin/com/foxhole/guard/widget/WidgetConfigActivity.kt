@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,8 +45,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -55,6 +52,7 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.lifecycle.lifecycleScope
+import com.foxhole.core.model.ThemeMode
 import com.foxhole.guard.FoxholeApplication
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.cli.CliColors
@@ -75,7 +73,6 @@ import com.foxhole.guard.ui.cli.components.CliToggleRow
 import com.foxhole.guard.ui.cli.components.cliDashedBorder
 import com.foxhole.guard.ui.cli.components.cliMarchingBorder
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 class WidgetConfigActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -106,9 +103,11 @@ class WidgetConfigActivity : ComponentActivity() {
                 accentColor = settings.ui.accentColor,
                 monochromeEnabled = settings.ui.monochromeEnabled,
                 pixelArtEnabled = settings.ui.pixelArtEnabled,
+                hideHints = settings.ui.hideHints,
             ) {
                 WidgetConfigScreen(
                     previewKind = provider.previewKind(),
+                    night = settings.ui.themeMode == ThemeMode.OLED,
                     loadInitial = { loadInitial(appWidgetId) },
                     onApply = { isBlack, alphaPercent, outlined, layoutMode ->
                         applyAndFinish(
@@ -236,6 +235,7 @@ class WidgetConfigActivity : ComponentActivity() {
 @Composable
 private fun WidgetConfigScreen(
     previewKind: WidgetPreviewKind,
+    night: Boolean,
     loadInitial: suspend () -> WidgetInstanceAppearance,
     onApply: (Boolean, Int, Boolean, StatusWidgetLayoutMode) -> Unit,
     onCancel: () -> Unit,
@@ -301,13 +301,15 @@ private fun WidgetConfigScreen(
                 )
             }
             Spacer(modifier = Modifier.height(CliSpacing.sm))
-            WidgetConfigPreview(
-                kind = previewKind,
-                isBlack = isBlack,
-                alphaPercent = alphaPercent,
-                outlined = outlined,
-                layoutMode = activeStatusWidgetLayoutMode(layoutMode),
-            )
+            WidgetPreviewPalette(night) {
+                WidgetConfigPreview(
+                    kind = previewKind,
+                    isBlack = night || isBlack,
+                    alphaPercent = alphaPercent,
+                    outlined = outlined,
+                    layoutMode = activeStatusWidgetLayoutMode(layoutMode),
+                )
+            }
             Spacer(modifier = Modifier.height(CliSpacing.md))
             if (previewKind == WidgetPreviewKind.STATUS) {
                 WidgetStatusLayoutModeRow(
@@ -400,38 +402,7 @@ private fun WidgetAlphaRow(
     alphaPercent: Int,
     onAlphaChange: (Int) -> Unit,
 ) {
-    val colors = LocalCliColors.current
-    val opacityLabel = stringResource(R.string.cli_widget_alpha)
-    val normalizedPercent =
-        alphaPercent.coerceIn(WIDGET_OPACITY_MIN_PERCENT, WIDGET_OPACITY_MAX_PERCENT)
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = opacityLabel,
-                style = CliType.body,
-                color = colors.dim,
-            )
-            Text(text = "$normalizedPercent%", style = CliType.body, color = colors.accent)
-        }
-        Spacer(modifier = Modifier.height(CliSpacing.xs))
-        Slider(
-            value = normalizedPercent.toFloat(),
-            onValueChange = { value -> onAlphaChange(value.roundToInt()) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(WIDGET_OPACITY_SLIDER_HEIGHT)
-                .semantics {
-                    contentDescription = opacityLabel
-                    stateDescription = "$normalizedPercent%"
-                },
-            valueRange = WIDGET_OPACITY_MIN_PERCENT.toFloat()..WIDGET_OPACITY_MAX_PERCENT.toFloat(),
-            steps = WIDGET_OPACITY_SLIDER_STEPS,
-        )
-    }
+    WidgetBackgroundSlider(alphaPercent, onOpacityChange = onAlphaChange)
 }
 
 @Composable
@@ -532,36 +503,39 @@ private fun WidgetSimpleStatusConfigPreview(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().weight(1f),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 Image(
-                    painter = painterResource(R.drawable.ic_launcher_openwrt),
+                    painter = painterResource(widgetLogo(LocalWidgetNight.current, R.drawable.fox_brand)),
                     contentDescription = stringResource(R.string.widget_status_open_app),
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(38.dp),
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false),
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = stringResource(R.string.cli_home_status_connected_vpn).uppercase(),
-                    style = pixelType.copy(fontSize = 14.sp, lineHeight = 15.sp),
-                    color = colors.ok,
-                    maxLines = 2,
-                    softWrap = true,
-                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        painter = painterResource(R.drawable.lin_device),
-                        contentDescription = stringResource(R.string.cli_rt_device),
-                        colorFilter = ColorFilter.tint(colors.vpn),
-                        modifier = Modifier.size(14.dp),
+                        painterResource(R.drawable.lin_globe),
+                        null,
+                        Modifier.size(14.dp),
+                        colorFilter = ColorFilter.tint(colors.dim)
                     )
                     Spacer(modifier = Modifier.width(3.dp))
+                    Text(
+                        text = stringResource(R.string.widget_status_vpn_connected),
+                        style = pixelType.copy(fontSize = 14.sp, lineHeight = 15.sp),
+                        color = colors.ok,
+                        maxLines = 2,
+                        softWrap = true,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     CliFlagIcon(
                         countryCode = WIDGET_PREVIEW_COUNTRY_CODE,
                         style = smallType.copy(fontSize = 13.sp, lineHeight = 15.sp),
@@ -574,30 +548,8 @@ private fun WidgetSimpleStatusConfigPreview(
                     )
                 }
             }
-        }
-        val actionColor = if (textTone == Color.Black) CliLightColors.err else CliColors().err
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .background(if (textTone == Color.Black) Color.White else Color.Black, RoundedCornerShape(24.dp))
-                .border(2.dp, actionColor, RoundedCornerShape(24.dp)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.lin_power),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(actionColor),
-                modifier = Modifier.size(19.dp),
-            )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.widget_status_disconnect_action),
-                style = pixelType.copy(fontSize = 12.sp),
-                color = actionColor,
-                maxLines = 1,
-            )
+            com.foxhole.guard.widget.WidgetRoundPowerPreview(active = true, light = textTone == Color.Black)
         }
     }
 }
@@ -696,7 +648,30 @@ private fun ConfigurableWidgetProvider.previewKind(): WidgetPreviewKind =
         ConfigurableWidgetProvider.WEB_APPS -> WidgetPreviewKind.WEB_APPS
     }
 
-private val WIDGET_OPACITY_SLIDER_HEIGHT = 48.dp
 private const val WIDGET_PREVIEW_WEB_APP_COUNT = 4
 private const val WIDGET_PREVIEW_COUNTRY_CODE = "NL"
 private val WIDGET_SIMPLE_PREVIEW_HEIGHT = 160.dp
+
+@Composable
+internal fun WidgetRoundPowerPreview(active: Boolean, light: Boolean) {
+    val ink = when {
+        LocalWidgetNight.current -> Color.White
+        active -> if (light) CliLightColors.err else CliColors().err
+        else -> if (light) CliLightColors.ok else CliColors().ok
+    }
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(38.dp).border(2.dp, ink, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painterResource(if (active) R.drawable.lin_player_stop else R.drawable.lin_power),
+                stringResource(
+                    if (active) R.string.widget_status_disconnect_action else R.string.widget_status_connect_action
+                ),
+                Modifier.size(19.dp),
+                colorFilter = ColorFilter.tint(ink)
+            )
+        }
+    }
+}

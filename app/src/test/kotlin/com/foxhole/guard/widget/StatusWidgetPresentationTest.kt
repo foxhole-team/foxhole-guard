@@ -39,37 +39,26 @@ internal class StatusWidgetPresentationTest {
     }
 
     @Test
-    fun `simplified identity status only replaces locations during transitions or refresh`() {
-        assertNull(StatusWidgetRefreshPhase.IDLE.simpleIdentityStatusRes())
+    fun `widget caption lists only the connected VPN Tor and I2P networks`() {
+        val all = simplePresentation(
+            StatusWidgetConnection.CONNECTED,
+            primaryActive = true,
+            mode = StatusWidgetMode.VPN_TOR,
+            components = listOf(StatusWidgetComponent.I2P)
+        )
+        assertEquals(R.string.widget_status_vpn_connected, all.widgetConnectionLabelRes())
         assertEquals(
-            R.string.widget_status_updating_status,
-            StatusWidgetRefreshPhase.LOADING.simpleIdentityStatusRes(),
+            R.string.widget_status_vpn_connected,
+            all.copy(mode = StatusWidgetMode.TOR, i2pConnected = false).widgetConnectionLabelRes()
+        )
+        assertEquals(R.string.widget_status_vpn_connected, all.copy(primaryActive = false).widgetConnectionLabelRes())
+        assertEquals(
+            R.string.widget_status_connecting,
+            all.copy(connection = StatusWidgetConnection.RECONNECTING).widgetConnectionLabelRes()
         )
         assertEquals(
-            R.string.widget_status_refresh_failed,
-            StatusWidgetRefreshPhase.FAILED.simpleIdentityStatusRes(),
-        )
-        listOf(
-            StatusWidgetConnection.CONNECTING,
-            StatusWidgetConnection.RECONNECTING,
-            StatusWidgetConnection.DISCONNECTING,
-        ).forEach { connection ->
-            assertEquals(
-                R.string.widget_status_updating_status,
-                statusWidgetSimpleIdentityStatusRes(connection, StatusWidgetRefreshPhase.IDLE),
-            )
-        }
-        assertNull(
-            statusWidgetSimpleIdentityStatusRes(
-                StatusWidgetConnection.CONNECTED,
-                StatusWidgetRefreshPhase.IDLE,
-            ),
-        )
-        assertNull(
-            statusWidgetSimpleIdentityStatusRes(
-                StatusWidgetConnection.DISCONNECTED,
-                StatusWidgetRefreshPhase.IDLE,
-            ),
+            R.string.widget_status_vpn_disconnected,
+            simplePresentation(StatusWidgetConnection.DISCONNECTED).widgetConnectionLabelRes()
         )
     }
 
@@ -163,7 +152,7 @@ internal class StatusWidgetPresentationTest {
             StatusWidgetSimpleStatus.OFF,
             simplePresentation(connection = StatusWidgetConnection.DISCONNECTED).simpleStatus(),
         )
-        assertEquals(R.string.widget_status_unprotected, StatusWidgetSimpleStatus.OFF.labelRes)
+        assertEquals(R.string.widget_status_vpn_disconnected, StatusWidgetSimpleStatus.OFF.labelRes)
     }
 
     @Test
@@ -293,43 +282,26 @@ internal class StatusWidgetPresentationTest {
     }
 
     @Test
-    fun `simplified widget device icon has all five semantic tones with i2p precedence`() {
+    fun `widget captions report VPN only when the VPN route is active or disconnected`() {
         assertEquals(
-            StatusWidgetSimpleDeviceTone.DISCONNECTED,
-            simplePresentation(StatusWidgetConnection.DISCONNECTED).simpleDeviceTone(),
+            R.string.widget_status_vpn_disconnected,
+            simplePresentation(StatusWidgetConnection.DISCONNECTED).simpleStatus().labelRes
         )
         assertEquals(
-            StatusWidgetSimpleDeviceTone.VPN,
+            R.string.widget_status_vpn_connected,
             simplePresentation(
                 connection = StatusWidgetConnection.CONNECTED,
                 primaryActive = true,
                 mode = StatusWidgetMode.VPN,
-            ).simpleDeviceTone(),
+            ).simpleStatus().labelRes
         )
         assertEquals(
-            StatusWidgetSimpleDeviceTone.TOR,
+            R.string.cli_home_status_connected_tor,
             simplePresentation(
                 connection = StatusWidgetConnection.CONNECTED,
                 primaryActive = true,
                 mode = StatusWidgetMode.TOR,
-            ).simpleDeviceTone(),
-        )
-        assertEquals(
-            StatusWidgetSimpleDeviceTone.VPN_TOR,
-            simplePresentation(
-                connection = StatusWidgetConnection.CONNECTED,
-                primaryActive = true,
-                mode = StatusWidgetMode.VPN_TOR,
-            ).simpleDeviceTone(),
-        )
-        assertEquals(
-            StatusWidgetSimpleDeviceTone.I2P,
-            simplePresentation(
-                connection = StatusWidgetConnection.CONNECTED,
-                primaryActive = true,
-                mode = StatusWidgetMode.VPN_TOR,
-                components = listOf(StatusWidgetComponent.TOR, StatusWidgetComponent.I2P),
-            ).simpleDeviceTone(),
+            ).simpleStatus().labelRes
         )
     }
 
@@ -455,11 +427,11 @@ internal class StatusWidgetPresentationTest {
     }
 
     @Test
-    fun `fox widget always uses the transparent monochrome logo`() {
+    fun `fox widget selects the transparent color logo before applying its theme`() {
         for (connected in listOf(false, true)) {
             for (animationEnabled in listOf(false, true)) {
                 for (oldFrame in listOf(0, R.drawable.fhg_status_frame_2, R.drawable.fhg_status_frame_6)) {
-                    assertEquals(R.drawable.ic_launcher_openwrt, foxStatusFrame(connected, animationEnabled, oldFrame))
+                    assertEquals(R.drawable.fox_brand, foxStatusFrame(connected, animationEnabled, oldFrame))
                 }
             }
         }

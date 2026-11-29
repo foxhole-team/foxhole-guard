@@ -309,13 +309,13 @@ internal fun CliStatsSparkline(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (lanes.vpn) {
-                    CliStatsLegendEntry(label = "vpn", color = colors.vpn)
+                    CliStatsLegendEntry(label = "VPN", color = colors.vpn)
                 }
                 if (lanes.tor) {
-                    CliStatsLegendEntry(label = "tor", color = colors.tor)
+                    CliStatsLegendEntry(label = "TOR", color = colors.tor)
                 }
                 if (lanes.i2p) {
-                    CliStatsLegendEntry(label = "i2p", color = colors.i2p)
+                    CliStatsLegendEntry(label = "I2P", color = colors.i2p)
                 }
                 if (lanes.firewall) {
                     CliStatsLegendEntry(label = "fw", color = colors.firewall)

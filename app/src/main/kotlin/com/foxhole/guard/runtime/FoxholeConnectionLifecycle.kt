@@ -57,7 +57,12 @@ internal class FoxholeConnectionLifecycle(
     internal fun routerSmartManualGeneration(): Long = routerManualGeneration.get()
     internal fun reserveRouterSmartStart(expected: Long): Long? =
         if (routerStartGeneration.compareAndSet(expected, expected + 1)) expected + 1 else null
-    private val routerPersonalVpnStart by lazy { com.foxhole.guard.router.GuardRouterPersonalVpnStart(context, profileRepository) }
+    private val routerPersonalVpnStart by lazy {
+        com.foxhole.guard.router.GuardRouterPersonalVpnStart(
+            context,
+            profileRepository
+        )
+    }
 
     internal fun routerRequestGeneration(): Long = routerStartGeneration.get()
 
@@ -71,11 +76,39 @@ internal class FoxholeConnectionLifecycle(
         protocolTestTrafficFreeze: Boolean = false,
         replaceActiveTunnel: Boolean = false,
     ) {
+        startProfile(
+            profileId, protocolOptionId, statusMessage, isSmartStartConnection, previousVpnNetworkHandle,
+            subscriptionRefreshPrepared, protocolTestTrafficFreeze, replaceActiveTunnel, null
+        ) { true }
+    }
+
+    suspend fun connectFromRouterNotification(profileId: Long, optionId: String?, expected: Long, current: suspend () -> Boolean): Boolean =
+        startProfile(profileId, optionId, null, false, null, false, false, false, expected, current)
+
+    private suspend fun startProfile(
+        profileId: Long,
+        protocolOptionId: String?,
+        statusMessage: String?,
+        isSmartStartConnection: Boolean,
+        previousVpnNetworkHandle: Long?,
+        subscriptionRefreshPrepared: Boolean,
+        protocolTestTrafficFreeze: Boolean,
+        replaceActiveTunnel: Boolean,
+        expectedRouterGeneration: Long?,
+        current: suspend () -> Boolean
+    ): Boolean {
+        val routerStart = if (expectedRouterGeneration == null) {
+            routerStartGeneration.incrementAndGet()
+        } else {
+            reserveRouterSmartStart(expectedRouterGeneration) ?: return false
+        }
         routerManualGeneration.incrementAndGet()
-        val routerStart = routerStartGeneration.incrementAndGet()
-        if (routerStartGeneration.get() != routerStart) return
-        RuntimeResumeStateStore.clearRecentUserStop(context)
+        if (routerStartGeneration.get() != routerStart) return false
         val profile = profileRepository.getProfile(profileId) ?: error("profile not found")
+        routerPersonalVpnStart.requireAway(profileId, protocolOptionId) {
+            routerStartGeneration.get() == routerStart && current()
+        }
+        RuntimeResumeStateStore.clearRecentUserStop(context)
         val settings = settingsRepository.current()
 
         val runtimeProtocolOption =
@@ -84,12 +117,8 @@ internal class FoxholeConnectionLifecycle(
             } else {
                 profile.runtimeProtocolOption(protocolOptionId)
             }
-        if (!awaitCrossModeRuntimeReleaseBeforeConnect(settings.traffic.mode)) return
-        if (!awaitRuntimeTeardownBeforeConnect()) return
-        if (snapshot.value.state !in ACTIVE_CONNECTION_STATES) {
-            if (!releaseStaleVpnBeforeConnect()) return
-        }
-        if (routerStartGeneration.get() != routerStart) return
+        if (!awaitVacantRuntime(settings.traffic.mode)) return false
+        if (routerStartGeneration.get() != routerStart || !current() || routerStartGeneration.get() != routerStart) return false
         diagnosticsLogger.record("connection", "connect requested")
         FoxholeVpnRuntimeBridge.markIpInfoRefreshPending(RuntimeIpRefreshReason.POST_CONNECT)
         FoxholeVpnRuntimeBridge.update(
@@ -115,6 +144,7 @@ internal class FoxholeConnectionLifecycle(
             protocolTestTrafficFreeze = protocolTestTrafficFreeze,
             replaceActiveTunnel = replaceActiveTunnel,
         )
+        return true
     }
 
     suspend fun connectTorOnly(statusMessage: String?) {
@@ -123,11 +153,7 @@ internal class FoxholeConnectionLifecycle(
         RuntimeResumeStateStore.clearRecentUserStop(context)
         val settings = settingsRepository.current()
         require(settings.privacyRoute.permitted && settings.privacyRoute.enabled) { "TOR route is disabled" }
-        if (!awaitCrossModeRuntimeReleaseBeforeConnect(TrafficMode.TUNNEL)) return
-        if (!awaitRuntimeTeardownBeforeConnect()) return
-        if (snapshot.value.state !in ACTIVE_CONNECTION_STATES) {
-            if (!releaseStaleVpnBeforeConnect()) return
-        }
+        if (!awaitVacantRuntime(TrafficMode.TUNNEL)) return
         diagnosticsLogger.record("connection", "direct TOR connect requested")
         FoxholeVpnRuntimeBridge.markIpInfoRefreshPending(RuntimeIpRefreshReason.POST_CONNECT)
         FoxholeVpnRuntimeBridge.update(
@@ -146,6 +172,10 @@ internal class FoxholeConnectionLifecycle(
             profileId = FoxholeVpnService.TOR_ONLY_PROFILE_ID,
         )
     }
+
+    private suspend fun awaitVacantRuntime(mode: TrafficMode): Boolean =
+        awaitCrossModeRuntimeReleaseBeforeConnect(mode) && awaitRuntimeTeardownBeforeConnect() &&
+            (snapshot.value.state in ACTIVE_CONNECTION_STATES || releaseStaleVpnBeforeConnect())
 
     private suspend fun awaitCrossModeRuntimeReleaseBeforeConnect(targetMode: TrafficMode): Boolean {
         if (!snapshot.value.isActiveRuntimeForAnotherMode(targetMode)) {

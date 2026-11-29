@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="router_update_notice_title">Actualización de FoxHole OpenWRT disponible</string>
+    <string name="router_update_notice_action_needed">Se requiere una acción</string>
+    <string name="router_update_manual">Actualizar manualmente</string>
+    <string name="router_update_applied">FoxHole OpenWRT se ha actualizado correctamente</string>
+    <string name="router_update_notification_access">Notificaciones de actualización</string>
+</resources>

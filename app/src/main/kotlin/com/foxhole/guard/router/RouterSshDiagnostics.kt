@@ -1,10 +1,5 @@
 package com.foxhole.guard.router
 
-internal enum class RouterSshFailureCode {
-    PACKAGE_AUTHENTICATION, BUNDLE_TRANSPORT, INSTALL_PLAN, APK_SIGNATURE, APK_RESOLUTION,
-    MISSING_FILE_OR_TOOL, MEMORY, EXISTING_STATE, SYNTAX, OUTPUT_LIMIT, TIMEOUT, CONNECTION_CLOSED,
-}
-
 /** Expose fixed failure categories, never remote text, commands, URLs or credentials. */
 internal fun routerSshFailureCodes(bytes: ByteArray): Set<RouterSshFailureCode> {
     require(bytes.size <= 16384)

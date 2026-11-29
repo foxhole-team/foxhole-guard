@@ -31,6 +31,17 @@ class InterfaceModeCacheTest {
         preferences.edit().clear().commit()
     }
 
+    @Test fun activityDockChoiceSurvivesColdStartAndLegacyModesKeepTheirDefaults() {
+        for (mode in InterfaceMode.entries) for (selection in listOf(null, false, true)) {
+            val selected = UiSettings(interfaceMode = mode, activityDockOverride = selection, locale = AppLocale.RU)
+            SettingsFastUiStore(context).writeUiSnapshot(selected)
+            val restored = SettingsFastUiStore(context).readBootstrapUi(UiSettings()) { error("unexpected fallback") }
+            assertEquals(selection, restored.activityDockOverride)
+            assertEquals(selection ?: (mode == InterfaceMode.EXPERT), restored.activityDockVisible)
+            assertEquals(AppLocale.RU, restored.locale)
+        }
+    }
+
     @Test
     fun selectedInterfaceSurvivesColdStartWithAppearanceAndLocale() {
         val store = SettingsFastUiStore(context)
@@ -49,6 +60,20 @@ class InterfaceModeCacheTest {
         assertEquals(InterfaceMode.USER, restored.interfaceMode)
         assertEquals(ThemeMode.LIGHT, restored.themeMode)
         assertEquals(AppLocale.RU, restored.locale)
+    }
+
+    @Test
+    fun hideHintsDefaultsOnAndPreservesExplicitChoicesOnColdStart() {
+        val defaults = UiSettings()
+        assertEquals(true, defaults.hideHints)
+        assertEquals(true, kotlinx.serialization.json.Json.decodeFromString<UiSettings>("{}").hideHints)
+        for (hidden in listOf(true, false)) {
+            assertEquals(hidden, kotlinx.serialization.json.Json.decodeFromString<UiSettings>("""{"hideHints":$hidden}""").hideHints)
+            SettingsFastUiStore(context).writeUiSnapshot(defaults.copy(hideHints = hidden, locale = AppLocale.RU))
+            val restored = SettingsFastUiStore(context).readBootstrapUi(defaults) { error("unexpected cold fallback") }
+            assertEquals(hidden, restored.hideHints)
+            assertEquals(AppLocale.RU, restored.locale)
+        }
     }
 
     @Test

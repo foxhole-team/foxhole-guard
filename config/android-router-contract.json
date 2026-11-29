@@ -9,9 +9,9 @@
   },
   "canonicalOriginRole": "Pinned base schema/checker origin; current mirror snapshot is an explicit additive consumer extension",
   "manifest": {
-    "path": "manifest.7463a34790ca0cc6dff18d5013102053ae1721e31ced2a1a7ce99f3bc10ec75f.json",
-    "sha256": "7463a34790ca0cc6dff18d5013102053ae1721e31ced2a1a7ce99f3bc10ec75f"
+    "path": "manifest.26dd17bf19d84c707ee70511689773ca356ec95343efc2eed8284c7bba7ecee8.json",
+    "sha256": "26dd17bf19d84c707ee70511689773ca356ec95343efc2eed8284c7bba7ecee8"
   },
-  "role": "Contract metadata only; additive shared Core-cohort status snapshot, unchanged wire revision, native producer pins and APK code",
+  "role": "Shared Kotlin router contract metadata for compact installation, authenticated updates and the common contract test.",
   "schema": 1
 }
