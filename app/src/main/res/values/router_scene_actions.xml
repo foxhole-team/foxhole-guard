@@ -1,0 +1,5 @@
+<resources>
+    <string name="scene_reboot">Reboot router</string>
+    <string name="scene_reboot_body">All devices will briefly lose their connection.</string>
+    <string name="scene_api_requirement">Requires FoxHole OpenWrt 1.1.0 or later.</string>
+</resources>

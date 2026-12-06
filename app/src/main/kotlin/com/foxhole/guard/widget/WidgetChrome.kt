@@ -25,7 +25,7 @@ import androidx.glance.unit.ColorProvider
 import com.foxhole.guard.R
 
 internal val WIDGET_FRAME_INSET = 4.dp
-internal val WIDGET_SURFACE_CORNER_RADIUS = 8.dp
+internal val WIDGET_SURFACE_CORNER_RADIUS = 2.dp
 
 @Composable
 internal fun WidgetFrame(

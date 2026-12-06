@@ -316,6 +316,7 @@ data class ExpertSettings(
     val blockAppsAlways: Boolean = false,
     val siteRoutingAction: RoutingRuleAction = RoutingRuleAction.PROXY,
     val localSurfaces: LocalSurfaceSettings = LocalSurfaceSettings(),
+    val firewallPausedFromTile: Boolean = false,
 )
 
 @Serializable

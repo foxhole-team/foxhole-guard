@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_run_accept_continue">Accepter et continuer</string>
+    <string name="first_run_hold_hint">Pour accepter le contrat de licence, maintenez le bouton enfoncé pendant une seconde.</string>
+</resources>

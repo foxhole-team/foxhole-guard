@@ -113,7 +113,7 @@ internal fun RouterPhoneProfilesFooterContent(
                         )
                     )
                     profilesExpanded = true
-                    page = ControlPage.ROUTER_VPN
+                    page = ControlPage.HUB
                 } else if (result.confirmedChoiceIds.isNotEmpty()) {
                     notices.show(
                         resources.getString(

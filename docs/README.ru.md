@@ -1,11 +1,3 @@
-<h1 align="center">FoxHole Guard</h1>
-
-<div align="center">
-
-**FoxHole Guard** объединяет VPN, Tor, I2P, маршрутизацию трафика приложений и локальный мониторинг сетевой активности на Android.
-
-</div>
-
 <p align="center">
     <img
       src="../media/fhg.gif"
@@ -15,9 +7,13 @@
     >
 </p>
 
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
+<h1 align="center">FoxHole Guard</h1>
+
+<div align="center">
+
+**FoxHole Guard** объединяет VPN, Tor, I2P, маршрутизацию трафика приложений и локальный мониторинг сетевой активности на Android.
+
+</div>
 
 <div align="center">
 
@@ -90,17 +86,14 @@
 
 <a id="whats-new"></a>
 
-> **🆕 Что нового - 1.0.8 Stable**
+> **🆕 Что нового - 1.1.0**
 >
-> - Улучшение производительности
-> - Обновлён главный экран приложения
-> - Виджеты подстраиваются под тему «Ночь»
-> - В разделе «Помощь» можно скрыть подсказки
-> - Обновлено управление роутером
-> - Управление сопряжённым роутером в домашней сети Wi-Fi доступно при любом активном сценарии VPN
-> - Обновление и улучшение интерфейса приложения
-> - Обновление визуального оформления виджетов на главном экране
-> - Добавлен новый компактный виджет кнопки
+> - Добавлены новые темы оформления приложения.
+> - Добавлена анимация раздела управления роутером.
+> - Добавлены ярлыки быстрых настроек для режимов VPN, Tor, VPN + Tor и I2P, а также для Firewall и DNS. Обновлены значки уведомлений и действий.
+> - Добавлена возможность менять внешний вид между консольным и обычным дизайном.
+> - Обновлены разделы «Домашняя сеть» и «Клиенты VPN».
+> - Добавлено интерактивное управление роутером через 3D-модель. Можно посмотреть активные порты и радиомодули, режим VPN, исключения, задержку, скорость и нагрузку. Требуется версия FoxHole OpenWrt с API 1.1.0+.
 
 [Полный журнал изменений](CHANGELOG.md) · [Продолжение работы при обновлении приложения и ограничения](app-update-continuation.md).
 
@@ -114,12 +107,18 @@
 2. Добавьте свой VPN-профиль или включите модуль Tor.
 3. Выберите сценарий; при запуске системного туннеля подтвердите запрос Android на VPN.
 
-<p align="center">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/00_main.png" width="24%" alt="Главная">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Сценарии">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/02_map.png" width="24%" alt="Карта">
-  <img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/03_settings.png" width="24%" alt="Настройки">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="../media/readme/ru/00_main.png"><img src="../media/readme/ru/00_main.png" width="168" alt="Главная"><br>Главная</a></td>
+    <td align="center"><a href="../media/readme/ru/01_scenarios.png"><img src="../media/readme/ru/01_scenarios.png" width="168" alt="Сценарии"><br>Сценарии</a></td>
+    <td align="center"><a href="../media/readme/ru/03_settings.png"><img src="../media/readme/ru/03_settings.png" width="168" alt="Настройки"><br>Настройки</a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="../media/readme/ru/02_map.png"><img src="../media/readme/ru/02_map.png" width="168" alt="Активность"><br>Активность</a></td>
+    <td align="center"><a href="../media/readme/ru/04_openwrt.png"><img src="../media/readme/ru/04_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
+    <td align="center"><a href="../media/readme/ru/05_sentinel.png"><img src="../media/readme/ru/05_sentinel.png" width="168" alt="Sentinel"><br>Sentinel</a></td>
+  </tr>
+</table>
 
 ## 🔏 Проверка релиза
 
@@ -606,9 +605,6 @@ connect / send
 > [!NOTE]
 > Локальные поиск, настройка и новое сопряжение требуют предусмотренного Wi-Fi/LAN-пути и выключенного VPN. Для существующего сопряжения доступен отдельный выбор управления через домашний VPN при условиях доверия и согласий, описанных ниже.
 
-<p align="center">
-  <a href="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/04_openwrt.png"><img src="../fastlane/metadata/android/ru-RU/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
-</p>
 
 Откройте OpenWrt в настройках, чтобы сопрячь роутер и управлять его VPN-профилями, маршрутами устройств, пакетами протоколов и обновлениями FoxHole. Совместимость устройств и сценарии установки и обновления ещё проверяются. Переключатель управления относится к выбранному сохранённому сопряжению; его выключение не останавливает VPN роутера.
 

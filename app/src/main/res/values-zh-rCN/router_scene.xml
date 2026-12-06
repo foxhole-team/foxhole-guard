@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="router_scene_labels">
+        <item>端口信息</item>
+        <item>Wi-Fi 无线模块</item>
+        <item>关闭</item>
+        <item>硬件 API 自 FoxHole OpenWrt 1.1.0 起可用。</item>
+        <item>名称</item>
+        <item>接口</item>
+        <item>DHCP 客户端</item>
+        <item>连接类型</item>
+        <item>Firewall zone</item>
+        <item>链路速度</item>
+        <item>IP 地址</item>
+        <item>国家或地区</item>
+        <item>连接时长</item>
+        <item>Wi-Fi 名称</item>
+        <item>信号强度</item>
+        <item>加密</item>
+        <item>频段</item>
+        <item>客户端</item>
+        <item>正在更新数据</item>
+        <item>暂无数据</item>
+    </string-array>
+    <string name="router_reset_hold_hint">长按以启用重置</string>
+    <string name="router_speed_unit_mbit">Mbit/s</string>
+</resources>

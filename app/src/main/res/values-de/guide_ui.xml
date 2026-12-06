@@ -1,0 +1,5 @@
+<resources>
+    <string name="guide_open_browser">Im Browser öffnen</string>
+    <string name="guide_load_error">FoxHole Guide konnte nicht geladen werden.</string>
+    <string name="cli_font_sample">Aa</string>
+</resources>

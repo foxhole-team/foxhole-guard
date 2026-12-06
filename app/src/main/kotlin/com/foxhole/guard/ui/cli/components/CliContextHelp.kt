@@ -289,24 +289,25 @@ private fun CliHeaderIconButton(
     val topLimit = if (toolbar && contentAlignment == Alignment.TopEnd) 0.dp else -halfFreeSpace
     val lift = if (toolbar) CliTrailingGlyphLift else 0.dp
     val glyphOffset = (iconOffsetY + LocalCliHeaderActionOffset.current - lift).coerceIn(topLimit, halfFreeSpace)
+    if (toolbar || com.foxhole.guard.ui.motion.LocalSoftHeader.current) {
+        com.foxhole.guard.ui.motion.SheetHeaderActions {
+            com.foxhole.guard.ui.motion.SheetIconButton(
+                if (enabled) cliButtonClick(onClick) else onClick,
+                modifier.requiredSize(controlSize),
+                enabled
+            ) {
+                Icon(painterResource(icon), contentDescription, Modifier.size(iconSize), tint = tint)
+            }
+        }
+        return
+    }
     val target = modifier.requiredSize(controlSize)
         .cliPressable(
             enabled = enabled,
             role = Role.Button,
             onClick = if (enabled) cliButtonClick(onClick) else onClick
         )
-    if (toolbar) {
-        Box(target, contentAlignment = contentAlignment) {
-            Icon(
-                painterResource(icon),
-                contentDescription,
-                Modifier.offset(y = glyphOffset).size(iconSize),
-                tint = if (tint == Color.Unspecified) LocalCliColors.current.fg else tint,
-            )
-        }
-    } else {
-        CliHeaderIcon(icon, contentDescription, target, iconSize, tint, contentAlignment, glyphOffset)
-    }
+    CliHeaderIcon(icon, contentDescription, target, iconSize, tint, contentAlignment, glyphOffset)
 }
 
 @Composable
@@ -371,7 +372,7 @@ internal fun cliHeaderHelpIconOffsetFor(
 internal val CliSectionHeaderControlSize = 21.dp
 internal val LocalCliHeaderActionOffset = staticCompositionLocalOf { 0.dp }
 internal val CliTopBarControlSize = 48.dp
-internal val CLI_TOP_BAR_ACTION_ICON_SIZE = com.foxhole.guard.router.ui.GuardRouterHeaderIconSize
+internal val CLI_TOP_BAR_ACTION_ICON_SIZE = 19.dp
 internal val CliTrailingGlyphLift = 3.dp
 internal val CliTrailingIconInset = 10.dp
 internal val CLI_SECTION_HEADER_ICON_SIZE = 18.dp

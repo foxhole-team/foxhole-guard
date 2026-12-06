@@ -85,6 +85,7 @@ internal class RouterControlCoordinator(
         clearConnection = panel::close,
         updateState = { mutableState.update(it) },
     )
+    val hardware = RouterHardwareControls(connectedOperations, { panel.connected }, panel::close)
     val devices = RouterDeviceControls(connectedOperations, { owner }, jobs::generation)
     val vpnServer = RouterVpnServerControls(connectedOperations, home::observeSmartServer)
     val routing = RouterRoutingControls(connectedOperations, preferenceStore, jobs::generation)
@@ -213,6 +214,18 @@ internal class RouterControlCoordinator(
                 lastAuthenticatedPackageVersion = savedCatalog.cachedVersion(saved)
             )
         )
+    }
+
+    suspend fun loadSavedRouterModel(id: String) = jobs.operation(indicateBusy = false) {
+        val saved = pairing ?: return@operation
+        if (saved.id != id || mutableState.value.selectedRouterId != id || !panel.connected) return@operation
+        val (api, _) = panel.requireConnection(allowUpdates = true)
+        val model = try {
+            withTimeoutOrNull(4000) { api.packageStatus().routerInfo?.model }
+        } catch (_: java.io.IOException) { null } ?: return@operation
+        jobs.checkOwner()
+        savedCatalog.rememberModel(saved, model)
+        presentation.publish(mutableState.value)
     }
 
     suspend fun refreshRouterAbout() = jobs.operation(indicateBusy = false) {
@@ -470,7 +483,10 @@ internal class RouterControlCoordinator(
             presentation.publish(mutableState.value)
             return@operation
         }
-        val saved = loadPairingForRemoval()
+        val saved = pairing ?: pairingStore.read()?.also {
+            jobs.checkOwner()
+            pairing = it
+        } ?: conflictingRouterState()
         if (saved.id != expectedId || mutableState.value.preferences?.pairingId != expectedId) {
             conflictingRouterState()
         }
@@ -507,12 +523,6 @@ internal class RouterControlCoordinator(
             )
         }
     }
-
-    private suspend fun loadPairingForRemoval(): RouterPairing =
-        pairing ?: pairingStore.read()?.also {
-            jobs.checkOwner()
-            pairing = it
-        } ?: conflictingRouterState()
 
     private suspend fun loadActionPairing(preferences: RouterControlPreferences) {
         val saved = pairingStore.read() ?: conflictingRouterState()

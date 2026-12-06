@@ -45,13 +45,11 @@ import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliTopNoticeHost
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
-import com.foxhole.guard.ui.cli.LocalCliPanelAppearance
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliKeyValue
-import com.foxhole.guard.ui.cli.components.CliModalCloseButton
 import com.foxhole.guard.ui.cli.components.CliPanel
+import com.foxhole.guard.ui.cli.components.CliSheetCloseIcon
 import com.foxhole.guard.ui.cli.components.cliMarchingBorder
-import com.foxhole.guard.ui.cli.components.cliModalSurfaceColor
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.ResultPoint
 import com.journeyapps.barcodescanner.BarcodeCallback
@@ -93,7 +91,9 @@ internal fun CliQrScannerOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(cliModalSurfaceColor(LocalCliPanelAppearance.current, colors.panel))
+                .background(
+                    com.foxhole.guard.ui.motion.modalAppearance().surface
+                )
                 .padding(CliSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         ) {
@@ -102,13 +102,21 @@ internal fun CliQrScannerOverlay(
                     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(text = "> ${CliCommands.SCAN_QR}", style = CliType.title, color = colors.fg)
+                    com.foxhole.guard.ui.cli.components.CliScreenHeader(
+                        label = "> ${CliCommands.SCAN_QR}",
+                        icon = R.drawable.lin_qr,
+                        titleColor = colors.fg,
+                        modalTitle = true,
+                        trailing = { CliSheetCloseIcon(onDismiss) },
+                    )
                     Text(text = title, style = CliType.small, color = colors.dim)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(320.dp)
-                            .background(cliModalSurfaceColor(LocalCliPanelAppearance.current, colors.panel))
+                            .background(
+                                com.foxhole.guard.ui.motion.modalAppearance().surface
+                            )
                             .then(
                                 if (payload == null) {
                                     Modifier.cliMarchingBorder(colors.accent)
@@ -161,10 +169,6 @@ internal fun CliQrScannerOverlay(
                     }
                 }
             }
-            CliModalCloseButton(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }

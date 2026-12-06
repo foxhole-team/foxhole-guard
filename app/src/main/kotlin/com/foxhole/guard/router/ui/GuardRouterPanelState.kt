@@ -271,7 +271,6 @@ internal fun RouterControlInteractions.rememberRouterPageFacts(
     activationMemory: RouterDiscoveryVisibility
 ): RouterPageFacts {
     val target by localMemory.profiles.target
-    val page by localMemory.navigation.page
     val discoveryPending by activationMemory.pending
     val item = target?.let { selected ->
         (if (selected.remote) state.snapshot?.clients else state.snapshot?.servers)?.singleOrNull {
@@ -280,15 +279,13 @@ internal fun RouterControlInteractions.rememberRouterPageFacts(
     }
     val device = target?.takeIf { it.device }?.let { selected -> state.lanDevices.singleOrNull { it.id == selected.id } }
     val canAct = enabled && !discoveryPending && state.controlsAvailable
-    val clientsReady = rememberRouterClientsReady(page == ControlPage.CLIENTS && current, state.selectedRouterId) {
-        refreshOwnedClientList()
-    }
+    val clientsReady = state.controlsAvailable && state.snapshot != null
     val discovering = discoveryPending
     val discoveryReady = !discoveryPending && state.stage == RouterControlStage.CONNECTED && state.snapshot != null
     return RouterPageFacts(item, device, canAct, clientsReady, discovering, discoveryReady)
 }
 
-private suspend fun RouterControlInteractions.refreshOwnedClientList() {
+internal suspend fun RouterControlInteractions.refreshOwnedClientList() {
     val expected = state.selectedRouterId
     val live = coordinator.state.first {
         it.selectedRouterId != expected || (
@@ -298,6 +295,6 @@ private suspend fun RouterControlInteractions.refreshOwnedClientList() {
     }
     if (live.hasEnabledSession(expected)
     ) {
-        coordinator.devices.refreshClientStatus()
+        coordinator.devices.refreshClientStatus(indicateBusy = false)
     }
 }

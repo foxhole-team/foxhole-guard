@@ -1,0 +1,36 @@
+Omarchy palette data — source attribution
+
+Color definitions for White, Flexoki Light, Catppuccin Latte, Rose Pine Dawn,
+Tokyo Night, Nord, Gruvbox, Catppuccin Mocha and Everforest are adapted from
+Omarchy theme data distributed in Omalauncher. Some UI values were adjusted
+for contrast; these are not a verbatim copy of all upstream UI tokens.
+
+Immediate source:
+https://github.com/SimonSchubert/omalauncher/tree/d037e2d6ff707eea14194d8fd747c6879cb9625f/app/src/main/assets/themes
+Attribution recorded in:
+https://github.com/SimonSchubert/omalauncher/blob/d037e2d6ff707eea14194d8fd747c6879cb9625f/THIRD_PARTY.md
+Omarchy license source:
+https://github.com/omacom/omarchy/blob/ac2690cd7be4f47e4a255f5e2e78d904d436b068/LICENSE
+
+MIT License
+
+Copyright (c) David Heinemeier Hansson
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

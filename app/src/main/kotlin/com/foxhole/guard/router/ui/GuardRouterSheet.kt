@@ -1,24 +1,20 @@
 package com.foxhole.guard.router.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
 import com.foxhole.guard.router.RouterDiscoveryIssue
@@ -38,6 +34,7 @@ internal fun GuardRouterEntrySheet(
     onFind: (() -> Unit)? = null,
     discovery: RouterDiscoveryResult? = null,
     finding: Boolean = false,
+
     onConnect: ((Boolean) -> Unit)? = null,
     onCancelDiscovery: (() -> Unit)? = null,
     wifiConnected: Boolean? = null,
@@ -45,52 +42,30 @@ internal fun GuardRouterEntrySheet(
     val observedWifi by rememberRouterWifiConnected()
     val connected = wifiConnected ?: observedWifi
     val notFound = discovery?.kind == RouterDiscoveryKind.NOT_FOUND
-    if (finding || notFound) {
-        val noDevices = discoveryEmptyMessage(discovery?.issue)
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            RouterConnectionSearchMessage(finding, noDevices, Modifier.weight(1f))
-            if (finding) {
-                CliButton(
-                    label = stringResource(R.string.router_discovery_cancel),
-                    onClick = { onCancelDiscovery?.invoke() },
-                    enabled = onCancelDiscovery != null,
-                    icon = R.drawable.lin_cross,
-                    modifier = Modifier.fillMaxWidth(),
-                    filled = false
-                )
-            } else {
-                CliButton(
-                    label = stringResource(R.string.guard_router_router_review_retry_search),
-                    onClick = { onFind?.invoke() },
-                    enabled = connected && onFind != null,
-                    icon = R.drawable.lin_restart,
-                    modifier = Modifier.fillMaxWidth(),
-                    filled = false
-                )
-                CliButton(
-                    label = stringResource(R.string.guard_router_router_review_enter_manually),
-                    onClick = onPair,
-                    icon = R.drawable.lin_edit,
-                    modifier = Modifier.fillMaxWidth(),
-                    filled = false
-                )
-            }
-        }
-        return
-    }
+
     GuardRouterSheetContent(
         when (discovery?.kind) {
-            RouterDiscoveryKind.INSTALLED -> R.string.router_discovery_ready_to_pair
-            RouterDiscoveryKind.SSH_AVAILABLE -> R.string.guard_router_router_review_router_found
+            RouterDiscoveryKind.INSTALLED, RouterDiscoveryKind.SSH_AVAILABLE -> R.string.guard_router_router_review_router_found
             else -> R.string.guard_router_router_review_management
         },
         R.drawable.lin_router,
         titleMaxLines = 2,
+        scrollable = false,
         busy = finding,
         actions = {
+            if (discovery?.kind !in setOf(RouterDiscoveryKind.INSTALLED, RouterDiscoveryKind.SSH_AVAILABLE)) {
+                com.foxhole.guard.ui.motion.SheetIconButton(
+                    onClick = onPair,
+                    enabled = !finding,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(R.drawable.lin_edit),
+                        stringResource(R.string.guard_router_router_review_enter_manually),
+                        Modifier.size(22.dp)
+                    )
+                }
+            }
             GuardRouterHelpButton(
                 R.string.guard_router_vpn_router,
                 R.string.guard_router_router_help_setup_pair,
@@ -103,17 +78,60 @@ internal fun GuardRouterEntrySheet(
             RouterDiscoveryFooter(onSetup, onPair, setupEnabled, onFind, discovery, finding, onConnect, onCancelDiscovery, connected, notFound)
         },
     ) {
-        val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-        val illustrationHeight = if (windowHeight < 600.dp) 120.dp else 176.dp
-        Box(Modifier.fillMaxWidth().height(illustrationHeight), contentAlignment = Alignment.Center) {
-            GuardRouterIllustration(
-                Modifier.fillMaxSize(),
-                searching = finding,
-                connected = discovery?.kind == RouterDiscoveryKind.INSTALLED
-            )
+        GuardDiscoveryBody(finding, notFound, discovery?.kind == RouterDiscoveryKind.INSTALLED, discovery?.issue) {
+            GuardDiscoveredRouterDetails(canInstallRouter, canInspectRouter, installationCatalog, discovery, notFound)
         }
-        RouterFindBetaBadge()
-        GuardDiscoveredRouterDetails(canInstallRouter, canInspectRouter, installationCatalog, discovery, notFound)
+    }
+}
+
+@Composable
+private fun GuardDiscoveryBody(
+    finding: Boolean,
+    notFound: Boolean,
+
+    awaitingAuth: Boolean,
+    issue: RouterDiscoveryIssue?,
+    details: @Composable () -> Unit
+) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val availableHeight = maxHeight
+        val compact = availableHeight < 380.dp
+        val body = if (compact) {
+            Modifier.fillMaxWidth().verticalScroll(
+                rememberScrollState()
+            )
+        } else {
+            Modifier.fillMaxSize()
+        }
+        Column(body, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val art = if (compact) Modifier.heightIn(max = availableHeight * .60f) else Modifier.weight(1f)
+            RouterArtworkFrame(art, reserveRadioSpace = false) { artwork ->
+                com.foxhole.guard.router.scene.RouterScene(
+                    addScreen = true,
+                    status = when {
+                        finding -> "SEARCHING"
+                        notFound -> "NOT FOUND"
+                        awaitingAuth -> "READY TO CONNECT"
+                        else -> "READY"
+                    },
+                    vpn = null,
+                    exclusions = null,
+                    telemetry = null,
+                    modifier = artwork,
+
+                )
+            }
+            if (finding || notFound) {
+                if (notFound) {
+                    Text(
+                        stringResource(discoveryEmptyMessage(issue)),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            } else {
+                details()
+            }
+        }
     }
 }
 
@@ -133,7 +151,7 @@ private fun RouterDiscoveryAction(
             }
         ),
         onClick = { onFind?.invoke() },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = com.foxhole.guard.ui.cli.home.CliPrimaryHomeButtonHeight),
         enabled = !finding && connected && onFind != null,
         filled = false,
     )
@@ -182,6 +200,16 @@ private fun RouterDiscoveryFooter(
     connected: Boolean,
     notFound: Boolean,
 ) {
+    if (finding) {
+        CliButton(
+            label = stringResource(R.string.router_discovery_cancel),
+            onClick = { onCancelDiscovery?.invoke() },
+            enabled = onCancelDiscovery != null,
+            modifier = Modifier.fillMaxWidth(),
+            filled = false
+        )
+        return
+    }
     when (discovery?.kind) {
         RouterDiscoveryKind.INSTALLED, RouterDiscoveryKind.SSH_AVAILABLE -> Row(
             Modifier.fillMaxWidth(),
@@ -215,13 +243,6 @@ private fun RouterDiscoveryFooter(
         }
         else -> {
             RouterDiscoveryAction(notFound, finding, connected, onFind)
-            CliButton(
-                label = stringResource(R.string.guard_router_router_review_enter_manually),
-                onClick = onPair,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                enabled = !finding,
-                filled = false,
-            )
         }
     }
 }
@@ -243,7 +264,7 @@ private fun GuardDiscoveredRouterDetails(
         }
     } else {
         if (discovery == null) {
-            RouterFindGuide(canInstallRouter, canInspectRouter)
+            RouterFindGuide()
         } else {
             val discoveryMessage = stringResource(
                 discovery.issue?.let { issue ->
@@ -253,19 +274,12 @@ private fun GuardDiscoveredRouterDetails(
             Text(discoveryMessage, style = MaterialTheme.typography.bodyMedium)
         }
         if (!notFound) {
-            Text(
-                stringResource(R.string.guard_router_router_review_compatibility),
-                Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center
-            )
             val versions = (
                 installationCatalog?.variants.orEmpty().flatMap { it.supportedOpenWrt } +
                     installationCatalog?.compactPlatforms.orEmpty().flatMap { it.supportedOpenWrt }
                 ).distinct().sorted()
                 .ifEmpty { com.foxhole.guard.router.RouterSupportedBoard.entries.map { it.firmware }.distinct().sorted() }
-            GuardRouterReviewTable(listOf("OpenWrt" to versions.joinToString(", ")))
-            RouterFindModelTable()
+            RouterFindModelTable(versions)
         }
     }
 }

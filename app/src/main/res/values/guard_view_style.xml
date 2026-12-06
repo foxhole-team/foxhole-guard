@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guard_view_style">Appearance</string>
+    <string name="guard_view_gui" translatable="false">GUI Style</string>
+    <string name="guard_view_cli" translatable="false">CLI Style</string>
+</resources>

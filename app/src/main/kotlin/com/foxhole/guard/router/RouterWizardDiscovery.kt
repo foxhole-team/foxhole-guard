@@ -1,6 +1,7 @@
 package com.foxhole.guard.router
 
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.ConnectException
 import java.security.MessageDigest
@@ -26,11 +27,18 @@ internal class RouterWizardDiscovery(
     private var lastDiscoveredEndpoint: RouterEndpoint? = null
 
     suspend fun find(openPairing: Boolean = false, excludeCurrent: Boolean = false) = operations.operation {
-        val completed = withTimeoutOrNull(12000) {
-            findRouterWithinBudget(excludeCurrent)
-            true
+        val result = kotlinx.coroutines.coroutineScope {
+            val minimum = launch { kotlinx.coroutines.delay(2000L) }
+            try {
+                withTimeoutOrNull(12000) {
+                    findRouterWithinBudget(excludeCurrent)
+                }
+            } finally {
+                minimum.join()
+            }
         }
-        if (completed != true) {
+        operations.ensureOwner()
+        if (result == null) {
             operations.ensureOwner()
             operations.publish(
                 mutableState.value.copy(
@@ -38,12 +46,13 @@ internal class RouterWizardDiscovery(
                     discovery = unknownRouterDiscovery(mutableState.value.address, RouterDiscoveryIssue.TIMEOUT)
                 )
             )
-        } else if (openPairing && mutableState.value.discovery?.canPair == true) {
-            openPairingPage()
+        } else {
+            operations.publish(mutableState.value.copy(address = result.address, discovery = result))
+            if (openPairing && result.canPair) openPairingPage()
         }
     }
 
-    private suspend fun findRouterWithinBudget(excludeCurrent: Boolean) {
+    private suspend fun findRouterWithinBudget(excludeCurrent: Boolean): RouterDiscoveryResult {
         records.requireAdditionCapacity()
         if (!transport.hasPhysicalWifi()) throw RouterWifiRequired()
         val gateway = transport.gateway()?.takeIf { routerLanAddress(it) != null }?.let { RouterEndpoint(it, tlsPort) }
@@ -100,7 +109,7 @@ internal class RouterWizardDiscovery(
             }
             else -> attempt.unknown ?: attempt.findSetupOrMissing(candidates, readonlyInspector, setup) { key -> installation.takeDiscoveredKey(key) }
         }
-        operations.publish(mutableState.value.copy(address = result.address, discovery = result))
+        return result
     }
 
     suspend fun inspect(address: String) = operations.operation {

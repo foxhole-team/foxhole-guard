@@ -8,7 +8,7 @@ import java.util.Locale
 internal val ISO_COUNTRY_CODES: Set<String> = Locale.getISOCountries().toSet()
 
 internal fun RouterPhoneTransferRequest.matches(selection: RouterProfileSelection): Boolean =
-    profileId == selection.phoneProfileId && optionId == selection.selectedOptionId
+    profileId == selection.phoneProfileId && (optionId == null || optionId == selection.selectedOptionId)
 
 internal fun RouterCountryDirectConfirmation.hasSameRouter(current: RouterControlState, currentGeneration: Long): Boolean =
     generation == currentGeneration && current.selectedRouterId == routerId && current.snapshot?.revision == revision

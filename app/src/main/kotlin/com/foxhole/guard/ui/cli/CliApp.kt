@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,6 +60,8 @@ import com.foxhole.core.model.InterfaceMode
 import com.foxhole.core.model.Settings
 import com.foxhole.guard.R
 import com.foxhole.guard.core.security.LockState
+import com.foxhole.guard.router.scene.LocalRouterSceneExit
+import com.foxhole.guard.router.scene.RouterSceneExit
 import com.foxhole.guard.ui.FoxholeBannerAction
 import com.foxhole.guard.ui.FoxholeBannerEvent
 import com.foxhole.guard.ui.FoxholeBannerTone
@@ -71,6 +74,7 @@ import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliHintBar
 import com.foxhole.guard.ui.cli.components.LocalCliGlassBlurEnabled
 import com.foxhole.guard.ui.cli.home.CliHomeScreen
+import com.foxhole.guard.ui.cli.home.CliHomeStartup
 import com.foxhole.guard.ui.cli.home.CliLineTone
 import com.foxhole.guard.ui.cli.home.CliTerminalState
 import com.foxhole.guard.ui.cli.home.CliTerminalStrings
@@ -79,6 +83,7 @@ import com.foxhole.guard.ui.cli.onboarding.CliBetaNoticeSheet
 import com.foxhole.guard.ui.cli.onboarding.CliOnboardingWizard
 import com.foxhole.guard.ui.cli.onboarding.CliQuickStartSheet
 import com.foxhole.guard.ui.cli.onboarding.CliUpdateNoticeSheet
+import com.foxhole.guard.ui.cli.palette.LocalGuardPalette
 import com.foxhole.guard.ui.cli.profiles.CliProfilesScreen
 import com.foxhole.guard.ui.cli.security.CliCredentialActions
 import com.foxhole.guard.ui.cli.security.CliSystemUnlockActions
@@ -112,7 +117,6 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun CliApp(viewModel: HomeViewModel, routerUpdate: @Composable () -> Unit = {}) {
-    val colors = LocalCliColors.current
     val lockState by viewModel.lockState.collectAsStateWithLifecycle()
     val interfaceModeBinding = viewModel.interfaceMode.collectAsStateWithLifecycle()
     val interfaceMode by interfaceModeBinding
@@ -124,6 +128,9 @@ fun CliApp(viewModel: HomeViewModel, routerUpdate: @Composable () -> Unit = {}) 
         ),
     ) { mutableStateOf(CliScreen.HOME) }
     var screen by screenBinding
+    val navigationScope = rememberCoroutineScope()
+    val routerExit = remember(navigationScope) { RouterSceneExit(navigationScope) }
+    val navigate: (CliScreen) -> Unit = { target -> routerExit.navigate(screenBinding, target) }
     val appContext = LocalContext.current.applicationContext
     val terminalStrings = remember(appContext) { cliTerminalStrings(appContext.resources) }
     val terminal = rememberCliTerminalState(strings = terminalStrings)
@@ -155,6 +162,7 @@ fun CliApp(viewModel: HomeViewModel, routerUpdate: @Composable () -> Unit = {}) 
             return@CliTopNoticeProvider
         }
 
+        com.foxhole.guard.router.scene.PreloadRouterModel()
         routerUpdate()
 
         val homeFrontendReady by viewModel.homeFrontendReady.collectAsStateWithLifecycle()
@@ -166,7 +174,7 @@ fun CliApp(viewModel: HomeViewModel, routerUpdate: @Composable () -> Unit = {}) 
 
         val routerDockVisibleBinding = viewModel.container.settingsRepository.navigation.routerDockShortcutVisible.collectAsStateWithLifecycle()
         val routerDockVisible by routerDockVisibleBinding
-        val dockScreens = rememberDockScreens(
+        val configuredDockScreens = rememberDockScreens(
             viewModel = viewModel,
             interfaceMode = interfaceMode,
             screen = screen,
@@ -176,38 +184,56 @@ fun CliApp(viewModel: HomeViewModel, routerUpdate: @Composable () -> Unit = {}) 
             },
         )
         val dockOrderBinding = viewModel.container.settingsRepository.navigation.dockOptionalOrder.collectAsStateWithLifecycle()
-        ObserveDockShortcuts(viewModel, dockScreens, routerDockVisible)
-        val openRouter: () -> Unit = { screen = CliScreen.ROUTER }
+        ObserveDockShortcuts(viewModel, configuredDockScreens, routerDockVisible)
+        val dockScreens = remember(configuredDockScreens, screen) { dockScreensForPage(configuredDockScreens, screen) }
+        val openRouter: () -> Unit = { navigate(CliScreen.ROUTER) }
 
         val mapOriginBinding = rememberSaveable { mutableStateOf(CliScreen.HOME) }
         var mapOrigin by mapOriginBinding
         BackHandler(
             enabled = screen != CliScreen.HOME
-        ) { screen = if (screen == CliScreen.MAP) mapOrigin else CliScreen.HOME }
+        ) { navigate(if (screen == CliScreen.MAP) mapOrigin else CliScreen.HOME) }
 
-        var bottomChromeHeightPx by remember { mutableIntStateOf(0) }
-        val bottomChromeClearance = with(LocalDensity.current) { bottomChromeHeightPx.toDp() }
-        CompositionLocalProvider(
+        CliMainScaffold(viewModel, screen, routerExit, pending, dock = {
+            CliDockNavigation(
+                interfaceModeBinding,
+                screenBinding,
+                dockScreens,
+                dockOrderBinding,
+                mapOriginBinding,
+                navigate
+            )
+        }) {
+            CliMainTabNavigator(viewModel, screenBinding, terminal, terminalListState, terminalFollowsOutput, {
+                terminalFollowsOutput = it
+            }, openRouter, mapOriginBinding) { navigate(CliScreen.HOME) }
+        }
+    }
+}
 
-            LocalCliGlassBlurEnabled provides false,
-            LocalCliBottomChromeClearance provides bottomChromeClearance,
-        ) {
+@Composable
+private fun CliMainScaffold(
+    viewModel: HomeViewModel,
+    screen: CliScreen,
+    routerExit: RouterSceneExit,
+    pending: CliPendingBanners,
+    dock: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    var bottomChromeHeightPx by remember { mutableIntStateOf(0) }
+    val bottomChromeClearance = with(LocalDensity.current) { bottomChromeHeightPx.toDp() }
+    CompositionLocalProvider(
+        LocalRouterSceneExit provides routerExit,
+        LocalCliGlassBlurEnabled provides false,
+        LocalCliBottomChromeClearance provides bottomChromeClearance,
+    ) {
+        CliHomeStartup(viewModel, required = screen == CliScreen.HOME) {
             Box(modifier = Modifier.fillMaxSize().testTag(CLI_APP_ROOT_TAG)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(colors.bg)
-                        .clipToBounds(),
-                ) {
-                    CliMainTabNavigator(viewModel, screenBinding, terminal, terminalListState, terminalFollowsOutput, {
-                        terminalFollowsOutput = it
-                    }, openRouter, mapOriginBinding)
-                }
+                Box(Modifier.fillMaxSize().background(LocalCliColors.current.bg).clipToBounds()) { content() }
                 Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
+                    Modifier.align(Alignment.BottomCenter)
                         .onSizeChanged { size -> bottomChromeHeightPx = size.height }
-                        .navigationBarsPadding(),
+                        .navigationBarsPadding()
                 ) {
                     if (!CLI_EXPERIMENTAL_TOP_NOTICES_ENABLED) {
                         pending.action?.let { banner ->
@@ -218,17 +244,20 @@ fun CliApp(viewModel: HomeViewModel, routerUpdate: @Composable () -> Unit = {}) 
                             )
                         }
                     }
-                    CliDockNavigation(
-                        interfaceModeBinding,
-                        screenBinding,
-                        dockScreens,
-                        dockOrderBinding,
-                        mapOriginBinding
-                    )
+                    dock()
                 }
                 CliWebAppOverlay(viewModel = viewModel)
             }
         }
+    }
+}
+
+private fun RouterSceneExit.navigate(screen: MutableState<CliScreen>, target: CliScreen) {
+    if (screen.value == CliScreen.ROUTER && target != CliScreen.ROUTER) {
+        before { screen.value = target }
+    } else {
+        if (target == CliScreen.ROUTER && screen.value != target) beginVisit()
+        screen.value = target
     }
 }
 
@@ -338,7 +367,13 @@ private fun rememberDockScreens(
     val statisticsDockIconEnabled = settingsRouteState.settings.ui.statisticsDockIconEnabled
     val activityVisible = settingsRouteState.settings.ui.activityDockVisible
     val dockScreens =
-        remember(webAppsVisible, statisticsDockIconEnabled, interfaceMode, activityVisible, routerShortcutVisible) {
+        remember(
+            webAppsVisible,
+            statisticsDockIconEnabled,
+            interfaceMode,
+            activityVisible,
+            routerShortcutVisible,
+        ) {
             cliDockScreens(
                 webAppsVisible = webAppsVisible,
                 statisticsDockIconEnabled = statisticsDockIconEnabled,
@@ -367,6 +402,11 @@ internal fun cliDockScreens(
         (screen != CliScreen.STATS || statisticsDockIconEnabled) &&
         (screen != CliScreen.MAP || activityVisible) &&
         (screen != CliScreen.ROUTER || routerShortcutVisible)
+}
+
+internal fun dockScreensForPage(configured: List<CliScreen>, page: CliScreen): List<CliScreen> {
+    if (page in configured || page !in setOf(CliScreen.MAP, CliScreen.ROUTER)) return configured
+    return CliScreen.entries.filter { it == page || it in configured }
 }
 
 internal fun cliDockSelectedScreen(
@@ -484,12 +524,16 @@ private fun CliTabPager(
     onOpenRouter: () -> Unit,
     onRouterClosed: () -> Unit,
 ) {
+    val routerExit = LocalRouterSceneExit.current
     AnimatedContent(
         targetState = screen,
         transitionSpec = {
-            cliSlide(
-                forward = targetState.ordinal > initialState.ordinal,
-            )
+            val forward = targetState.ordinal > initialState.ordinal
+            if (initialState == CliScreen.ROUTER && routerExit?.active == true) {
+                com.foxhole.guard.router.ui.GuardRouterSheetMotion.leaveRouterTab(forward)
+            } else {
+                cliSlide(forward)
+            }
         },
         modifier = Modifier
             .fillMaxSize(),
@@ -560,7 +604,7 @@ private fun CliTabContent(
 internal const val CLI_APP_ROOT_TAG = "cli_app_root"
 
 internal val CliTopContentGap = 0.dp
-internal val CliTopBarLift = 6.dp
+internal val CliTopBarLift = 9.dp
 
 internal fun Modifier.cliTopBarLifted(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
@@ -579,7 +623,11 @@ private fun CliActionBannerRow(
     onClear: () -> Unit,
 ) {
     val colors = LocalCliColors.current
-    val noticeColor = if (CLI_EXPERIMENTAL_TOP_NOTICES_ENABLED) cliNoticeColor(banner.tone, colors) else colors.warn
+    val noticeColor = if (CLI_EXPERIMENTAL_TOP_NOTICES_ENABLED) {
+        cliNoticeColor(banner.tone, colors, namedPalette = LocalGuardPalette.current != null)
+    } else {
+        colors.warn
+    }
     val noticeBorder = if (CLI_EXPERIMENTAL_TOP_NOTICES_ENABLED) noticeColor.copy(alpha = 0.65f) else colors.border
     val view = LocalView.current
     NoticeDismissible(
@@ -755,6 +803,7 @@ private fun CliMainTabNavigator(
     onTerminalFollowsOutputChanged: (Boolean) -> Unit,
     openRouter: () -> Unit,
     mapOriginBinding: MutableState<CliScreen>,
+    onRouterClosed: () -> Unit,
 ) {
     var screen by screenBinding
     var mapOrigin by mapOriginBinding
@@ -771,7 +820,7 @@ private fun CliMainTabNavigator(
         },
         onOpenProfiles = { screen = CliScreen.PROFILES },
         onOpenRouter = openRouter,
-        onRouterClosed = { screen = CliScreen.HOME },
+        onRouterClosed = onRouterClosed,
     )
 }
 
@@ -782,9 +831,10 @@ private fun CliDockNavigation(
     dockScreens: List<CliScreen>,
     dockOrderBinding: State<List<String>>,
     mapOriginBinding: MutableState<CliScreen>,
+    navigate: (CliScreen) -> Unit,
 ) {
     val interfaceMode by interfaceModeBinding
-    var screen by screenBinding
+    val screen by screenBinding
     val dockOrder by dockOrderBinding
     var mapOrigin by mapOriginBinding
     CliHintBar(
@@ -799,7 +849,7 @@ private fun CliDockNavigation(
             if (target == CliScreen.MAP) {
                 mapOrigin = CliScreen.HOME
             }
-            screen = target
+            navigate(target)
         },
         screens = dockScreens,
         optionalOrder = dockOrder,

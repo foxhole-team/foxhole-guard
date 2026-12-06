@@ -1,11 +1,12 @@
 package com.foxhole.guard.router
 
-import com.foxhole.core.importer.exportPortableConfigs
+import com.foxhole.core.importer.exportPortableRouterConfig
 import com.foxhole.core.model.Profile
 import com.foxhole.core.model.ProfileSourceType
 import com.foxhole.core.network.ensurePublicSubscriptionUrl
 import com.foxhole.guard.core.data.ProfileRepository
 import com.foxhole.guard.router.profile.VpnProfileImporter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -50,16 +51,23 @@ internal class GuardRouterProfiles(private val access: GuardRouterProfileAccess,
     ) {
         val id = profileId.toLongOrNull()?.takeIf { it > 0 } ?: unsupported()
         val capture = if (specific && optionId != null) access.captureOption(id, optionId) else access.capture(id)
-        if (specific && optionId == null && capture.secret.protocolOptions.size > 1) unsupported()
+        if (specific && optionId == null && capture.secret.protocolOptions.count { it.enabled } > 1) unsupported()
         val before = capture.profile
         val secret = capture.secret
         val option = capture.selected
-        val config = access.resolve(capture)
-        val selected = exportPortableConfigs(before.name, listOf(config))
+        val config = try {
+            access.resolve(capture)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IllegalStateException) {
+            unsupported()
+        }
+        val selected = exportPortableRouterConfig(before.name, config)
+        val actual = singleExportedProfile(selected)
         if (!access.isCurrent(capture)) conflictingRouterState()
         val source = secret.subscriptionUrl?.takeIf { before.sourceType == ProfileSourceType.SUBSCRIPTION_URL }
             ?.also { it.ensurePublicSubscriptionUrl(resolveHost = false) }
-        val protocol = (option?.protocolHint ?: before.protocolHint).name.let {
+        val protocol = actual.protocol.let {
             if (it == "OUTLINE") "shadowsocks" else it.lowercase(java.util.Locale.ROOT)
         }
         RouterProfileSelection(
@@ -120,6 +128,12 @@ internal class GuardRouterProfiles(private val access: GuardRouterProfileAccess,
             networkHandle,
             capture.materialGeneration
         )
+    }
+
+    private fun singleExportedProfile(selected: String) = VpnProfileImporter().import(selected).let { imported ->
+        val actual = imported.profiles.singleOrNull() ?: unsupported()
+        if (imported.rejected != 0 || actual.protocolOptions.size > 1) unsupported()
+        actual
     }
 
     private fun unsupported(): Nothing = unsupportedRouterAction()

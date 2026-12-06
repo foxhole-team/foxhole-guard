@@ -279,6 +279,8 @@ class ReleaseEngineeringContractTest {
             mapOf(
                 "tiny5_regular.ttf" to
                     "756261726e160783bfa66723951f12e0e7ca53fa1dfcfbeced760e41093f9702",
+                "guide_jetbrains_regular.ttf" to
+                    "44ce4a84f20d60f24539bd0cef11f79c29e38609e0f8adf18551c9794a5d9dc3",
                 "jetbrains_mono_bold.ttf" to
                     "5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb",
             )
@@ -292,6 +294,8 @@ class ReleaseEngineeringContractTest {
         }
         val expectedLicenses =
             mapOf(
+                "Guide-JetBrainsMono-OFL.txt" to
+                    "a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697",
                 "Tiny5-OFL.txt" to
                     "6fe7d64407c69d187748206265977654747d3e2fe9e38e45a62cd03ec4770df6",
                 "JetBrainsMono-OFL.txt" to "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",

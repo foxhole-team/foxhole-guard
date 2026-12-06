@@ -37,6 +37,12 @@ internal fun cliSlide(
 
 private const val NAVIGATION_SHIFT_DIVISOR = 12
 
+internal fun cliProfileSheetEnter(): EnterTransition =
+    expandVertically(expandFrom = Alignment.Top, animationSpec = cliProfileSelectorSizeSpec())
+
+internal fun cliProfileSheetExit(): ExitTransition =
+    shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = cliProfileSelectorSizeSpec())
+
 internal fun cliVerticalEnter(
     expandFrom: Alignment.Vertical = Alignment.Top,
 ): EnterTransition =

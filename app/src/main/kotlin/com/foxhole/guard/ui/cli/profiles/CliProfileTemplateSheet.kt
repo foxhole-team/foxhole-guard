@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.cli.CliMotion
+import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.LocalCliType
@@ -233,7 +234,7 @@ private const val TEMPLATE_REVEAL_MIN_SCALE = 0.88f
 private val TEMPLATE_REVEAL_RISE = 10.dp
 private val TEMPLATE_CONTINUE_SLIDE = 24.dp
 
-private val TEMPLATE_TILE_RADIUS = 6.dp
+private val TEMPLATE_TILE_RADIUS = CliRadius.control
 
 private const val TEMPLATE_TILE_STEP_RATIO = 0.74f
 private const val TEMPLATE_HIDDEN_ACTION_WEIGHT = 0.001f

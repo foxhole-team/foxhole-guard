@@ -8,7 +8,6 @@ import com.foxhole.guard.ui.cli.components.CLI_ICON_DRAW_SCALE
 import com.foxhole.guard.ui.cli.components.CLI_ROW_LEADING_ICON_OFFSET
 import com.foxhole.guard.ui.cli.components.CLI_ROW_LEADING_ICON_SIZE
 import com.foxhole.guard.ui.cli.components.CLI_SCREEN_HEADER_ICON_SIZE
-import com.foxhole.guard.ui.cli.components.CliScreenHeaderTitleTopPadding
 import com.foxhole.guard.ui.cli.components.cliShimmerHighlight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -102,7 +101,6 @@ class CliUnifiedStyleTest {
         assertEquals(16.dp, CLI_ROW_LEADING_ICON_SIZE)
         assertEquals(0.dp, CLI_ROW_LEADING_ICON_OFFSET)
         assertEquals(0.dp, CLI_DISCLOSURE_GLYPH_OFFSET)
-        assertEquals(10.dp, CliScreenHeaderTitleTopPadding)
     }
 
     @Test

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="router_supported_software_hardware">البرامج والأجهزة المدعومة</string>
     <string name="router_models_title">أجهزة التوجيه المدعومة</string>
     <string name="router_models_model">الطراز</string>
     <string name="router_models_storage">مكان التثبيت</string>

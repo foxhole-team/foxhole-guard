@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -58,7 +56,6 @@ internal fun CliUserNetworkSummary(
     val metricsTransition = transition && home.connection.routeState() != ConnectionState.DISCONNECTING
     val observation =
         rememberNetworkObservation(home, candidate, reason, epoch, identityChangedAt, transition, connected)
-    val observed = observation.observed
     val info = observation.visible
     val country = info?.countryName?.trim()?.takeIf { it.any(Char::isLetterOrDigit) }
     val geoText = info.locationLabel(country)
@@ -84,27 +81,20 @@ internal fun CliUserNetworkSummary(
     val showMetrics = connected || metricsTransition
     val latency = cliHomeLatencyMs(home, connected)
     val latencyPending = home.waitingForLatency(connected, metricsTransition, latency == null)
-    val awaitingFirstObservationBinding = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
-    var awaitingFirstObservation by awaitingFirstObservationBinding
-    val refreshingRoute = transition || (reason != null && reason != IpInfoRefreshReason.FOREGROUND)
-    val pendingLabel = networkUpdateLabel(home, awaitingFirstObservation, candidate, refreshingRoute, waited)
-    ObserveHomeNetworkRefresh(observed, waitedBinding, awaitingFirstObservationBinding, refreshingRoute)
-    val updating = pendingNetworkFact(geoPending && ipText == null, locationPending, showMetrics && latencyPending)
+    val pendingLabel = R.string.cli_common_updating
     Column(
         modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CliHomeConnectionStatus(home)
-        CliNetworkAddressRow(colors, ipText, ipStyle, pendingLabel, updating)
-        CliNetworkLocationRow(colors, info, country, geoText, locationPending, pendingLabel, updating)
+        CliNetworkAddressRow(colors, ipText, ipStyle, pendingLabel, geoPending && ipText == null)
+        CliNetworkLocationRow(colors, info, country, geoText, locationPending, pendingLabel, locationPending)
         if (showMetrics) {
-            CliNetworkLatencyRow(connected, colors, latency, latencyPending, pendingLabel, updating)
+            CliNetworkLatencyRow(connected, colors, latency, latencyPending, pendingLabel, latencyPending)
         }
     }
 }
-
-private enum class UpdatedNetworkFact { IP, LOCATION, LATENCY }
 
 internal const val CLI_HOME_LATENCY_TAG = "cli_home_latency"
 internal const val LOCATION_UNAVAILABLE_DELAY_MS = 24_000L
@@ -136,33 +126,11 @@ private fun CliUserNetworkRow(
             }
         } else if (updating) {
             CliShimmerText(
-                text = stringResource(pendingLabel).uppercase(LocalConfiguration.current.locales[0]),
+                text = stringResource(pendingLabel) + "…",
                 style = CliType.small,
                 baseColor = LocalCliColors.current.dim,
             )
         }
-    }
-}
-
-private fun pendingNetworkFact(needsIp: Boolean, needsLocation: Boolean, needsLatency: Boolean): UpdatedNetworkFact? =
-    when {
-        needsIp -> UpdatedNetworkFact.IP
-        needsLocation -> UpdatedNetworkFact.LOCATION
-        needsLatency -> UpdatedNetworkFact.LATENCY
-        else -> null
-    }
-
-@Composable
-private fun ObserveHomeNetworkRefresh(
-    observed: IpInfo?,
-    waitedBinding: MutableState<Boolean>,
-    awaitingFirstObservationBinding: MutableState<Boolean>,
-    refreshingRoute: Boolean,
-) {
-    val waited by waitedBinding
-    var awaitingFirstObservation by awaitingFirstObservationBinding
-    SideEffect {
-        if (observed != null || refreshingRoute || waited) awaitingFirstObservation = false
     }
 }
 
@@ -172,12 +140,12 @@ private fun CliNetworkAddressRow(
     ipText: String?,
     ipStyle: TextStyle,
     pendingLabel: Int,
-    updating: UpdatedNetworkFact?,
+    updating: Boolean,
 ) {
     CliUserNetworkRow(
         pendingLabel = pendingLabel,
         text = ipText,
-        updating = updating == UpdatedNetworkFact.IP,
+        updating = updating,
         style = ipStyle,
         textColor = colors.fg,
         modifier = Modifier.fillMaxWidth().testTag(CLI_HOME_IP_TAG),
@@ -202,12 +170,12 @@ private fun CliNetworkLocationRow(
     geoText: String?,
     locationPending: Boolean,
     pendingLabel: Int,
-    updating: UpdatedNetworkFact?,
+    updating: Boolean,
 ) {
     CliUserNetworkRow(
         pendingLabel = pendingLabel,
         text = geoText ?: stringResource(R.string.user_home_city_unavailable).takeUnless { locationPending },
-        updating = updating == UpdatedNetworkFact.LOCATION,
+        updating = updating,
         maxLines = 2,
         style = CliType.small,
         textColor = colors.dim,
@@ -233,7 +201,7 @@ private fun CliNetworkLatencyRow(
     latency: Long?,
     latencyPending: Boolean,
     pendingLabel: Int,
-    updating: UpdatedNetworkFact?,
+    updating: Boolean,
 ) {
     CliUserNetworkRow(
         pendingLabel = if (connected) R.string.user_home_determining_latency else pendingLabel,
@@ -242,7 +210,7 @@ private fun CliNetworkLatencyRow(
         } else {
             null
         },
-        updating = updating == UpdatedNetworkFact.LATENCY,
+        updating = updating,
         style = CliType.small,
         textColor = colors.dim,
         modifier = Modifier.fillMaxWidth().testTag(CLI_HOME_LATENCY_TAG),
@@ -254,7 +222,7 @@ private fun HomeRouteUiState.networkIdentityChanging(): Boolean {
     return homeRouteTransitionRunning() || connection.isRouteTransition() || torOperation.active || torStarting
 }
 
-private class NetworkObservation(val observed: IpInfo?, val visible: IpInfo?, val pending: Boolean)
+private class NetworkObservation(val visible: IpInfo?, val pending: Boolean)
 
 @Composable
 private fun rememberNetworkObservation(
@@ -289,7 +257,7 @@ private fun rememberNetworkObservation(
     val observed = candidate.takeIf { identity.current }
     val info = if (transition) null else cliUserNetworkIdentityDuringRefresh(observed, lastVerified)
     SideEffect { lastVerified = info }
-    return NetworkObservation(observed, info, identity.pending)
+    return NetworkObservation(info, identity.pending)
 }
 
 private fun IpInfo?.locationLabel(country: String?): String? {
@@ -302,12 +270,3 @@ private fun IpInfo?.addressLabel(): String? =
 
 private fun HomeRouteUiState.waitingForLatency(connected: Boolean, transition: Boolean, missing: Boolean): Boolean =
     transition || connected && missing && (dashboardConnectionMetricsLoading || protocolMetricsRefreshing)
-
-private fun networkUpdateLabel(home: HomeRouteUiState, awaitingFirstObservation: Boolean, candidate: IpInfo?, refreshingRoute: Boolean, waited: Boolean): Int {
-    val firstLookup = awaitingFirstObservation && candidate == null && !refreshingRoute && !waited
-    return if (!home.settingsHydrated || !home.profilesLoaded || firstLookup) {
-        R.string.cli_common_loading
-    } else {
-        R.string.user_home_updating_data
-    }
-}

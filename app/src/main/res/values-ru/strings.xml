@@ -204,7 +204,6 @@
     <string name="abnormal_teardown_notification_body">FoxHole Guard принудительно завершил работу, чтобы гарантированно закрыть VPN-туннель. Откройте приложение, чтобы подключиться заново.</string>
     <string name="dns_change_notification_title">Смена серверов DNS в сети</string>
     <string name="dns_change_notification_body">DNS-серверы сети заменены: %1$s → %2$s. Это может быть признаком подмены DNS - проверьте сеть или включите замену системных DNS.</string>
-    <string name="dns_provider_fallback_banner">У VPN-провайдера отсутствуют собственные DNS-серверы. Внутри туннеля задействован резервный резолвер: %1$s</string>
     <string name="split_tunnel_requires_apps">Сначала добавьте приложения, чтобы использовать прокси сценарий</string>
     <string name="blocked_apps_requires_apps">Сначала добавьте приложения, чтобы включить постоянную блокировку их доступа к сети</string>
     <string name="split_tunnel_reconnect_required">Обновите VPN, чтобы применить изменения.</string>
@@ -395,7 +394,7 @@
     <string name="cli_widget_config_bg_light">Светлый</string>
     <string name="cli_widget_alpha">прозрачность</string>
     <string name="cli_widget_outline">контур</string>
-    <string name="cli_cfg_widgets">виджеты на главном экране Android</string>
+    <string name="cli_cfg_widgets">Настройки виджетов</string>
     <string name="cli_widget_add_home">добавить на главный экран</string>
     <string name="cli_widget_preview_caption">предпросмотр</string>
     <string name="cli_webapps_push_idle">сервис доставки уведомлений временно приостановлен, включите фаервол в настройках приложения</string>
@@ -743,16 +742,16 @@
     <string name="cli_cfg_group_privacy">модули</string>
     <string name="cli_cfg_group_app">приложение</string>
     <string name="cli_cfg_appearance">Цветовая палитра</string>
-    <string name="cli_cfg_appearance_system">Автоматически</string>
+    <string name="cli_cfg_appearance_system">Системная</string>
     <string name="cli_cfg_appearance_dark">Тёмная</string>
-    <string name="cli_cfg_appearance_oled">Ночь</string>
+    <string name="cli_cfg_appearance_oled">Ночная</string>
     <string name="cli_cfg_appearance_light">Светлая</string>
     <string name="cli_cfg_pixel_art">Шрифт</string>
     <string name="cli_cfg_home_additional_info">Виджет трафика</string>
-    <string name="cli_cfg_home_additional_info_category">Тип виджета</string>
+    <string name="cli_cfg_home_additional_info_category">Виджет на главной</string>
     <string name="cli_cfg_home_additional_info_map">Карта трафика</string>
     <string name="cli_cfg_home_additional_info_route">Маршрут трафика</string>
-    <string name="cli_cfg_accent">Цветовой акцент</string>
+    <string name="cli_cfg_accent">Акцент</string>
     <string name="cli_cfg_accent_auto">Авто</string>
     <string name="cli_cfg_accent_orange">Оранжевый</string>
     <string name="cli_cfg_accent_green">Зелёный</string>

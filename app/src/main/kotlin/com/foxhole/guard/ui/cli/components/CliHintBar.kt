@@ -1,29 +1,22 @@
 package com.foxhole.guard.ui.cli.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,15 +26,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
-import com.foxhole.guard.ui.cli.CliMotion
+import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliScreen
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
@@ -77,9 +71,11 @@ private fun CliDock(
     optionalOrder: List<String> = emptyList(),
 ) {
     val colors = LocalCliColors.current
-    val optionalKeys = optionalDockKeys(screens, optionalOrder)
-    val orderedKeys = (optionalOrder + optionalKeys).distinct().filter(optionalKeys::contains)
-    val items: List<CliScreen> = orderedDockItems(screens, optionalKeys, orderedKeys)
+    val items = remember(screens, optionalOrder) {
+        val optionalKeys = optionalDockKeys(screens, optionalOrder)
+        val orderedKeys = (optionalOrder + optionalKeys).distinct().filter(optionalKeys::contains)
+        orderedDockItems(screens, optionalKeys, orderedKeys)
+    }
     val shape = RoundedCornerShape(CLI_DOCK_CORNER)
     BoxWithConstraints(
         modifier = modifier
@@ -94,39 +90,22 @@ private fun CliDock(
     ) {
         val itemWidth = maxWidth / items.size
         val compact = itemWidth < CLI_DOCK_COMPACT_ITEM_WIDTH
-        val dropWidth = if (compact) CLI_DOCK_DROP_WIDTH_COMPACT else CLI_DOCK_DROP_WIDTH
-        val dropHeight = if (compact) CLI_DOCK_DROP_HEIGHT_COMPACT else CLI_DOCK_DROP_HEIGHT
-        val dropTop = if (compact) CLI_DOCK_DROP_TOP_COMPACT else CLI_DOCK_DROP_TOP
-        val activeIndex = items.indexOf(current).coerceAtLeast(0)
-        val dropX by animateDpAsState(
-            targetValue = itemWidth * activeIndex + (itemWidth - dropWidth) / 2,
-            animationSpec = CliMotion.emphasis(),
-            label = "cliDockDrop",
-        )
         CliGlassSurface(
             shape = shape,
             modifier = Modifier
                 .fillMaxWidth()
                 .cliDockVisualDrop()
-                .border(1.dp, colors.border, shape),
+                .border(1.dp, colors.accent.copy(alpha = .32f), shape),
         ) {
-            Box(
-                modifier = Modifier
-                    .offset(x = dropX)
-                    .padding(top = dropTop)
-                    .width(dropWidth)
-                    .height(dropHeight)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(colors.accent.copy(alpha = CLI_DOCK_DROP_ALPHA)),
-            )
-            Row(modifier = Modifier.fillMaxWidth()) {
-                items.forEach { screen ->
+            androidx.compose.foundation.lazy.LazyRow(Modifier.fillMaxWidth(), userScrollEnabled = false) {
+                items(items.size, key = { items[it].name }) { index ->
+                    val screen = items[index]
                     CliDockItem(
-                        screen = screen,
-                        active = screen == current,
-                        onSelect = onSelect,
-                        compact = compact,
-                        modifier = Modifier.weight(1f),
+                        screen,
+                        screen == current,
+                        onSelect,
+                        compact,
+                        Modifier.width(itemWidth).animateItem()
                     )
                 }
             }
@@ -186,35 +165,28 @@ private fun CliDockAction(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalCliColors.current
+    val view = LocalView.current
     val semanticLabel = cliLabelText(stringResource(labelRes))
     val label = semanticLabel.uppercase()
     val tint = if (active) colors.accent else colors.dim
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) CLI_DOCK_PRESS_SCALE else 1f,
-        animationSpec = CliMotion.press(),
-        label = "cliDockPressScale",
-    )
-    val glowAlpha by animateFloatAsState(
-        targetValue = if (pressed) CLI_DOCK_PRESS_GLOW_ALPHA else 0f,
-        animationSpec = CliMotion.press(),
-        label = "cliDockPressGlow",
-    )
     Column(
         modifier = modifier
             .height(if (compact) CLI_DOCK_MIN_HEIGHT_COMPACT else CLI_DOCK_MIN_HEIGHT)
             .testTag(tag)
             .semantics { selected = active }
             .clip(RoundedCornerShape(CLI_DOCK_CORNER))
-            .background(colors.accent.copy(alpha = glowAlpha))
             .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-            ) { onClick() }
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
+                role = Role.Tab,
+            ) {
+                if (!active) {
+                    val tick = if (Build.VERSION.SDK_INT >= 34) {
+                        HapticFeedbackConstants.SEGMENT_TICK
+                    } else {
+                        HapticFeedbackConstants.CLOCK_TICK
+                    }
+                    view.performHapticFeedback(tick)
+                }
+                onClick()
             }
             .padding(
                 top = if (compact) {
@@ -268,11 +240,7 @@ private fun cliDockLabelStyle(compact: Boolean) = CliType.button.copy(
     lineHeight = cliScaledSp(if (compact) 12f else 13f),
 )
 
-private val CLI_DOCK_CORNER = 22.dp
-private val CLI_DOCK_DROP_WIDTH = 48.dp
-private val CLI_DOCK_DROP_WIDTH_COMPACT = 40.dp
-private val CLI_DOCK_DROP_HEIGHT = 32.dp
-private val CLI_DOCK_DROP_HEIGHT_COMPACT = 27.dp
+private val CLI_DOCK_CORNER = CliRadius.control
 private val CLI_DOCK_ICON_SIZE = 24.dp
 private val CLI_DOCK_ICON_SIZE_COMPACT = 20.dp
 
@@ -284,20 +252,11 @@ private const val CLI_DOCK_LABEL_FONT_STEP = 0.5f
 private val CLI_DOCK_ITEM_PADDING = 9.dp
 private val CLI_DOCK_ITEM_PADDING_COMPACT = 7.dp
 internal val CLI_DOCK_CONTENT_SHIFT = 2.dp
-private val CLI_DOCK_DROP_TOP =
-    CLI_DOCK_ITEM_PADDING + CLI_DOCK_CONTENT_SHIFT -
-        (CLI_DOCK_DROP_HEIGHT - CLI_DOCK_ICON_SIZE) / 2
-private val CLI_DOCK_DROP_TOP_COMPACT =
-    CLI_DOCK_ITEM_PADDING_COMPACT + CLI_DOCK_CONTENT_SHIFT -
-        (CLI_DOCK_DROP_HEIGHT_COMPACT - CLI_DOCK_ICON_SIZE_COMPACT) / 2
 private val CLI_DOCK_MIN_HEIGHT = 61.dp
 private val CLI_DOCK_MIN_HEIGHT_COMPACT = 51.dp
 private val CLI_DOCK_LIFT_TOP = 0.dp
 private val CLI_DOCK_LIFT_BOTTOM = 0.dp
 internal val CliDockVisualDrop = 2.dp
-private const val CLI_DOCK_DROP_ALPHA = 0.16f
-private const val CLI_DOCK_PRESS_SCALE = 0.90f
-private const val CLI_DOCK_PRESS_GLOW_ALPHA = 0.10f
 
 internal const val CLI_DOCK_TAG = "cli_dock"
 

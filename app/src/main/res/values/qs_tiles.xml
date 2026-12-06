@@ -1,0 +1,13 @@
+<resources>
+    <string name="qs_auto">Auto</string>
+    <string name="qs_firewall">Firewall</string>
+    <string name="qs_paused">Paused in Quick Settings</string>
+    <string name="qs_i2p_start">Start I2P</string>
+    <string name="qs_i2p_stop">Stop I2P</string>
+    <string name="qs_unavailable">Unavailable</string>
+    <string name="qs_vpn" translatable="false">VPN</string>
+    <string name="qs_tor" translatable="false">TOR</string>
+    <string name="qs_vpn_tor" translatable="false">VPN + TOR</string>
+    <string name="qs_i2p" translatable="false">I2P</string>
+    <string name="qs_dns" translatable="false">DNS</string>
+</resources>

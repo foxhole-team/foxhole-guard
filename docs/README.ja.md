@@ -1,11 +1,3 @@
-<h1 align="center">FoxHole Guard</h1>
-
-<div align="center">
-
-**FoxHole Guard** は、VPN、Tor、I2P、アプリの通信ルーティング、ネットワーク活動のローカル監視を提供するAndroidアプリです。
-
-</div>
-
 <p align="center">
     <img
       src="../media/fhg.gif"
@@ -15,9 +7,13 @@
     >
 </p>
 
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
+<h1 align="center">FoxHole Guard</h1>
+
+<div align="center">
+
+**FoxHole Guard** は、VPN、Tor、I2P、アプリの通信ルーティング、ネットワーク活動のローカル監視を提供するAndroidアプリです。
+
+</div>
 
 <div align="center">
 
@@ -85,12 +81,18 @@ VPN 接続とペアリング済み OpenWrt ルーターの管理に対応する�
 
 **FoxHole Guard** に広告、利用状況分析、テレメトリーはありません。アプリ一覧、統計、ログ、ルール、ローカル分析結果は、ユーザーが明示的に書き出さない限り端末内に保持されます。
 
-<p align="center">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="ホーム">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="シナリオ">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_map.png" width="24%" alt="マップ">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="設定">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="../media/readme/ja/00_main.png"><img src="../media/readme/ja/00_main.png" width="168" alt="メイン"><br>メイン</a></td>
+    <td align="center"><a href="../media/readme/ja/01_scenarios.png"><img src="../media/readme/ja/01_scenarios.png" width="168" alt="シナリオ"><br>シナリオ</a></td>
+    <td align="center"><a href="../media/readme/ja/03_settings.png"><img src="../media/readme/ja/03_settings.png" width="168" alt="設定"><br>設定</a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="../media/readme/ja/02_map.png"><img src="../media/readme/ja/02_map.png" width="168" alt="アクティビティ"><br>アクティビティ</a></td>
+    <td align="center"><a href="../media/readme/ja/04_openwrt.png"><img src="../media/readme/ja/04_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
+    <td align="center"><a href="../media/readme/ja/05_sentinel.png"><img src="../media/readme/ja/05_sentinel.png" width="168" alt="Sentinel"><br>Sentinel</a></td>
+  </tr>
+</table>
 
 ---
 
@@ -98,17 +100,14 @@ VPN 接続とペアリング済み OpenWrt ルーターの管理に対応する�
 
 <a id="whats-new"></a>
 
-> **🆕 新機能と変更点 - 1.0.8 Stable**
+> **🆕 新機能と変更点 - 1.1.0**
 >
-> - パフォーマンスの向上
-> - アプリのホーム画面を更新しました
-> - ウィジェットがナイトテーマに合わせて表示されます
-> - 「ヘルプ」でヒントを非表示にできます
-> - ルーターの管理機能を更新しました
-> - 自宅の Wi-Fi では、どの VPN モードでもペア設定済みのルーターを管理できます。
-> - アプリのインターフェースを更新し、使いやすさを改善しました
-> - ホーム画面のウィジェットのデザインを更新しました
-> - コンパクトなボタン型ウィジェットを追加しました
+> - アプリに新しいテーマを追加しました。
+> - ルーター管理画面にアニメーションを追加しました。
+> - VPN、Tor、VPN + Tor、I2P の各モードと、ファイアウォール、DNS 用のクイック設定タイルを追加しました。通知と操作のアイコンも更新しました。
+> - コンソール風のデザインと標準のデザインを切り替えられるようになりました。
+> - 「ホームネットワーク」と「VPN クライアント」の画面を更新しました。
+> - ルーターの 3D モデルを操作して、使用中のポートと Wi-Fi 無線モジュール、VPN モード、除外ルール、遅延、速度、負荷を確認できます。FoxHole OpenWrt の API 1.1.0 以降が必要です。
 
 [変更履歴全文](CHANGELOG.md) · [アプリ更新時の継続と制限](app-update-continuation.md).
 
@@ -599,9 +598,6 @@ VPN、Tor、Mixed のプリセットがあります。Mixed は SOCKS5 を VPN�
 > [!NOTE]
 > ローカル検索、セットアップ、新規ペアリングには、VPN を停止した所定の Wi-Fi/LAN フローが必要です。既存のペアリングは、下記の信頼・同意条件を満たす場合に、別途有効にしたホーム VPN 経由の管理を利用できます。
 
-<p align="center">
-  <a href="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png"><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
-</p>
 
 設定の OpenWrt を開くと、ルーターをペアリングし、VPN プロファイル、端末ルーティング、プロトコルパッケージ、FoxHole 更新を管理できます。端末互換性とインストール・更新手順は引き続き検証中です。管理スイッチは選択した保存済みペアリングに適用され、オフにしてもルーターの VPN は停止しません。
 

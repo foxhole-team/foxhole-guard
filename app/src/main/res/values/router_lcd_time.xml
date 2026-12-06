@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_show_uptime">Show router uptime</string>
+    <string name="router_show_vpn_duration">Show VPN connection time</string>
+</resources>

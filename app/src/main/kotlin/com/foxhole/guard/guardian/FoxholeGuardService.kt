@@ -69,7 +69,7 @@ class FoxholeGuardService : Service() {
         val body = getString(R.string.guard_service_notification_text)
         val notification =
             NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification_app_guard)
+                .setSmallIcon(R.drawable.notice_system_security)
                 .setContentTitle(getString(R.string.guard_service_notification_title))
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))

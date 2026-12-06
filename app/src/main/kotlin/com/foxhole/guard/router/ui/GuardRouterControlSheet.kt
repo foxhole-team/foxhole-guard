@@ -4,9 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,11 +30,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,7 +55,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import com.foxhole.guard.router.routerControlText as text
 
 internal data class RouterActionTarget(val id: String, val remote: Boolean = false, val device: Boolean = false)
-internal enum class ControlPage { LOADING, HUB, ROUTER_VPN, CLIENTS, DEVICE, ACTIONS, CREATE, PROFILE, SETTINGS, PROTOCOLS, ENGINE_PLAN, ENGINE_JOB, UPDATES, PHONE_PROFILES, HOME_SERVER, ABOUT }
+internal enum class ControlPage { LOADING, HUB, PAIRINGS, ROUTER_VPN, CLIENTS, DEVICE, ACTIONS, CREATE, PROFILE, SETTINGS, PROTOCOLS, ENGINE_PLAN, ENGINE_JOB, UPDATES, PHONE_PROFILES, HOME_SERVER, ABOUT }
 
 internal val ControlPage.isHubPage: Boolean
     get() = this == ControlPage.HUB || this == ControlPage.LOADING
@@ -97,6 +98,15 @@ internal fun GuardRouterControlSheet(
 }
 
 @Composable
+private fun LoadMissingRouterModel(coordinator: RouterControlCoordinator, state: RouterControlState, enabled: Boolean) {
+    val id = state.selectedRouterId ?: return
+    if (!enabled || state.stage != RouterControlStage.CONNECTED) return
+    LaunchedEffect(id, coordinator) {
+        if (state.savedRouters.any { it.id == id && it.model == null }) coordinator.loadSavedRouterModel(id)
+    }
+}
+
+@Composable
 private fun RouterControlContent(
     coordinator: RouterControlCoordinator,
     entry: RouterManagementEntry,
@@ -121,6 +131,7 @@ private fun RouterControlContent(
     val networkGeneration by networkGenerationState
     LaunchedEffect(coordinator, networkGeneration) { coordinator.checkHomeVpnTransport() }
     val scope = rememberCoroutineScope()
+    LoadMissingRouterModel(coordinator, state, enabled)
     val phonePicker = remember(coordinator, scope) { RouterPhonePickerState(coordinator, scope) }
     DisposableEffect(phonePicker) { onDispose { phonePicker.cancel() } }
     val resources = LocalResources.current
@@ -167,6 +178,11 @@ private fun RouterControlContent(
         landing,
         phoneProfilesParentState,
     )
+    LaunchedEffect(page, phoneProfileRequests, phonePicker.sending) {
+        if (page == ControlPage.PHONE_PROFILES && !phonePicker.sending && phonePicker.lastRequests != phoneProfileRequests) {
+            history.openPhoneProfiles()
+        }
+    }
     controlInteractions.ClearStalePhonePicker(phonePicker, localMemory.navigation.page)
     BackHandler(enabled && page != landing) { history.back() }
     val facts = controlInteractions.rememberRouterPageFacts(enabled, localMemory, activationMemory)
@@ -225,19 +241,35 @@ private fun RouterControlContent(
 
 @Composable
 private fun RouterPagePresentation.RouterManagementContent() {
-    RouterManagementPageFrame()
     val controlInteractions = panel.controlInteractions
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalRouterProfileExpanded provides selectionMemory.serverDialogs.profileChooserOpen,
+        LocalRouterProfilePicker provides { anchor ->
+            controlInteractions.RouterProfilePicker(
+                selectionMemory.serverDialogs,
+                entry.enabled,
+                onAdd = profiles.exportPhoneProfile?.let { { history.openPhoneProfiles() } },
+                anchor = anchor,
+            )
+        }
+    ) { RouterManagementPageFrame() }
     val enabled = entry.enabled
-    if (navigation.compactMessage != null) return
     controlInteractions.RouterCountryConfirmation(enabled, selectionMemory.countryConfirmation)
-    RouterServerChoiceDialogs(enabled, localMemory.navigation.page, selectionMemory.serverDialogs, controlInteractions)
-    controlInteractions.RouterUnpairConfirmation(
-        enabled,
-        panel.scope,
-        selectionMemory.unpairId,
-        localMemory.profiles.deletePackage,
-        pageActions::dashboard
-    )
+    if (selectionMemory.serverDialogs.serverDisableConfirmation) {
+        controlInteractions.RouterDisableServer(selectionMemory.serverDialogs, enabled) {
+            localMemory.navigation.page.value = ControlPage.HOME_SERVER
+        }
+    }
+    if (localMemory.navigation.page.value != ControlPage.SETTINGS) {
+        controlInteractions.RouterUnpairConfirmation(
+            enabled,
+            panel.scope,
+            selectionMemory.unpairId,
+            localMemory.profiles.deletePackage,
+            pageActions::dashboard
+        )
+    }
+    if (navigation.compactMessage != null) return
     controlInteractions.RouterRemovalConfirmation(
         localMemory.navigation.page,
         localMemory.profiles.removalRevision,
@@ -264,62 +296,95 @@ internal fun <P> GuardRouterPageFrame(page: P, body: @Composable (P) -> Unit) {
 internal fun GuardRouterHub(
     state: RouterControlState,
     enabled: Boolean,
-    onSelect: (String) -> Unit,
     discovering: Boolean,
     onProfileChoose: () -> Unit,
     onConnect: () -> Unit,
-    onLocalTraffic: () -> Unit,
+    scene: @Composable (Modifier) -> Unit = { modifier ->
+        GuardRouterIllustration(modifier, searching = discovering, connected = state.controlsAvailable)
+    },
     management: @Composable () -> Unit
 ) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        // On short displays the illustration scrolls with the table, leaving room for Stop.
-        val minimumPinnedHeight = if (state.savedRouters.size > 1) 410.dp else 350.dp
-        val scrollArtwork = maxHeight < minimumPinnedHeight
-        val artwork: @Composable () -> Unit = {
-            if (state.savedRouters.size > 1) {
-                GuardRouterSavedSelector(
-                    state.savedRouters,
-                    state.selectedRouterId,
-                    enabled && !discovering && !state.busy,
-                    showIllustration = false,
-                    label = stringResource(R.string.router_saved_connections),
-                    onSelect = onSelect
-                )
+    val connecting = discovering || state.stage == RouterControlStage.CONNECTING
+    val unavailable = state.showManagementUnavailable() && !discovering
+    val body: @Composable () -> Unit = {
+        if (unavailable) {
+            GuardRouterManagementUnavailableContent(state)
+        } else {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                RouterProfileButton(state, enabled && !discovering, onProfileChoose)
             }
-            GuardRouterIllustration(
-                Modifier.fillMaxWidth().height(176.dp).testTag("router-management-vector"),
-                searching = discovering,
-                connected = state.stage == RouterControlStage.CONNECTED,
-                unavailable = !discovering && (state.managementAccessUnavailable || state.stage == RouterControlStage.OFFLINE)
-            )
-            RouterHubConnectionStatus(state, discovering)
         }
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!scrollArtwork || discovering) artwork()
-            val active = state.routerVpnStopAction
-            val actionEnabled = hubActionsEnabled(enabled, discovering, state)
-            GuardRouterConnectingContent(
+    }
+    val footer: @Composable () -> Unit = {
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(com.foxhole.guard.ui.cli.CliSpacing.md)
+        ) {
+            if (!unavailable) management()
+            RouterHubConnectionDetails(
+                state,
                 discovering,
-                state.savedRouters.size > 1,
-                Modifier.weight(
-                    1f
-                ),
-                bottomContent = {
-                    RouterHubConnectionDetails(state, discovering, onConnect, active, actionEnabled)
-                }
-            ) {
-                if (scrollArtwork && !discovering) artwork()
-                if (state.showManagementUnavailable() && !discovering) {
-                    GuardRouterManagementUnavailableContent(state)
-                } else {
-                    GuardRouterHubStatusAndActions(
-                        if (discovering) state.copy(busy = true) else state,
-                        onProfileChoose,
-                        onLocalTraffic,
-                        management,
-                    )
+                onConnect,
+                state.routerVpnStopAction,
+                hubActionsEnabled(enabled, discovering, state)
+            )
+        }
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        if (maxHeight / fontScale.coerceAtLeast(1f) < 350.dp) {
+            val shortArtworkHeight = minOf(140.dp, maxHeight * .4f)
+            Column(Modifier.fillMaxSize()) {
+                if (connecting) scene(Modifier.fillMaxWidth().height(shortArtworkHeight))
+                GuardRouterConnectingContent(
+                    connecting,
+                    state.savedRouters.size > 1,
+                    Modifier.weight(1f).fillMaxWidth(),
+                    bottomContent = { footer() }
+                ) {
+                    if (!connecting) scene(Modifier.fillMaxWidth().height(160.dp).testTag("router-management-vector"))
+                    body()
                 }
             }
+        } else {
+            GuardRouterCenteredHub(connecting, scene, body, footer)
+        }
+    }
+}
+
+@Composable
+private fun GuardRouterCenteredHub(
+    connecting: Boolean,
+    scene: @Composable (Modifier) -> Unit,
+    body: @Composable () -> Unit,
+    footer: @Composable () -> Unit,
+) {
+    val appearance = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(connecting) {
+        appearance.animateTo(if (connecting) 0f else 1f, androidx.compose.animation.core.tween(220))
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RouterArtworkFrame(Modifier.weight(1f), scene = scene)
+        Box(Modifier.fillMaxWidth().testTag("router-hub-connection-area"), contentAlignment = Alignment.Center) {
+            // Measure the pending controls to keep the model centered while discovery settles.
+            Column(
+                Modifier.fillMaxWidth().layout { measurable, constraints ->
+                    val controls = measurable.measure(constraints)
+                    layout(controls.width, controls.height) { if (!connecting) controls.placeRelative(0, 0) }
+                }.graphicsLayer {
+                    alpha = appearance.value
+                    translationY = (1f - appearance.value) * 4.dp.toPx()
+                }.then(if (connecting) Modifier.clearAndSetSemantics {} else Modifier),
+                verticalArrangement = Arrangement.spacedBy(com.foxhole.guard.ui.cli.CliSpacing.md)
+            ) {
+                body()
+                footer()
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = connecting,
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(110))
+            ) { GuardRouterConnectingLabel() }
         }
     }
 }
@@ -358,50 +423,38 @@ private fun GuardRouterManagementUnavailableContent(state: RouterControlState) {
 }
 
 @Composable
-internal fun ColumnScope.GuardRouterHubStatusAndActions(
-    state: RouterControlState,
-    onProfileClick: () -> Unit,
-    onLocalTrafficClick: () -> Unit,
-    actions: @Composable () -> Unit,
-) {
-    Spacer(Modifier.weight(1f))
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        GuardRouterStatusRows(state, onProfileClick, onLocalTrafficClick)
-        Box(Modifier.fillMaxWidth().heightIn(min = GuardRouterActionHeight), contentAlignment = Alignment.TopCenter) {
-            actions()
-        }
-    }
-}
-
-@Composable
 internal fun GuardRouterHubManagementButtons(
     showClients: Boolean,
     enabled: Boolean,
     onVpn: () -> Unit,
     onClients: () -> Unit,
+    loading: ControlPage? = null,
 ) {
     if (showClients) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ControlManagementButton(
-                R.string.guard_router_router_review_router_vpn,
+                R.string.router_home_devices_sheet,
                 R.drawable.lin_router,
-                enabled,
+                loading == ControlPage.ROUTER_VPN,
+                enabled && loading == null,
                 Modifier.weight(1f),
                 onVpn
             )
             ControlManagementButton(
                 R.string.guard_router_router_review_vpn_clients,
                 R.drawable.router_device_phone,
-                enabled,
+                loading == ControlPage.CLIENTS,
+                enabled && loading == null,
                 Modifier.weight(1f),
                 onClients
             )
         }
     } else {
         ControlManagementButton(
-            R.string.router_openwrt_management_action,
+            R.string.router_home_devices_sheet,
             R.drawable.lin_router,
-            enabled,
+            loading == ControlPage.ROUTER_VPN,
+            enabled && loading == null,
             Modifier.fillMaxWidth(),
             onVpn
         )
@@ -409,13 +462,22 @@ internal fun GuardRouterHubManagementButtons(
 }
 
 @Composable
-private fun ControlManagementButton(title: Int, icon: Int, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ControlManagementButton(
+    title: Int,
+    icon: Int,
+    loading: Boolean,
+    enabled: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
     CliButton(
-        label = stringResource(title),
-        icon = icon,
+        label = routerListButtonLabel(title, loading),
+        icon = icon.takeUnless { loading },
+        iconContent = if (loading) ({ RouterPixelLoader(Modifier.size(18.dp)) }) else null,
+        dimWhenDisabled = !loading,
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = GuardRouterActionHeight),
+        modifier = modifier.heightIn(min = 48.dp),
         filled = false
     )
 }
@@ -426,6 +488,7 @@ private fun controlPageTitle(page: ControlPage, state: RouterControlState): Int 
         ControlPage.PROFILE -> R.string.guard_router_router_control_client_details
         ControlPage.ACTIONS -> R.string.guard_router_vpn_profile_actions_title
         ControlPage.LOADING, ControlPage.HUB -> R.string.guard_router_router_review_management
+        ControlPage.PAIRINGS -> R.string.router_saved_connections
         ControlPage.ABOUT -> R.string.router_about_title
         ControlPage.HOME_SERVER -> if (state.vpnServer.job == null) R.string.router_server_enable_title else R.string.router_home_server
         ControlPage.PHONE_PROFILES -> R.string.router_transfer_title
@@ -442,8 +505,6 @@ private fun RouterControlState.showManagementUnavailable(): Boolean =
 
 internal class RouterServerDialogs {
     var profileChooserOpen by mutableStateOf(false)
-    var profileChoice by mutableStateOf<String?>(null)
-    var profileChoiceRevision by mutableStateOf<Long?>(null)
     var serverDisableConfirmation by mutableStateOf(false)
     var serverRemoveComponent by mutableStateOf(false)
     var serverDisableRevision by mutableStateOf<Long?>(null)
@@ -457,56 +518,6 @@ internal class RouterControlInteractions(
 ) {
     val state by routerState
     val current by visibility
-}
-
-private fun RouterServerDialogs.canSwitchProfile(state: RouterControlState): Boolean =
-    state.controlsAvailable && profileChoice != null &&
-        (profileChoice != state.snapshot?.desiredServerId || state.snapshot?.connected != true) &&
-        profileChoiceRevision == state.snapshot?.revision && state.snapshot?.servers?.any {
-            it.text("id") == profileChoice
-        } == true
-
-private suspend fun RouterControlInteractions.applySelectedProfile(
-    serverDialogs: RouterServerDialogs,
-    owner: String?,
-    chosen: String?,
-    revision: Long?,
-) {
-    val latest = coordinator.state.value
-    val sameInventory = current && latest.selectedRouterId == owner && revision == latest.snapshot?.revision
-    if (sameInventory && chosen != null && latest.snapshot?.servers?.any { it.text("id") == chosen } == true
-    ) {
-        coordinator.tunnel.selectServer(chosen)
-        coordinator.tunnel.setVpn(true)
-        if (current && coordinator.state.value.error == null) serverDialogs.profileChooserOpen = false
-    }
-}
-
-@Composable
-private fun RouterControlInteractions.RouterProfilePicker(serverDialogs: RouterServerDialogs, enabled: Boolean) {
-    val owner = state.selectedRouterId
-    RouterConfirmationModal(
-        R.string.router_choose_profile_title,
-        R.string.router_switch_profile,
-        enabled = enabled && serverDialogs.canSwitchProfile(state),
-        busy = state.busy,
-        destructive = false,
-        icon = R.drawable.lin_profiles,
-        onDismiss = { if (!state.busy) serverDialogs.profileChooserOpen = false },
-        onConfirm = {
-            val chosen = serverDialogs.profileChoice
-            val revision = serverDialogs.profileChoiceRevision
-            networkAction {
-                applySelectedProfile(serverDialogs, owner, chosen, revision)
-            }
-        }
-    ) {
-        RouterVpnProfileChoiceContent(
-            state.snapshot?.servers.orEmpty(),
-            serverDialogs.profileChoice,
-            !state.busy
-        ) { serverDialogs.profileChoice = it }
-    }
 }
 
 private suspend fun RouterControlInteractions.disableServer(
@@ -636,22 +647,6 @@ private fun RouterControlInteractions.RouterCountryConfirmation(
 }
 
 @Composable
-private fun RouterServerChoiceDialogs(
-    enabled: Boolean,
-    pageBinding: MutableState<ControlPage>,
-    serverDialogs: RouterServerDialogs,
-    controlInteractions: RouterControlInteractions,
-) {
-    var page by pageBinding
-    if (serverDialogs.profileChooserOpen || serverDialogs.serverDisableConfirmation) {
-        if (serverDialogs.profileChooserOpen) controlInteractions.RouterProfilePicker(serverDialogs, enabled)
-        if (serverDialogs.serverDisableConfirmation) {
-            controlInteractions.RouterDisableServer(serverDialogs, enabled) { page = ControlPage.HOME_SERVER }
-        }
-    }
-}
-
-@Composable
 private fun RouterControlInteractions.RouterUnpairConfirmation(
     enabled: Boolean,
     scope: CoroutineScope,
@@ -660,7 +655,7 @@ private fun RouterControlInteractions.RouterUnpairConfirmation(
     dashboard: () -> Unit,
 ) {
     var unpairId by unpairIdBinding
-    var deletePackage by deletePackageBinding
+    val deletePackage by deletePackageBinding
     unpairId?.let { id ->
         val router = state.savedRouters.singleOrNull { it.id == id }
         RouterConfirmationModal(
@@ -677,31 +672,38 @@ private fun RouterControlInteractions.RouterUnpairConfirmation(
                 }
             }
         ) {
-            router?.let {
-                Text(
-                    it.label ?: stringResource(R.string.router_table_default_name, it.number),
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-            Text(stringResource(R.string.guard_router_router_review_unpair_description))
-            if (id == state.selectedRouterId) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        deletePackage,
-                        onCheckedChange = { checked ->
-                            if (!checked || state.packageRemovalAvailable) deletePackage = checked
-                        },
-                        enabled = !state.busy && (deletePackage || state.packageRemovalAvailable)
-                    )
-                    Text(
-                        stringResource(R.string.guard_router_router_review_delete_package),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
+            RouterUnpairDetails(id, deletePackageBinding)
+        }
+    }
+}
+
+@Composable
+internal fun RouterControlInteractions.RouterUnpairDetails(id: String, selection: MutableState<Boolean>) {
+    var deletePackage by selection
+    val router = state.savedRouters.singleOrNull { it.id == id }
+    router?.let {
+        Text(
+            it.label ?: stringResource(R.string.router_table_default_name, it.number),
+            style = MaterialTheme.typography.titleMedium
+        )
+    }
+    Text(stringResource(R.string.guard_router_router_review_unpair_description))
+    if (id == state.selectedRouterId) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                deletePackage,
+                onCheckedChange = { checked ->
+                    if (!checked || state.packageRemovalAvailable) deletePackage = checked
+                },
+                enabled = !state.busy && (deletePackage || state.packageRemovalAvailable)
+            )
+            Text(
+                stringResource(R.string.guard_router_router_review_delete_package),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
@@ -768,14 +770,15 @@ private fun RouterHubConnectionDetails(
                 min = GuardRouterActionHeight
             ).testTag("guard_router_vpn_action"),
             enabled = actionEnabled,
-            icon = R.drawable.lin_power,
+            icon = if (active) R.drawable.lin_player_stop else R.drawable.lin_player_play,
+            iconOffsetY = 0.dp,
             color = if (active) guardRouterDeleteColor() else guardRouterActionConnectColor(),
             filled = false
         )
     }
 }
 
-private fun RouterControlInteractions.unpairSelectedRouter(
+internal fun RouterControlInteractions.unpairSelectedRouter(
     id: String,
     scope: CoroutineScope,
     deletePackage: State<Boolean>,
@@ -816,7 +819,7 @@ private fun RouterControlState.hasRemovalPlan(owner: String?, revision: Long?): 
         it.ownerPairingId == owner && it.revision == revision && it.removalAvailable
     } == true
 
-private fun RouterControlState.canRemovePairing(id: String, removePackage: Boolean): Boolean =
+internal fun RouterControlState.canRemovePairing(id: String, removePackage: Boolean): Boolean =
     !removePackage || id == selectedRouterId && packageRemovalAvailable
 
 private fun RouterControlInteractions.changeComponentRemoval(checked: Boolean, plan: com.foxhole.guard.router.RouterVpnServerPlan?, serverDialogs: RouterServerDialogs) {

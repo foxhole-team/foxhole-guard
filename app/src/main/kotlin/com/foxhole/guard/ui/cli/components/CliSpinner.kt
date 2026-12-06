@@ -26,10 +26,9 @@ internal fun CliSpinner(
         contentAlignment = Alignment.Center,
     ) {
         if (visible) {
-            CliShimmerText(
-                text = "…",
-                style = CliType.body,
-                baseColor = if (color == Color.Unspecified) colors.accent else color,
+            com.foxhole.guard.ui.motion.FoxLoadingMark(
+                if (color == Color.Unspecified) colors.accent else color,
+                Modifier.size(cliSpinnerSlotSize),
             )
         }
     }
@@ -71,13 +70,7 @@ internal fun CliSectionPreloader(
         modifier = modifier.fillMaxSize().testTag(CLI_SECTION_PRELOADER_TAG),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.foundation.layout.Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
-        ) {
-            com.foxhole.guard.router.ui.RouterPixelLoader(Modifier.size(28.dp))
-            CliLoadingRow(text = text)
-        }
+        CliLoadingRow(text = text)
     }
 }
 
@@ -89,7 +82,15 @@ internal fun CliLoadingRow(
     modifier: Modifier = Modifier,
     small: Boolean = false,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+    ) {
+        com.foxhole.guard.ui.motion.FoxLoadingMark(
+            LocalCliColors.current.accent,
+            Modifier.size(if (small) 12.dp else 16.dp),
+        )
         CliShimmerText(
             text = text.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
             style = if (small) CliType.small else CliType.body,

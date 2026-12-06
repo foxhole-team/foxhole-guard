@@ -53,3 +53,5 @@ does not establish APK reproducibility, runtime qualification or publication.
 Caller-supplied `CARGO_HOME` and `CARGO_TARGET_DIR` are retained. Otherwise the
 helper uses the user's Cargo home and a sibling dependency-cache target folder;
 it does not require writable `/out` or `/target` directories on a build server.
+
+The Guard repository includes `scripts/fdroid-prefetch-publisher-inputs.py` for the online prebuild. Recipes for versions containing this script invoke it directly and omit the older fdroiddata patch that created it. The Gradle prefetch resolves the release KSP task's tool classpath and checks it again offline in the same cache before the native and Android builds.

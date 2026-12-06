@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +54,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foxhole.guard.R
+import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.components.CliLatencyKind
 import com.foxhole.guard.ui.cli.components.CliLatencyTone
@@ -63,6 +63,7 @@ import com.foxhole.guard.ui.cli.components.cliLatencyTone
 @Composable
 internal fun GuardHelpBlocks(blocks: List<HelpBlock>, modifier: Modifier = Modifier, scope: String = "help") {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (scope in setOf("router", "router-quick-start", "router-${R.string.guard_router_router_help_setup_pair}")) com.foxhole.guard.ui.guide.GuideButton()
         blocks.forEachIndexed { index, block ->
             key(scope, index) {
                 when (block) {
@@ -97,7 +98,7 @@ internal fun GuardHelpBlocks(blocks: List<HelpBlock>, modifier: Modifier = Modif
                     }
                     is HelpBlock.Notice -> Surface(
                         Modifier.fillMaxWidth(),
-                        color = LocalCliColors.current.panel,
+                        color = com.foxhole.guard.ui.motion.menuSurface(LocalCliColors.current.panel),
                         border = BorderStroke(1.dp, LocalCliColors.current.border),
                         shape = MaterialTheme.shapes.small
                     ) {
@@ -192,7 +193,7 @@ private fun HelpComparison(block: HelpBlock.Comparison) {
                     block.rows.forEach { row ->
                         Surface(
                             Modifier.fillMaxWidth(),
-                            color = LocalCliColors.current.panel,
+                            color = com.foxhole.guard.ui.motion.menuSurface(LocalCliColors.current.panel),
                             border = BorderStroke(1.dp, LocalCliColors.current.border),
                             shape = MaterialTheme.shapes.small
                         ) {
@@ -248,7 +249,7 @@ private fun HelpTwoColumnTable(block: HelpBlock.Comparison) {
             .coerceAtMost((maxWidth - 76.dp).coerceAtLeast(0.dp))
         Surface(
             Modifier.fillMaxWidth(),
-            color = colors.panel,
+            color = com.foxhole.guard.ui.motion.menuSurface(colors.panel),
             border = BorderStroke(1.dp, colors.border),
             shape = MaterialTheme.shapes.small
         ) {
@@ -309,7 +310,7 @@ private fun HelpProtocolChips(labels: List<String>) {
         labels.forEach { label ->
             Surface(
                 shape = MaterialTheme.shapes.small,
-                color = LocalCliColors.current.panel,
+                color = com.foxhole.guard.ui.motion.menuSurface(LocalCliColors.current.panel),
                 border = BorderStroke(1.dp, LocalCliColors.current.border)
             ) {
                 HelpParagraph(label, Modifier.padding(horizontal = 10.dp, vertical = 8.dp), code = true)
@@ -323,14 +324,20 @@ private fun HelpDetails(block: HelpBlock.Details, scope: String) {
     var expanded by rememberSaveable(block.id) { mutableStateOf(false) }
     val state = stringResource(if (expanded) R.string.help_expanded else R.string.help_collapsed)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
+        val colors = com.foxhole.guard.ui.cli.LocalCliColors.current
+        com.foxhole.guard.ui.motion.SoftActionSurface(
             onClick = { expanded = !expanded },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .semantics { stateDescription = state },
-            contentPadding = PaddingValues(12.dp)
+            face = com.foxhole.guard.ui.motion.softButtonTone(colors.panel, colors.fg),
+            ink = colors.fg,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { stateDescription = state },
+            enabled = true,
+            shape = CliRadius.shape,
+            padding = PaddingValues(12.dp),
         ) {
-            Text(stringResource(block.title), Modifier.weight(1f), maxLines = 2)
-            Text(if (expanded) "−" else "+", Modifier.clearAndSetSemantics {})
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(block.title), Modifier.weight(1f), maxLines = 2)
+                Text(if (expanded) "−" else "+", Modifier.clearAndSetSemantics {})
+            }
         }
         AnimatedVisibility(expanded) { GuardHelpBlocks(block.blocks, scope = "$scope/${block.id}") }
     }
@@ -340,7 +347,7 @@ private fun HelpDetails(block: HelpBlock.Details, scope: String) {
 private fun HelpLink(block: HelpBlock.Link) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
-    TextButton(onClick = {
+    TextButton(shape = CliRadius.shape, onClick = {
         runCatching {
             when (block.destination) {
                 HelpDestination.INSTALLATION -> uri.openUri("https://github.com/foxhole-team/foxhole-openwrt-client")

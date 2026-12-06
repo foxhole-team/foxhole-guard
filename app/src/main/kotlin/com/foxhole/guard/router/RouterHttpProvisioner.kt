@@ -42,6 +42,8 @@ internal class RouterControlSnapshot(
     val packageRemovalAvailable: Boolean = false,
     val publicIpv4Available: Boolean? = null,
     val installedProtocols: Set<RouterInstallProtocol>? = null,
+    val vpnSessionSince: Long? = null,
+    val activeServerId: String? = null,
 ) {
     val gamesDirect: Boolean?
         get() = (settings["gamesDirect"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
@@ -587,12 +589,18 @@ internal class RouterHttpProvisioner(
         val importer = VpnProfileImporter()
         val imported = importTransferConfiguration(importer, export)
         val profile = imported.profiles.singleOrNull() ?: unsupportedRouterAction()
-        val protocol = if (profile.protocol == "OUTLINE") "shadowsocks" else profile.protocol.lowercase()
+        val protocol = selection.requireTransferProtocol(
+            capability,
+            profile.protocol,
+            imported.rejected,
+            profile.protocolOptions.size,
+        )
         val core = protocol in capability.coreProtocols
-        val supported = capability.coreProtocols + capability.legacyProtocols
-        val supportedSelection = protocol == selection.selectedProtocol && protocol in supported
-        if (imported.rejected != 0 || !supportedSelection || profile.protocolOptions.size > 1) unsupportedRouterAction()
-        val configuration = exportVpnProfile(profile).trim()
+        val configuration = if (core && export.trimStart().startsWith("{")) {
+            profile.normalizedConfigJson.trim()
+        } else {
+            exportVpnProfile(profile).trim()
+        }
         if (configuration.toByteArray(Charsets.UTF_8).size !in 1..262144) unsupportedRouterAction()
         if (!core && (!configuration.startsWith("hysteria2://") || configuration.any(Char::isISOControl))) unsupportedRouterAction()
         SelectedConfiguration(if (core) configuration else legacyHysteriaConfiguration(configuration), core)
@@ -824,7 +832,9 @@ internal fun parseProvisionedRouterSnapshot(value: JsonObject): RouterControlSna
         revision, settings, countries, devices, sites, servers, clients,
         runtime.optionalString("desiredServerId"), runtime.routerBoolean("connected"),
         value.optionalFlag("packageRemovalAvailable"),
-        parseRouterPublicIpv4Evidence(value["network"]), parseRouterInstalledProtocols(value["installedProtocols"])
+        parseRouterPublicIpv4Evidence(value["network"]), parseRouterInstalledProtocols(value["installedProtocols"]),
+        (runtime["since"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull?.takeIf { it > 0 },
+        (runtime["activeServerId"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull,
     )
 }
 

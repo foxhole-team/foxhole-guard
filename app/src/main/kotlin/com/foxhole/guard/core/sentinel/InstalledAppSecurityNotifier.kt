@@ -53,7 +53,7 @@ class InstalledAppSecurityNotifier(
         )
         val builder =
             NotificationCompat.Builder(appContext, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification_app_guard)
+                .setSmallIcon(R.drawable.notice_system_security)
                 .setContentTitle(
                     appContext.getString(
                         if (quarantined) {
@@ -79,17 +79,17 @@ class InstalledAppSecurityNotifier(
         if (!quarantined) {
             builder
                 .addAction(
-                    0,
+                    R.drawable.notice_action_remove,
                     appContext.getString(R.string.installed_app_action_uninstall),
                     uninstallPendingIntent(summary.packageName),
                 )
                 .addAction(
-                    0,
+                    R.drawable.notice_action_settings,
                     appContext.getString(R.string.installed_app_action_settings),
                     appSettingsPendingIntent(summary.packageName, RequestCodeSettingsAction),
                 )
                 .addAction(
-                    0,
+                    R.drawable.ic_notification_firewall,
                     appContext.getString(R.string.installed_app_action_restrict_access),
                     appSettingsPendingIntent(summary.packageName, RequestCodeAccessAction),
                 )

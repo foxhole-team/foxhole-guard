@@ -203,7 +203,8 @@ internal fun RouterControlInteractions.LoadRouterDevices(
     LaunchedEffect(coordinator, enabled, devicesAttempt, state.selectedRouterId, devicesExpanded, page) {
         val token = ++devicesToken
         val selected = devicesOwner
-        if (!enabled || page != ControlPage.ROUTER_VPN || !devicesExpanded) return@LaunchedEffect
+        if (page != ControlPage.ROUTER_VPN || !devicesExpanded) return@LaunchedEffect
+        if (!enabled || !deviceList.pending.value) return@LaunchedEffect
         if (devicesAttempt == 0 || selected == null || selected != state.selectedRouterId) return@LaunchedEffect
         devicesPending = true
         devicesFailed = false
@@ -584,13 +585,10 @@ private suspend fun RouterControlInteractions.refreshSelectedDevices(
                 }
             }
         }
-        val completed = kotlinx.coroutines.coroutineScope {
-            launch { delay(1_000L) }
-            withTimeoutOrNull(45_000) {
-                settled.await()
-                true
-            } == true
-        }
+        val completed = withTimeoutOrNull(45_000) {
+            settled.await()
+            true
+        } == true
         if (token == deviceList.token.value && coordinator.state.value.selectedRouterId == selected) {
             deviceList.failed.value = !completed || !coordinator.state.value.lanDevicesLoaded
         }

@@ -31,7 +31,6 @@ import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliBottomChromeClearance
 import com.foxhole.guard.ui.cli.LocalCliColors
-import com.foxhole.guard.ui.cli.LocalCliPixelArtEnabled
 import com.foxhole.guard.ui.cli.LocalHideHints
 import com.foxhole.guard.ui.cli.cliCaptionTextStyle
 import com.foxhole.guard.ui.cli.cliHeadingText
@@ -40,9 +39,7 @@ import com.foxhole.guard.ui.cli.cliVerticalExit
 import com.foxhole.guard.ui.cli.components.CliIcon
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliScreenHeader
-import com.foxhole.guard.ui.cli.components.CliTrailingGlyphLift
 import com.foxhole.guard.ui.cli.components.cliPressable
-import com.foxhole.guard.ui.cli.components.cliScreenHeaderIconOffsetFor
 import com.foxhole.guard.ui.cli.help.GuardHelpBlocks
 import com.foxhole.guard.ui.cli.help.GuardHelpState
 import com.foxhole.guard.ui.cli.help.GuardHelpTopic
@@ -58,6 +55,11 @@ internal fun CliHelpSubScreen(
 ) {
     val colors = LocalCliColors.current
     var expandedKeys by state.expanded
+    var guideOpen by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf(
+            false
+        )
+    }
     val scroll = state.scroll
     Column(modifier.fillMaxSize().padding(horizontal = CliSpacing.md)) {
         val title = stringResource(R.string.cli_cfg_more_help)
@@ -66,13 +68,30 @@ internal fun CliHelpSubScreen(
             icon = R.drawable.lin_help,
             iconColor = colors.info,
             trailing = {
-                CliHintsSwitch(
-                    LocalHideHints.current,
-                    compact = true,
-                    visualOffsetY = cliScreenHeaderIconOffsetFor(cliHeadingText(title), LocalCliPixelArtEnabled.current) -
-                        com.foxhole.guard.ui.cli.components.CliTrailingGlyphLift,
-                    onChange = onHideHints
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val face = com.foxhole.guard.ui.motion.softButtonTone(colors.panelAlt, colors.fg)
+                    com.foxhole.guard.ui.motion.SoftActionSurface(
+                        onClick = { guideOpen = true },
+                        face = face,
+                        ink = colors.accent,
+                        modifier = Modifier.size(CliHelpControlTargetWidth, CliHelpControlTargetHeight),
+                        inset = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = (CliHelpControlTargetWidth - CliHelpControlWidth) / 2,
+                            vertical = (CliHelpControlTargetHeight - CliHelpControlHeight) / 2,
+                        )
+                    ) {
+                        CliIcon(
+                            id = R.drawable.lin_journal,
+                            contentDescription = stringResource(R.string.foxhole_guide_name),
+                            size = 20.dp,
+                            tint = com.foxhole.guard.ui.motion.softButtonInk(face, colors.accent)
+                        )
+                    }
+                    CliHintsSwitch(LocalHideHints.current, compact = true, onChange = onHideHints)
+                }
             }
         )
         Column(
@@ -88,6 +107,7 @@ internal fun CliHelpSubScreen(
             }
         }
     }
+    if (guideOpen) com.foxhole.guard.ui.guide.GuideSheet { guideOpen = false }
 }
 
 @Composable

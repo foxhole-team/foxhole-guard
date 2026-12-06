@@ -1,6 +1,6 @@
 <resources>
-    <string name="router_find_intro">公式の%1$sに従って、対応する FoxHole OpenWrt Client をインストールしてください</string>
-    <string name="router_find_instruction_link">手順</string>
+    <string name="router_find_intro">対応する FoxHole OpenWrt クライアントのインストール方法は %1$s をご覧ください。</string>
+    <string name="router_find_instruction_link">FoxHole Guide</string>
     <string name="router_find_already_added">ローカルネットワークに他のルーターは見つかりませんでした。現在のルーターは追加済みです。</string>
     <string name="router_find_brand">ブランド</string>
     <string name="router_find_model">モデル</string>

@@ -14,7 +14,8 @@ internal data class RouterSavedSummary(
     val label: String?,
     val address: String,
     val status: RouterSavedStatus = RouterSavedStatus.UNKNOWN,
-    val packageVersion: String? = null
+    val packageVersion: String? = null,
+    val model: String? = null
 )
 internal data class RouterSavedInventory(val routers: List<RouterSavedSummary>, val selectedId: String?)
 

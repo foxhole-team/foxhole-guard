@@ -201,7 +201,6 @@
     <string name="abnormal_teardown_notification_body">FoxHole Guard s’est arrêté de force pour garantir la fermeture du tunnel VPN. Ouvrez l’application pour vous reconnecter.</string>
     <string name="dns_change_notification_title">Le réseau a changé ses serveurs DNS</string>
     <string name="dns_change_notification_body">Les serveurs DNS du réseau ont été remplacés : %1$s → %2$s. Cela peut indiquer une usurpation DNS : vérifiez le réseau ou activez le remplacement du DNS système.</string>
-    <string name="dns_provider_fallback_banner">Le fournisseur VPN n’a pas de serveurs DNS propres. Le résolveur de secours dans le tunnel est %1$s</string>
     <string name="split_tunnel_requires_apps">Ajoutez d’abord des applications pour utiliser le scénario proxy</string>
     <string name="blocked_apps_requires_apps">Ajoutez d’abord des applications pour bloquer leur accès réseau durablement</string>
     <string name="split_tunnel_reconnect_required">Reconnectez le VPN pour appliquer les changements.</string>
@@ -386,7 +385,7 @@
     <string name="cli_widget_config_bg_light">Clair</string>
     <string name="cli_widget_alpha">opacité</string>
     <string name="cli_widget_outline">contour</string>
-    <string name="cli_cfg_widgets">Widgets de l’écran d’accueil Android</string>
+    <string name="cli_cfg_widgets">Paramètres des widgets</string>
     <string name="cli_widget_add_home">ajouter à l’écran d’accueil</string>
     <string name="cli_widget_preview_caption">aperçu</string>
     <string name="cli_webapps_push_idle">notifications en attente : pare-feu désactivé ; interrogation reprise avec le tunnel</string>
@@ -732,16 +731,16 @@
     <string name="cli_cfg_group_privacy">modules</string>
     <string name="cli_cfg_group_app">application</string>
     <string name="cli_cfg_appearance">Palette de couleurs</string>
-    <string name="cli_cfg_appearance_system">Automatique</string>
+    <string name="cli_cfg_appearance_system">Système</string>
     <string name="cli_cfg_appearance_dark">Sombre</string>
     <string name="cli_cfg_appearance_oled">Nuit</string>
     <string name="cli_cfg_appearance_light">Clair</string>
     <string name="cli_cfg_pixel_art">Police</string>
     <string name="cli_cfg_home_additional_info">Widget de trafic</string>
-    <string name="cli_cfg_home_additional_info_category">Type de widget</string>
+    <string name="cli_cfg_home_additional_info_category">Widget d’accueil</string>
     <string name="cli_cfg_home_additional_info_map">Carte du trafic</string>
     <string name="cli_cfg_home_additional_info_route">Route du trafic</string>
-    <string name="cli_cfg_accent">Couleur d’accent</string>
+    <string name="cli_cfg_accent">Accent</string>
     <string name="cli_cfg_accent_auto">Auto</string>
     <string name="cli_cfg_accent_orange">Orange</string>
     <string name="cli_cfg_accent_green">Vert</string>

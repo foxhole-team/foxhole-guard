@@ -4,7 +4,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.foxhole.guard.router.RouterControlState
-import com.foxhole.guard.router.routerControlText as text
 
 private fun RouterControlState.canRepeatVpnAction(previous: RouterControlState, stop: Boolean): Boolean =
     selectedRouterId == previous.selectedRouterId && routerVpnStopAction == stop &&
@@ -84,26 +83,11 @@ internal fun RouterControlInteractions.navigateBackFromRouterPage(
     if (page != ControlPage.PROFILE) qrProfile = null
 }
 
-internal fun RouterControlInteractions.showRouterClients(
-    pageState: MutableState<ControlPage>,
-    canAct: Boolean,
-) {
-    var page by pageState
-    val owner = coordinator.state.value.selectedRouterId
-    if (canAct) {
-        networkAction {
-            if (current && coordinator.state.value.selectedRouterId == owner) page = ControlPage.CLIENTS
-        }
-    } else if (current) page = ControlPage.CLIENTS
-}
-
 internal fun RouterControlInteractions.showRouterProfilePicker(
     serverDialogs: RouterServerDialogs,
 ) {
     val latest = coordinator.state.value
     if (!current || !latest.controlsAvailable) return
-    serverDialogs.profileChoice = latest.snapshot?.desiredServerId ?: latest.selectedServerId ?: latest.snapshot?.servers?.firstOrNull()?.text("id")
-    serverDialogs.profileChoiceRevision = latest.snapshot?.revision
     serverDialogs.profileChooserOpen = true
 }
 

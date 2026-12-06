@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,8 @@ import com.foxhole.guard.ui.onExplicitHomeStop
 import com.foxhole.guard.ui.onI2pEngagedChanged
 import com.foxhole.guard.ui.onVpnTorStopRequested
 import com.foxhole.guard.ui.startRoutingMode
+
+internal val CliPrimaryHomeButtonHeight = 60.dp
 
 @Composable
 internal fun CliPrimaryButtonsRow(
@@ -132,15 +135,17 @@ internal fun CliPrimaryButtonsRow(
                     },
                     enabled = interactive && !subscriptionRefreshInProgress,
                     dimWhenDisabled = false,
-                    modifier = buttonModifier.testTag(CLI_HOME_PRIMARY_ACTION_TAG),
+                    modifier = buttonModifier.heightIn(
+                        min = CliPrimaryHomeButtonHeight
+                    ).testTag(CLI_HOME_PRIMARY_ACTION_TAG),
                 )
             CliHomeButton.MODE ->
                 CliButton(
                     label = shownMode.label,
                     icon = if (shownMode == CliConnectMode.VPN) R.drawable.lin_shield else R.drawable.lin_tor,
                     iconOffsetY = 0.dp,
-                    color = if (shownMode == CliConnectMode.VPN) colors.accent else colors.tor,
-                    modifier = buttonModifier
+                    color = colors.dim,
+                    modifier = buttonModifier.heightIn(min = CliPrimaryHomeButtonHeight)
                         .testTag(CLI_HOME_MODE_ACTION_TAG)
                         .semantics { stateDescription = shownMode.label },
                     enabled = interactive,
@@ -398,7 +403,7 @@ internal fun CliSecondaryButtonsRow(
     val i2pState = stringResource(if (i2pEngaged) R.string.cli_common_on else R.string.cli_common_off)
     val i2pButton: @Composable (Modifier, Boolean) -> Unit = { buttonModifier, interactive ->
         CliButton(
-            label = if (home.settings.i2p.relayTransitTraffic) "I2P -R" else "I2P",
+            label = stringResource(if (i2pEngaged) R.string.qs_i2p_stop else R.string.qs_i2p_start),
             icon = if (i2pEngaged) R.drawable.lin_player_stop else R.drawable.lin_player_play,
             iconOffsetY = 0.dp,
             color = if (i2pEngaged) colors.i2p else colors.dim,

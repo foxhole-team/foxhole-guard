@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_auto">Auto</string>
+    <string name="qs_firewall">Firewall</string>
+    <string name="qs_paused">クイック設定で一時停止中</string>
+    <string name="qs_i2p_start">I2P を開始</string>
+    <string name="qs_i2p_stop">I2P を停止</string>
+    <string name="qs_unavailable">利用不可</string>
+</resources>

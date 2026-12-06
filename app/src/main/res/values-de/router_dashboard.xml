@@ -1,0 +1,7 @@
+<resources>
+    <string name="router_home_devices_sheet">Heimnetz</string>
+    <string name="router_exclusion_badge">VPN-Ausnahmen</string>
+    <string name="router_server_profile_actions">VPN-Profilaktionen</string>
+    <string name="router_save_to_phone">Auf dem Smartphone speichern</string>
+    <string name="router_saved_model_unknown">Unbekanntes Modell</string>
+</resources>

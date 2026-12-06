@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="router_scene_labels">
+        <item>ポート情報</item>
+        <item>Wi-Fi 無線モジュール</item>
+        <item>閉じる</item>
+        <item>ハードウェア API は FoxHole OpenWrt 1.1.0 以降で利用できます。</item>
+        <item>名前</item>
+        <item>インターフェース</item>
+        <item>DHCP クライアント</item>
+        <item>接続の種類</item>
+        <item>Firewall zone</item>
+        <item>リンク速度</item>
+        <item>IP アドレス</item>
+        <item>国</item>
+        <item>接続時間</item>
+        <item>Wi-Fi 名</item>
+        <item>信号強度</item>
+        <item>暗号化</item>
+        <item>周波数帯</item>
+        <item>クライアント</item>
+        <item>データを更新中</item>
+        <item>データなし</item>
+    </string-array>
+    <string name="router_reset_hold_hint">長押ししてリセットを有効にします</string>
+    <string name="router_speed_unit_mbit">Mbit/s</string>
+</resources>

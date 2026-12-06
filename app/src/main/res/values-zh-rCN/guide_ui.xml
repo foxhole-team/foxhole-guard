@@ -1,0 +1,5 @@
+<resources>
+    <string name="guide_open_browser">在浏览器中打开</string>
+    <string name="guide_load_error">无法加载 FoxHole Guide。</string>
+    <string name="cli_font_sample">Aa</string>
+</resources>

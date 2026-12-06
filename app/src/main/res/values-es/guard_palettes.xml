@@ -1,0 +1,12 @@
+<resources>
+    <string name="cli_palette_legacy_mode">Modo de apariencia</string>
+    <string name="cli_palette_label">Paleta</string>
+    <string name="cli_palette_existing">Tema FoxHole Original</string>
+    <string name="cli_palette_unavailable">La paleta guardada no está disponible.</string>
+    <string name="cli_palette_save_error">No se pudo guardar la paleta. Inténtalo de nuevo.</string>
+    <string name="cli_palette_accent_default">Predeterminado</string>
+    <string name="cli_palette_accent_mint">Menta</string>
+    <string name="cli_palette_accent_coral">Coral</string>
+    <string name="cli_palette_accent_gold">Dorado</string>
+    <string name="cli_palette_accent_blue">Azul</string>
+</resources>

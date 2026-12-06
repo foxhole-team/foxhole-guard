@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Migrate the pinned Conjure client's two legacy STUN imports without altering the module cache."""
+"""Apply pinned DTLS and STUN migrations to a dedicated Conjure source copy."""
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import shutil
+import subprocess
 
 
 def prepare(cache: Path, output: Path, manifest: Path) -> Path:
@@ -23,6 +25,13 @@ def prepare(cache: Path, output: Path, manifest: Path) -> Path:
     shutil.copytree(source, output)
     for directory in [output, *output.rglob("*")]:
         directory.chmod(0o755 if directory.is_dir() else 0o644)
+    for relative, expected in pin["dtlsMigration"].items():
+        if hashlib.sha256((source / relative).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Conjure DTLS migration input changed: {relative}")
+    patch = "\n".join(pin["dtlsPatch"]) + "\n"
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(output.resolve().parent))
+    subprocess.run(["git", "apply", "--check", "-p1", "-"], cwd=output, env=env, input=patch, text=True, check=True)
+    subprocess.run(["git", "apply", "-p1", "-"], cwd=output, env=env, input=patch, text=True, check=True)
     for relative, digest in pin["imports"].items():
         original = source / relative
         content = original.read_bytes()
@@ -36,6 +45,9 @@ def prepare(cache: Path, output: Path, manifest: Path) -> Path:
         patched.write_bytes(content.replace(old, b'"github.com/pion/stun/v3"'))
     module = output / "go.mod"
     module.write_text(module.read_text().replace("github.com/pion/stun v0.6.1", "github.com/pion/stun/v3 v3.1.5"))
+    for relative, expected in pin["effectiveMigration"].items():
+        if hashlib.sha256((output / relative).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Unexpected migrated Conjure source: {relative}")
     return output
 
 

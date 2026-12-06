@@ -109,7 +109,7 @@ internal class RouterPanelApi internal constructor(
             parseRouterHardwareInfo(value["routerInfo"]),
             license,
             value["updateVerificationUnavailable"] == JsonPrimitive(true),
-            hysteria
+            hysteria, value["rebootSupported"] == JsonPrimitive(true)
         )
     }
 
@@ -333,9 +333,24 @@ internal class RouterPanelApi internal constructor(
         return RouterPanelSession(token, false)
     }
 
-    suspend fun telemetry(session: RouterPanelSession): JsonObject = request(
+    suspend fun reboot(session: RouterPanelSession, revision: Long) {
+        val result = pairedDeviceRequest(
+            "router.reboot",
+            session,
+            buildJsonObject {
+                put("revision", revision)
+                put("confirm", true)
+            }
+        )
+        if (result["accepted"] != JsonPrimitive(true)) invalidRouterResponse()
+    }
+
+    suspend fun telemetry(session: RouterPanelSession, currentOnly: Boolean = false): JsonObject = request(
         "telemetry",
-        buildJsonObject { put("token", session.token()) }
+        buildJsonObject {
+            put("token", session.token())
+            if (currentOnly) put("currentOnly", true)
+        }
     )
 
     suspend fun state(session: RouterPanelSession): JsonObject = request(
@@ -377,68 +392,6 @@ internal class RouterPanelApi internal constructor(
         validateUpdateRequest(action, payload)
         validateEngineRequest(action, payload)
         return request(action.action, payload)
-    }
-
-    private fun validateUpdateRequest(action: RouterMobileAction, payload: JsonObject) {
-        when (action) {
-            RouterMobileAction.UPDATES_STATUS -> require(payload.keys == setOf("token"))
-            RouterMobileAction.UPDATES_CHECK, RouterMobileAction.UPDATES_PLAN -> {
-                require(payload.keys == setOf("token", "expectedRevision"))
-                payload.engineNumber("expectedRevision")
-            }
-            RouterMobileAction.UPDATES_APPLY -> {
-                require(payload.keys == setOf("token", "planId", "planSha256", "expectedRevision", "confirmed"))
-                payload.updateId(
-                    "planId",
-                    "plan"
-                )
-                payload.engineHash("planSha256")
-                payload.engineNumber("expectedRevision")
-                require(payload.engineBoolean("confirmed"))
-            }
-            RouterMobileAction.UPDATES_JOB -> {
-                require(payload.keys == setOf("token", "jobId"))
-                payload.updateId("jobId", "job")
-            }
-            RouterMobileAction.UPDATES_SETTINGS -> {
-                require(payload.keys == setOf("token", "expectedRevision", "autoUpdateEnabled"))
-                payload.engineNumber("expectedRevision")
-                payload.engineBoolean("autoUpdateEnabled")
-            }
-            else -> Unit
-        }
-    }
-
-    private fun validateEngineRequest(action: RouterMobileAction, payload: JsonObject) {
-        when (action) {
-            RouterMobileAction.ENGINES_STATUS -> require(payload.keys == setOf("token"))
-            RouterMobileAction.ENGINES_JOB -> {
-                require(
-                    payload.keys == setOf("token", "jobId")
-                )
-                payload.engineId("jobId")
-            }
-            RouterMobileAction.ENGINES_PLAN -> {
-                require(
-                    payload.keys == setOf("token", "operation", "engineIds", "storage", "expectedRevision", "catalogSha256")
-                )
-                payload.engineEnum<RouterEngineOperation>("operation")
-                val names = engineStrings(payload["engineIds"], 12)
-                require(names.isNotEmpty() && names.distinct().size == names.size)
-                names.forEach(::engineProtocol)
-                require(payload.engineText("storage") in setOf("AUTO", "FLASH", "RAM"))
-                payload.engineNumber("expectedRevision")
-                payload.engineHash("catalogSha256")
-            }
-            RouterMobileAction.ENGINES_APPLY -> {
-                require(payload.keys == setOf("token", "planId", "planSha256", "expectedRevision", "confirmed"))
-                payload.engineId("planId")
-                payload.engineHash("planSha256")
-                payload.engineNumber("expectedRevision")
-                require(payload.engineBoolean("confirmed"))
-            }
-            else -> Unit
-        }
     }
 
     suspend fun revoke(session: RouterPanelSession, pairing: RouterPairing) {
@@ -635,3 +588,65 @@ private fun requirePin(pin: CharArray) { require(validRouterPin(pin)) }
 private fun credential(
     pairing: RouterPairing
 ): String = pairing.credential.joinToString("") { "%02x".format(it.toInt() and 255) }
+
+private fun validateUpdateRequest(action: RouterMobileAction, payload: JsonObject) {
+    when (action) {
+        RouterMobileAction.UPDATES_STATUS -> require(payload.keys == setOf("token"))
+        RouterMobileAction.UPDATES_CHECK, RouterMobileAction.UPDATES_PLAN -> {
+            require(payload.keys == setOf("token", "expectedRevision"))
+            payload.engineNumber("expectedRevision")
+        }
+        RouterMobileAction.UPDATES_APPLY -> {
+            require(payload.keys == setOf("token", "planId", "planSha256", "expectedRevision", "confirmed"))
+            payload.updateId(
+                "planId",
+                "plan"
+            )
+            payload.engineHash("planSha256")
+            payload.engineNumber("expectedRevision")
+            require(payload.engineBoolean("confirmed"))
+        }
+        RouterMobileAction.UPDATES_JOB -> {
+            require(payload.keys == setOf("token", "jobId"))
+            payload.updateId("jobId", "job")
+        }
+        RouterMobileAction.UPDATES_SETTINGS -> {
+            require(payload.keys == setOf("token", "expectedRevision", "autoUpdateEnabled"))
+            payload.engineNumber("expectedRevision")
+            payload.engineBoolean("autoUpdateEnabled")
+        }
+        else -> Unit
+    }
+}
+
+private fun validateEngineRequest(action: RouterMobileAction, payload: JsonObject) {
+    when (action) {
+        RouterMobileAction.ENGINES_STATUS -> require(payload.keys == setOf("token"))
+        RouterMobileAction.ENGINES_JOB -> {
+            require(
+                payload.keys == setOf("token", "jobId")
+            )
+            payload.engineId("jobId")
+        }
+        RouterMobileAction.ENGINES_PLAN -> {
+            require(
+                payload.keys == setOf("token", "operation", "engineIds", "storage", "expectedRevision", "catalogSha256")
+            )
+            payload.engineEnum<RouterEngineOperation>("operation")
+            val names = engineStrings(payload["engineIds"], 12)
+            require(names.isNotEmpty() && names.distinct().size == names.size)
+            names.forEach(::engineProtocol)
+            require(payload.engineText("storage") in setOf("AUTO", "FLASH", "RAM"))
+            payload.engineNumber("expectedRevision")
+            payload.engineHash("catalogSha256")
+        }
+        RouterMobileAction.ENGINES_APPLY -> {
+            require(payload.keys == setOf("token", "planId", "planSha256", "expectedRevision", "confirmed"))
+            payload.engineId("planId")
+            payload.engineHash("planSha256")
+            payload.engineNumber("expectedRevision")
+            require(payload.engineBoolean("confirmed"))
+        }
+        else -> Unit
+    }
+}

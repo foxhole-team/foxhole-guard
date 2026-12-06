@@ -30,6 +30,7 @@ internal fun GuardRouterProfileManagementContent(
     provisioned: Boolean,
     enabled: Boolean,
     importing: Boolean = false,
+    actionsRow: @Composable () -> Unit = {},
     onImport: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -39,6 +40,7 @@ internal fun GuardRouterProfileManagementContent(
             Text(protocol, style = MaterialTheme.typography.bodyMedium, color = LocalGuardRouterColors.current.muted)
         }
         GuardRouterClientQr(profile, name, loading)
+        actionsRow()
         CliButton(
             label = stringResource(R.string.guard_router_router_control_import_phone),
             onClick = onImport,
@@ -64,7 +66,7 @@ internal fun GuardRouterProfileActionsFooter(enabled: Boolean, onShare: () -> Un
         CliButton(
             label = stringResource(R.string.guard_router_router_review_share),
             onClick = onShare,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).fillMaxHeight(),
+            modifier = Modifier.weight(1f).heightIn(min = GuardRouterActionHeight).fillMaxHeight(),
             enabled = enabled,
             icon = R.drawable.lin_export,
             filled = false,
@@ -72,7 +74,7 @@ internal fun GuardRouterProfileActionsFooter(enabled: Boolean, onShare: () -> Un
         CliButton(
             label = stringResource(R.string.guard_router_vpn_remove),
             onClick = onRemove,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).fillMaxHeight(),
+            modifier = Modifier.weight(1f).heightIn(min = GuardRouterActionHeight).fillMaxHeight(),
             enabled = enabled,
             color = guardRouterDeleteColor(),
             icon = R.drawable.lin_trash,

@@ -42,7 +42,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,7 +56,6 @@ import com.foxhole.guard.R
 import com.foxhole.guard.router.ROUTER_PIN_DIGITS
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.components.CliButton
-import com.foxhole.guard.ui.cli.guardFoxArtwork
 
 @Composable
 internal fun GuardRouterPinEntry(
@@ -158,7 +156,7 @@ private fun GuardRouterPinBrand(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Image(
-            painterResource(guardFoxArtwork()),
+            com.foxhole.guard.ui.launcher.foxCoatPainter(),
             contentDescription = null,
             modifier = Modifier.size(if (compact) 48.dp else 68.dp),
             contentScale = ContentScale.Fit
@@ -207,12 +205,12 @@ private fun GuardRouterPinDetails(
         return
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(R.string.guard_router_router_login_enter_pin),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
+        Text(
+            stringResource(R.string.guard_router_router_login_enter_pin),
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
+        )
         GuardRouterPinSlots(credential, active, enabled, refocusGeneration)
         if (retryAfterSeconds > 0) {
             Text(

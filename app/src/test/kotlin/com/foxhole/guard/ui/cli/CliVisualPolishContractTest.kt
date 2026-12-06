@@ -131,8 +131,8 @@ class CliVisualPolishContractTest {
 
         val home = cli("home/CliHomeScreen.kt")
         assertTrue(home.contains(".height(CLI_HOME_BUTTONS_BLOCK_HEIGHT)"))
-        assertTrue(home.contains("48.dp * 2 + CliSpacing.sm"))
-        assertTrue(home.contains("R.string.cli_common_loading_interface"))
+        assertTrue(home.contains("CliPrimaryHomeButtonHeight + 48.dp + CliSpacing.sm"))
+        assertFalse(home.contains("R.string.cli_common_loading_interface"))
         assertTrue(
             home.contains(
                 "val bootstrapReady = cliHomeButtonsReady(home.profilesLoaded, home.settingsHydrated)",
@@ -432,26 +432,16 @@ class CliVisualPolishContractTest {
     }
 
     @Test
-    fun `about uses centred dashed tables with the animated widget fox left of version facts`() {
+    fun `about places the one-shot portal before version facts and keeps the themed full-body fallback`() {
         val about = cli("settings/CliAboutSubScreen.kt")
-        val widget =
-            listOf(
-                File("src/main/kotlin/com/foxhole/guard/widget/FoxStatusWidget.kt"),
-                File("app/src/main/kotlin/com/foxhole/guard/widget/FoxStatusWidget.kt"),
-                File("../app/src/main/kotlin/com/foxhole/guard/widget/FoxStatusWidget.kt"),
-            ).first(File::isFile).readText()
-
         assertEquals(4, Regex("CliAboutDashedBlock\\(").findAll(about).count())
         assertTrue(about.contains("infoText = infoText"))
-        assertTrue(about.contains("private fun CliAboutAnimatedFox(modifier: Modifier)"))
-        assertTrue(about.contains("FOX_STATUS_ANIMATION_FRAMES[frameIndex]"))
-        assertTrue(about.contains("delay(FOX_STATUS_FRAME_DURATION_MS)"))
-        assertTrue(widget.contains("internal val FOX_STATUS_ANIMATION_FRAMES"))
-        assertTrue(widget.contains("internal const val FOX_STATUS_FRAME_DURATION_MS"))
-        assertTrue(about.indexOf("CliAboutAnimatedFox(Modifier") < about.indexOf("CliAboutVersionTable("))
-        assertFalse(about.contains("CliFoxHero"))
+        assertTrue(about.contains("guardFoxArtwork(fullBody = true)"))
+        assertFalse(about.contains("delay("))
+        assertTrue(about.indexOf("CliAboutFox(") < about.indexOf("CliAboutVersionTable("))
         assertTrue(about.contains("modifier = Modifier.weight(1f)"))
-        assertTrue(about.contains("Modifier.width(foxWidth).fillMaxHeight()"))
+        assertTrue(about.contains("Modifier.width(foxWidth).aspectRatio(.9f)"))
+        assertTrue(about.contains("AboutPortal("))
         assertTrue(about.contains("CliAboutVersionTable("))
         assertTrue(about.contains("BuildConfig.FOXCORE_SOURCE_VERSION"))
         assertTrue(about.contains("BuildConfig.ARTI_VERSION"))
@@ -507,9 +497,9 @@ class CliVisualPolishContractTest {
         assertTrue(title > icon)
         assertFalse(header.contains("brandText"))
         assertFalse(header.contains("cli_screen_header"))
-        assertTrue(header.contains("style = cliScreenTitleStyle(shownLabel)"))
+        assertTrue(header.contains("val titleStyle = cliToolbarTitleStyle(shownLabel)"))
         assertTrue(header.contains(".heightIn(min = CliScreenHeaderContentHeight)"))
-        assertTrue(header.contains(".padding(top = CliScreenHeaderTitleTopPadding)"))
+        assertTrue(header.contains(".padding(top = placement.textTop)"))
         assertTrue(header.contains("CliScreenHeaderBottomGap = 0.dp"))
         assertTrue(header.contains("trailing()"))
         assertTrue(contextHelp.contains("requiredSize(controlSize)"))
@@ -900,16 +890,13 @@ class CliVisualPolishContractTest {
     }
 
     @Test
-    fun `the dock pill is derived from the item padding so the bar height stays adjustable`() {
+    fun `the dock uses the selected accent and keeps its item and touch geometry`() {
         val dock = cli("components/CliHintBar.kt")
 
-        assertTrue(dock.contains("private val CLI_DOCK_DROP_TOP =\n"))
-        assertTrue(dock.contains("CLI_DOCK_ITEM_PADDING + CLI_DOCK_CONTENT_SHIFT -"))
-        assertTrue(
-            dock.contains(
-                "CLI_DOCK_ITEM_PADDING_COMPACT + CLI_DOCK_CONTENT_SHIFT -",
-            ),
-        )
+        assertTrue(dock.contains("val tint = if (active) colors.accent else colors.dim"))
+        assertTrue(dock.contains("labelStyle.copy(color = tint"))
+        assertTrue(dock.contains(".semantics { selected = active }"))
+        assertFalse(dock.contains("CLI_DOCK_DROP_ALPHA"))
         assertTrue(dock.contains("internal val CLI_DOCK_CONTENT_SHIFT = 2.dp"))
         assertTrue(dock.contains("private val CLI_DOCK_ITEM_PADDING = 9.dp"))
         assertTrue(dock.contains("private val CLI_DOCK_ITEM_PADDING_COMPACT = 7.dp"))

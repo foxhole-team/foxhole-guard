@@ -1,6 +1,6 @@
 <resources>
-    <string name="router_find_intro">ثبّت إصدارًا متوافقًا من FoxHole OpenWrt Client باتباع %1$s الرسمية</string>
-    <string name="router_find_instruction_link">التعليمات</string>
+    <string name="router_find_intro">لتثبيت عميل FoxHole OpenWrt متوافق، راجع %1$s.</string>
+    <string name="router_find_instruction_link">FoxHole Guide</string>
     <string name="router_find_already_added">لم يُعثر على أجهزة توجيه أخرى في الشبكة المحلية. جهاز التوجيه الحالي مُضاف بالفعل.</string>
     <string name="router_find_brand">العلامة التجارية</string>
     <string name="router_find_model">الطراز</string>

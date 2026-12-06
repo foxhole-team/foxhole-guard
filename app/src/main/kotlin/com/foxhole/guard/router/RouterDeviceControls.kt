@@ -9,7 +9,7 @@ internal class RouterDeviceControls(
     private val operationOwner: () -> Long,
     private val generation: () -> Long,
 ) {
-    suspend fun refreshDevices() = operations.owned {
+    suspend fun refreshDevices(indicateBusy: Boolean = true) = operations.owned(indicateBusy) {
         val ticket = operationOwner()
         publish(
             state.value.copy(
@@ -35,7 +35,7 @@ internal class RouterDeviceControls(
         }
     }
 
-    suspend fun refreshClientStatus() = operations.owned {
+    suspend fun refreshClientStatus(indicateBusy: Boolean = true) = operations.owned(indicateBusy) {
         val connection = requireConnection()
         val snapshot = requireNotNull(state.value.snapshot)
         publish(state.value.copy(remoteClients = unknownRouterClientStatuses(snapshot)))

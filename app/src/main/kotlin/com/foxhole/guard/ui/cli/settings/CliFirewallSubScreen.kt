@@ -309,7 +309,7 @@ private fun CliQuarantineAppIcon(item: CliQuarantineQueueItem) {
         modifier = Modifier
             .size(28.dp)
             .clip(CircleShape)
-            .background(colors.panelAlt),
+            .background(com.foxhole.guard.ui.motion.menuSurface(colors.panelAlt)),
         contentAlignment = Alignment.Center,
     ) {
         if (icon == null) {

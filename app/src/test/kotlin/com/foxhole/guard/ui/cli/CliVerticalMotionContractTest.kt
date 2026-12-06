@@ -60,15 +60,13 @@ internal class CliVerticalMotionContractTest {
             assertFalse(source.contains("expandVertically("))
             assertFalse(source.contains("shrinkVertically("))
         }
-        val home = consumers[1]
-        assertEquals(1, Regex("expandVertically\\(").findAll(home).count())
-        assertEquals(1, Regex("shrinkVertically\\(").findAll(home).count())
-        assertTrue(home.contains("val sizeSpec = cliProfileSelectorSizeSpec()"))
-        assertTrue(home.contains("expandVertically(sizeSpec, expandFrom = Alignment.Bottom)"))
-        assertTrue(home.contains("shrinkVertically(sizeSpec, shrinkTowards = Alignment.Bottom)"))
-        assertTrue(home.contains(".heightIn(max = availableHeight)"))
+        val popup = cli("components/CliProfileDropdown.kt")
+        assertTrue(consumers[1].contains("CliHomeProfileDropdown("))
+        assertTrue(popup.contains("enter = slideInVertically("))
+        assertTrue(popup.contains("exit = slideOutVertically("))
+        assertFalse(popup.contains("expandVertically("))
+        assertFalse(popup.contains("shrinkVertically("))
         assertTrue(consumers[0].contains("enter = cliVerticalEnter()"))
-        assertTrue(consumers[1].contains("val sizeSpec = cliProfileSelectorSizeSpec()"))
         assertTrue(consumers[2].contains("enter = cliVerticalEnter()"))
         assertTrue(consumers[3].contains("transitionSpec = { cliVerticalSwap() }"))
         assertTrue(consumers[4].contains("exit = cliVerticalExit()"))
@@ -100,7 +98,6 @@ internal class CliVerticalMotionContractTest {
     fun `modal surfaces avoid composing custom motion over platform motion`() {
         val sheet = cli("components/CliBottomSheet.kt")
         val frame = cli("components/CliModalFrame.kt")
-        val sheetMotion = File("src/main/java/com/foxhole/guard/ui/cli/components/MaterialSheetMotion.java").readText()
         val platformModalConsumers = listOf(
             cli("components/CliInputModal.kt"),
             cli("onboarding/CliOnboardingWizard.kt"),
@@ -114,12 +111,9 @@ internal class CliVerticalMotionContractTest {
         assertFalse(sheet.contains("animateContentSize("))
         assertFalse(frame.contains("cliModalContentEnter"))
         platformModalConsumers.forEach { source -> assertFalse(source.contains("cliModalContentEnter")) }
-        assertTrue(sheet.contains("MaterialSheetMotion.slowSpatialSpec()"))
-        assertTrue(sheet.contains("MaterialSheetMotion.applySlowSpatialSpec(sheetState, sheetMotionSpec)"))
-        assertTrue(sheet.substringAfter("ModalBottomSheet(").contains("SideEffect"))
-        assertTrue(sheetMotion.contains("setShowMotionSpec\$material3"))
-        assertTrue(sheetMotion.contains("setHideMotionSpec\$material3"))
-        assertTrue(sheetMotion.contains("setAnchoredDraggableMotionSpec\$material3"))
+        assertTrue(sheet.contains("ModalBottomSheet("))
+        assertTrue(sheet.contains("dragHandle = null"))
+        assertFalse(sheet.contains("MaterialSheetMotion"))
         assertTrue(sheet.contains("sheetState.hide()"))
         assertTrue(sheet.contains("afterHidden()"))
     }
@@ -129,8 +123,8 @@ internal class CliVerticalMotionContractTest {
         val motion = cli("CliMotion.kt")
         val home = cli("home/CliHomeScreen.kt")
         val selectorAnimation = home
-            .substringAfter("val selectorHeightModifier")
-            .substringBefore("val surface =")
+            .substringAfter("private fun rememberProfileSelectorHeightModifier(")
+            .substringBefore("private fun CliHomeProfileLoading(")
 
         assertTrue(selectorAnimation.contains("animationSpec = cliProfileSelectorSizeSpec()"))
         assertTrue(motion.contains("internal fun cliProfileSelectorSizeSpec()"))

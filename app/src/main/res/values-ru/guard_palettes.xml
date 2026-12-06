@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cli_palette_legacy_mode">Режим</string>
+    <string name="cli_palette_label">Палитра</string>
+    <string name="cli_palette_existing">FoxHole Original Theme</string>
+    <string name="cli_palette_unavailable">Сохранённая палитра недоступна. Используется FoxHole Original без замены сохранённого выбора.</string>
+    <string name="cli_palette_save_error">Не удалось сохранить палитру. Повторите попытку.</string>
+    <string name="cli_palette_accent_default">По умолчанию</string>
+    <string name="cli_palette_accent_mint">Мятный</string>
+    <string name="cli_palette_accent_coral">Коралловый</string>
+    <string name="cli_palette_accent_gold">Золотой</string>
+    <string name="cli_palette_accent_blue">Голубой</string>
+</resources>

@@ -41,6 +41,7 @@ import com.foxhole.core.model.WidgetKindAppearance
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.HomeWidgetKind
+import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliBottomChromeClearance
@@ -459,7 +460,7 @@ private fun CliWidgetPreviewHeader(
         )
         Spacer(modifier = Modifier.width(CliSpacing.xs))
         Text(
-            text = stringResource(R.string.app_name),
+            text = stringResource(R.string.app_name).uppercase(java.util.Locale.ROOT),
             style = CliType.small,
             color = colors.accent,
             modifier = Modifier.weight(1f),
@@ -601,7 +602,7 @@ private const val SIMPLE_PREVIEW_COUNTRY_CODE = "NL"
 private val PREVIEW_TILE_SIZE = 36.dp
 private val PREVIEW_BUTTON_HEIGHT = 24.dp
 private val SIMPLE_PREVIEW_HEIGHT = 160.dp
-private val PREVIEW_CORNER_RADIUS = 8.dp
+private val PREVIEW_CORNER_RADIUS = CliRadius.control
 private val PREVIEW_CHECKER_CELL = 8.dp
 private val PREVIEW_CHECKER_DARK = Color(0xFF2A2A2A)
 private val PREVIEW_CHECKER_LIGHT = Color(0xFF3A3A3A)

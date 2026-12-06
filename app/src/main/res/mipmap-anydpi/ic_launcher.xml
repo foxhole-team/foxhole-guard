@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_launcher_background" />
-    <item><bitmap android:src="@drawable/fox_brand_foreground" android:gravity="fill" /></item>
+    <item android:drawable="@drawable/fox_back_foxhole_existing" />
+    <item android:drawable="@drawable/fox_icon_foxhole_existing" />
 </layer-list>

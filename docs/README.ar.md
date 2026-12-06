@@ -1,3 +1,5 @@
+<p align="center"><img src="../media/fhg.gif" alt="FoxHole Guard" width="180" height="180"></p>
+
 <h1 align="center">FoxHole Guard</h1>
 
 <div dir="rtl">
@@ -7,12 +9,6 @@
 لا توجد إعلانات أو تحليلات استخدام أو قياسات عن بُعد. تبقى قوائم التطبيقات والإحصاءات والسجلات وقواعد التوجيه ونتائج التحليل المحلي على الجهاز ما لم يصدّرها المستخدم صراحةً.
 
 </div>
-
-<p align="center"><img src="../media/fhg.gif" alt="FoxHole Guard" width="180" height="180"></p>
-
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
 
 <div align="center">
 
@@ -59,17 +55,14 @@
 
 <a id="whats-new"></a>
 
-> **ما الجديد — 1.0.8 Stable**
+> **ما الجديد — 1.1.0**
 >
-> - تحسين الأداء
-> - تحديث الشاشة الرئيسية للتطبيق
-> - تتبع الأدوات المصغّرة السمة الليلية
-> - يمكنك إخفاء التلميحات في «المساعدة»
-> - تحديث إدارة جهاز التوجيه
-> - يمكنك إدارة الموجّه المقترن عبر شبكة Wi-Fi المنزلية في أي وضع VPN نشط.
-> - تحديث واجهة التطبيق وتحسينها
-> - تحديث تصميم الأدوات المصغّرة على الشاشة الرئيسية
-> - إضافة أداة مصغّرة جديدة على شكل زر مدمج
+> - أُضيفت سمات جديدة للتطبيق.
+> - أُضيفت حركة إلى شاشة إدارة الموجّه.
+> - أُضيفت مربعات إلى الإعدادات السريعة لأوضاع VPN وTor وVPN + Tor وI2P، وكذلك لجدار الحماية وDNS. وحُدّثت أيقونات الإشعارات والإجراءات.
+> - يمكن الآن التبديل بين واجهة بنمط الطرفية والواجهة المعتادة.
+> - حُدّث قسما «الشبكة المنزلية» و«عملاء VPN».
+> - يمكن التفاعل مع نموذج الموجّه ثلاثي الأبعاد لعرض المنافذ ووحدات Wi-Fi النشطة، ووضع VPN، وقواعد التجاوز، وزمن الاستجابة، والسرعة والحمل. يتطلب ذلك الإصدار 1.1.0 أو أحدث من واجهة FoxHole OpenWrt البرمجية.
 
 [سجل التغييرات الكامل](CHANGELOG.md) · [استمرارية تحديث التطبيق وحدودها](app-update-continuation.md).
 
@@ -89,12 +82,18 @@
 
 <a id="features"></a>
 
-<p align="center">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="الرئيسية">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="السيناريوهات">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_map.png" width="24%" alt="الخريطة">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="الإعدادات">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="../media/readme/ar/00_main.png"><img src="../media/readme/ar/00_main.png" width="168" alt="الرئيسية"><br>الرئيسية</a></td>
+    <td align="center"><a href="../media/readme/ar/01_scenarios.png"><img src="../media/readme/ar/01_scenarios.png" width="168" alt="السيناريوهات"><br>السيناريوهات</a></td>
+    <td align="center"><a href="../media/readme/ar/03_settings.png"><img src="../media/readme/ar/03_settings.png" width="168" alt="الإعدادات"><br>الإعدادات</a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="../media/readme/ar/02_map.png"><img src="../media/readme/ar/02_map.png" width="168" alt="النشاط"><br>النشاط</a></td>
+    <td align="center"><a href="../media/readme/ar/04_openwrt.png"><img src="../media/readme/ar/04_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
+    <td align="center"><a href="../media/readme/ar/05_sentinel.png"><img src="../media/readme/ar/05_sentinel.png" width="168" alt="Sentinel"><br>Sentinel</a></td>
+  </tr>
+</table>
 
 ## الأوضاع والواجهة والوحدات
 
@@ -339,9 +338,6 @@ connect / send
 
 تتطلب عمليات الاكتشاف والإعداد والاقتران الجديدة المسار المحلي المحدد عبر Wi-Fi/LAN مع إيقاف VPN. يمكن لاقتران موجود استخدام الموافقة المنفصلة للإدارة عبر VPN المنزلي، وفق شروط الثقة والموافقات المبينة أدناه.
 
-<p align="center">
-  <a href="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png"><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
-</p>
 
 إدارة الموجّه والإعداد والاقتران ميزة مشتركة مع FoxHole VPN. يلزم OpenWrt 25.12.5 مع مدير apk وكتالوج إصدار موثَّق للمعمارية وABI والتبعيات ومساحة flash/RAM الفعلية. تسمح سياسة الحزم الحالية بـ `x86/64` و`mediatek/filogic`، ولا يثبت الاسم توافق كل طراز. تتطلب عمليات البحث والإعداد والاقتران الجديدة اتصال الهاتف بشبكة Wi-Fi للموجّه والتحقق من هويتي SSH وTLS. يظل منفذ الإدارة خاصًا؛ ولا يفتح الاقتران منفذ إدارة WAN.
 

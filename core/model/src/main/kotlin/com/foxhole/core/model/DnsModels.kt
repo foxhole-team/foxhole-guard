@@ -49,6 +49,7 @@ data class DnsSettings(
     val domainBypassRules: List<String> = emptyList(),
     val filtersUpdatedAt: Long? = null,
     val filtersCheckedAt: Long? = null,
+    val filteringPausedFromTile: Boolean = false,
 )
 
 fun DnsSettings.dnsRuleSetFilteringEnabled(): Boolean =

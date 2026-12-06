@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
 internal sealed interface RuntimeDnsNotice {
-    data class ProviderDnsFallback(val server: String) : RuntimeDnsNotice
+    data class ProviderDnsFallback(val server: String?) : RuntimeDnsNotice
 
     data class SystemDnsChanged(
         val previous: List<String>,

@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="router_scene_labels">
+        <item>Информация о порте</item>
+        <item>Радиомодуль Wi-Fi</item>
+        <item>Закрыть</item>
+        <item>Поддержка API оборудования начинается с FoxHole OpenWrt 1.1.0.</item>
+        <item>Имя</item>
+        <item>Интерфейс</item>
+        <item>Клиенты DHCP</item>
+        <item>Тип подключения</item>
+        <item>Firewall zone</item>
+        <item>Скорость порта</item>
+        <item>IP-адрес</item>
+        <item>Страна</item>
+        <item>Время подключения</item>
+        <item>Имя Wi-Fi</item>
+        <item>Уровень сигнала</item>
+        <item>Шифрование</item>
+        <item>Диапазон</item>
+        <item>Клиенты</item>
+        <item>Обновление данных</item>
+        <item>Нет данных</item>
+    </string-array>
+    <string name="router_reset_hold_hint">Удерживайте для активации сброса</string>
+    <string name="router_speed_unit_mbit">Мбит/с</string>
+</resources>

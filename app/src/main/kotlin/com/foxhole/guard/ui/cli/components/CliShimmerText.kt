@@ -98,7 +98,7 @@ internal fun CliUpdatingText(
     color: Color = Color.Unspecified,
 ) {
     CliShimmerText(
-        text = stringResource(R.string.cli_common_updating),
+        text = stringResource(R.string.cli_common_updating) + "…",
         modifier = modifier,
         style = CliType.small,
         baseColor = color,

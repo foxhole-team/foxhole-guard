@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.foxhole.guard.ui.about.LicenseHold
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliTheme
 import org.junit.Assert.assertEquals
@@ -58,6 +59,36 @@ class CliPanelPressFeedbackTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun licenseButtonRequiresTheFullHoldAndCancelsAnInterruptedPress() {
+        var accepted = 0
+        var hints = 0
+        composeRule.setContent {
+            CliTheme {
+                LicenseHold {
+                    CliButton("Accept and continue", { hints++ }, Modifier.testTag("license"), onLongClick = { accepted++ })
+                }
+            }
+        }
+        val button = composeRule.onNodeWithTag("license")
+        button.performTouchInput { click() }
+        button.performTouchInput {
+            down(center)
+            advanceEventTime(1_000)
+            cancel()
+        }
+        composeRule.runOnIdle {
+            assertEquals(1, hints)
+            assertEquals(0, accepted)
+        }
+        val duration = maxOf(2_000L, android.view.ViewConfiguration.getLongPressTimeout().toLong()) + 100L
+        button.performTouchInput { longClick(durationMillis = duration) }
+        composeRule.runOnIdle {
+            assertEquals(1, hints)
+            assertEquals(1, accepted)
+        }
+    }
 
     @Test
     fun edgeToEdgeRowsKeepContentInsetAndAcceptTouchesAtBothPanelEdges() {

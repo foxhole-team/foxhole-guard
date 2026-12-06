@@ -1,0 +1,8 @@
+<resources>
+    <string name="release_110_palette">アプリに新しいテーマを追加しました。</string>
+    <string name="release_110_nav">ルーター管理画面にアニメーションを追加しました。</string>
+    <string name="release_110_tiles">VPN、Tor、VPN + Tor、I2P の各モードと、ファイアウォール、DNS 用のクイック設定タイルを追加しました。通知と操作のアイコンも更新しました。</string>
+    <string name="release_110_appearance">コンソール風のデザインと標準のデザインを切り替えられるようになりました。</string>
+    <string name="release_110_home">「ホームネットワーク」と「VPN クライアント」の画面を更新しました。</string>
+    <string name="release_110_router">ルーターの 3D モデルを操作して、使用中のポートと Wi-Fi 無線モジュール、VPN モード、除外ルール、遅延、速度、負荷を確認できます。FoxHole OpenWrt の API 1.1.0 以降が必要です。</string>
+</resources>

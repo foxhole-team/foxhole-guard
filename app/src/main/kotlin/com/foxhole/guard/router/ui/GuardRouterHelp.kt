@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,11 +19,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
+import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.components.CliBottomSheet
 import com.foxhole.guard.ui.cli.components.CliHelpNote
 import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
 import com.foxhole.guard.ui.cli.help.GuardHelpBlocks
 import com.foxhole.guard.ui.cli.help.guardRouterContextBlocks
+import com.foxhole.guard.ui.motion.SheetIconButton as IconButton
 
 @Composable
 internal fun GuardRouterHelpButton(
@@ -41,6 +42,7 @@ internal fun GuardRouterHelpButton(
     val description = stringResource(R.string.guard_router_router_help_open, stringResource(titleRes))
     if (actionLabelRes != null) {
         TextButton(
+            shape = CliRadius.shape,
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {

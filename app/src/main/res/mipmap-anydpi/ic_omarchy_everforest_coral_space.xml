@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/fox_back_omarchy_everforest_space" />
+    <item android:drawable="@drawable/fox_coat_icon_e8a1a6" />
+</layer-list>

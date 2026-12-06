@@ -1,0 +1,7 @@
+<resources>
+    <string name="router_home_devices_sheet">الشبكة المنزلية</string>
+    <string name="router_exclusion_badge">استثناءات VPN</string>
+    <string name="router_server_profile_actions">إجراءات ملف تعريف VPN</string>
+    <string name="router_save_to_phone">حفظ على الهاتف</string>
+    <string name="router_saved_model_unknown">طراز غير معروف</string>
+</resources>

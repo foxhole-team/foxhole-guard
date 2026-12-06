@@ -53,7 +53,11 @@ internal class NetworkRuleRecommendationNotifier(
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setAutoCancel(true)
                 .setContentIntent(switchIntent)
-                .addAction(0, appContext.getString(R.string.network_rule_notification_switch), switchIntent)
+                .addAction(
+                    R.drawable.notice_action_switch,
+                    appContext.getString(R.string.network_rule_notification_switch),
+                    switchIntent
+                )
                 .build()
         runCatching {
             NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID, notification)

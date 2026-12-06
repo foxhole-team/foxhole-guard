@@ -1,20 +1,11 @@
 package com.foxhole.guard.ui.cli.home
 
 import android.view.HapticFeedbackConstants
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,19 +13,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,23 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.ConnectionState
 import com.foxhole.core.model.HomeAdditionalInfoCategory
@@ -78,22 +54,18 @@ import com.foxhole.guard.ui.PendingRoutingScenarioChange
 import com.foxhole.guard.ui.TorIdentityProbeState
 import com.foxhole.guard.ui.TorTransitionPrompt
 import com.foxhole.guard.ui.cli.CliCommands
-import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliSpacing
-import com.foxhole.guard.ui.cli.CliTopNoticeHost
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.cliBootstrapFade
 import com.foxhole.guard.ui.cli.cliBootstrapSwap
-import com.foxhole.guard.ui.cli.cliProfileSelectorSizeSpec
-import com.foxhole.guard.ui.cli.cliSlide
 import com.foxhole.guard.ui.cli.cliVerticalEnter
 import com.foxhole.guard.ui.cli.cliVerticalExit
 import com.foxhole.guard.ui.cli.cliVerticalSizeSpec
 import com.foxhole.guard.ui.cli.components.CliChromeTailSpacer
 import com.foxhole.guard.ui.cli.components.CliConfirmSheet
 import com.foxhole.guard.ui.cli.components.CliHomeSectionGap
-import com.foxhole.guard.ui.cli.components.CliLoadingRow
 import com.foxhole.guard.ui.cli.components.CliPanel
+import com.foxhole.guard.ui.cli.components.CliProfileDropdown
 import com.foxhole.guard.ui.cli.components.CliRoutingChangeConfirmSheet
 import com.foxhole.guard.ui.cli.map.CliMapOverviewContent
 import com.foxhole.guard.ui.cli.map.CliMapOverviewPanel
@@ -133,7 +105,8 @@ internal fun CliHomeScreen(
     val torIdentityProbe by torIdentityProbeBinding
     val pendingRoutingChange by
         viewModel.pendingRoutingScenarioConfirmation.collectAsStateWithLifecycle()
-    val profileSelector = rememberCliProfileSelectorCoordinator(viewModel)
+    val profileVisibility = rememberSaveable { mutableStateOf(false) }
+    val profileSelector = remember { CliProfileSelectorCoordinator(profileVisibility) }
     var pendingModeCycle by rememberSaveable { mutableStateOf<CliConnectMode?>(null) }
     val clearTerminalOpenBinding = rememberSaveable { mutableStateOf(false) }
     var clearTerminalOpen by clearTerminalOpenBinding
@@ -161,77 +134,122 @@ internal fun CliHomeScreen(
         CliQuickStartSheetContent(onDismiss = { quickStartOpen = false })
     }
 
-    CliHomeCardPalette(home.settings.ui.themeMode, card = false) {
-        if (home.settings.ui.interfaceMode == InterfaceMode.USER) {
-            CliUserHomeScreen(
-                viewModel = viewModel,
-                terminal = terminal,
-                onOpenMap = onOpenMap,
-                onOpenProfiles = onOpenProfiles,
-                onHelpRequested = { quickStartOpen = true },
-                onRouterRequested = {
-                    profileSelector.close()
-                    onOpenRouter()
-                },
-                routerShortcutVisible = routerShortcutVisible,
-                profileSelector = profileSelector,
-                pendingModeCycle = pendingModeCycle,
-                onPendingModeCycleChanged = { pendingModeCycle = it },
-                modifier = modifier,
-            )
-            return@CliHomeCardPalette
-        }
+    Box(modifier.fillMaxSize()) {
+        CliHomeCardPalette(home.settings.ui.themeMode, card = false) {
+            if (home.settings.ui.interfaceMode == InterfaceMode.USER) {
+                CliUserHomeScreen(
+                    viewModel = viewModel,
+                    terminal = terminal,
+                    onOpenMap = onOpenMap,
+                    onOpenProfiles = onOpenProfiles,
+                    onHelpRequested = { quickStartOpen = true },
+                    onRouterRequested = {
+                        profileSelector.close()
+                        onOpenRouter()
+                    },
+                    routerShortcutVisible = routerShortcutVisible,
+                    profileSelector = profileSelector,
+                    pendingModeCycle = pendingModeCycle,
+                    onPendingModeCycleChanged = { pendingModeCycle = it },
+                    modifier = Modifier,
+                )
+                return@CliHomeCardPalette
+            }
 
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .pointerInput(profileSelector.open) {
-                    if (profileSelector.open) detectTapGestures { profileSelector.close() }
-                }
-                .padding(horizontal = CliSpacing.md),
-        ) {
-            CliExpertTerminal(viewModel, terminal, terminalListState, terminalFollowsOutput, onTerminalFollowsOutputChanged, onOpenMap, onOpenRouter, homeBinding, routerShortcutVisibleBinding, profileSelector, clearTerminalOpenBinding, quickStartOpenBinding)
-            CliClearTerminalSheet(
-                visible = clearTerminalOpen,
-                terminal = terminal,
-                onDismiss = { clearTerminalOpen = false },
-            )
-            CliHomeSectionGap()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = CliSpacing.md),
+            ) {
+                CliExpertTerminal(viewModel, terminal, terminalListState, terminalFollowsOutput, onTerminalFollowsOutputChanged, onOpenMap, onOpenRouter, homeBinding, routerShortcutVisibleBinding, profileSelector, clearTerminalOpenBinding, quickStartOpenBinding)
+                CliClearTerminalSheet(
+                    visible = clearTerminalOpen,
+                    terminal = terminal,
+                    onDismiss = { clearTerminalOpen = false },
+                )
+                CliHomeSectionGap()
 
-            CliHomeConfirmationSlot(
-                viewModel = viewModel,
-                terminal = terminal,
-                routingChange = pendingRoutingChange,
-                torPrompt = home.torTransitionPrompt,
-            )
+                CliHomeConfirmationSlot(
+                    viewModel = viewModel,
+                    terminal = terminal,
+                    routingChange = pendingRoutingChange,
+                    torPrompt = home.torTransitionPrompt,
+                )
 
-            CliExpertProfileSelector(
-                viewModel,
-                homeBinding,
-                torIdentityProbeBinding,
-                profileSelector,
-                profileGeoRefresh,
-                connected
-            )
+                CliExpertProfileSelector(
+                    viewModel,
+                    homeBinding,
+                    torIdentityProbeBinding,
+                    profileSelector,
+                    profileGeoRefresh,
+                    connected
+                )
 
-            CliHomeSectionGap()
-            CliHomeButtonsArea(
-                viewModel = viewModel,
-                terminal = terminal,
-                home = home,
-                connected = connected,
-                busy = busy,
-                subscriptionRefreshInProgress = subscriptionRefreshInProgress,
-                atomicModePromptPending =
-                pendingRoutingChange is PendingRoutingScenarioChange.OperatingMode,
-                pendingModeCycle = pendingModeCycle,
-                onPendingModeCycleChanged = { pendingModeCycle = it },
-                statusPrinters = statusPrinters,
-                onCloseSelector = profileSelector.close,
-            )
-            CliChromeTailSpacer(extraGap = 0.dp)
+                CliHomeSectionGap()
+                CliHomeButtonsArea(
+                    viewModel = viewModel,
+                    terminal = terminal,
+                    home = home,
+                    connected = connected,
+                    busy = busy,
+                    subscriptionRefreshInProgress = subscriptionRefreshInProgress,
+                    atomicModePromptPending =
+                    pendingRoutingChange is PendingRoutingScenarioChange.OperatingMode,
+                    pendingModeCycle = pendingModeCycle,
+                    onPendingModeCycleChanged = { pendingModeCycle = it },
+                    statusPrinters = statusPrinters,
+                    onCloseSelector = profileSelector.close,
+                )
+                CliChromeTailSpacer(extraGap = 0.dp)
+            }
         }
     }
+}
+
+@Composable
+internal fun CliHomeStartup(viewModel: HomeViewModel, required: Boolean, content: @Composable () -> Unit) {
+    var presented by remember { mutableStateOf(false) }
+    val ready = presented || !required || cliHomeStartupReady(viewModel)
+    val loading = remember { MutableTransitionState(!ready) }
+    loading.targetState = !ready
+    if (ready) LaunchedEffect(Unit) { presented = true }
+    if (loading.currentState || loading.targetState || !loading.isIdle) {
+        AnimatedVisibility(
+            visibleState = loading,
+            enter = androidx.compose.animation.EnterTransition.None,
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(CliSpacing.sm)
+                ) {
+                    com.foxhole.guard.ui.motion.FoxLoadingMark(LocalCliColors.current.accent, Modifier.size(32.dp))
+                    androidx.compose.material3.Text(
+                        stringResource(R.string.cli_common_loading_data).uppercase(java.util.Locale.ROOT),
+                        color = LocalCliColors.current.dim,
+                        style = com.foxhole.guard.ui.cli.CliType.small
+                    )
+                }
+            }
+        }
+    } else {
+        content()
+    }
+}
+
+@Composable
+private fun cliHomeStartupReady(viewModel: HomeViewModel): Boolean {
+    val home by viewModel.homeRouteState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val assets by TrafficMapAssets.state.collectAsStateWithLifecycle()
+    val category = if (home.settings.ui.showHomeAdditionalInfo || home.settings.ui.interfaceMode == InterfaceMode.USER) {
+        home.settings.ui.homeAdditionalInfoCategory
+    } else {
+        HomeAdditionalInfoCategory.ROUTE
+    }
+    val mapReady = rememberCliHomeMapAssetsReady(category, assets) { TrafficMapAssets.prewarm(context) }
+    return home.settingsHydrated && home.profilesLoaded && mapReady
 }
 
 @Composable
@@ -359,7 +377,9 @@ private fun CliHomeAdditionalInfoPreloader(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                CliLoadingRow(text = stringResource(R.string.cli_common_loading_data))
+                if (category == HomeAdditionalInfoCategory.MAP) {
+                    com.foxhole.guard.ui.motion.FoxLoadingMark(colors.accent, Modifier.size(28.dp))
+                }
             }
         }
     }
@@ -472,273 +492,41 @@ private fun CliHomeButtonsArea(
     }
 }
 
-private data class CliProfileSelectorCoordinator(
-    val open: Boolean,
-    val expandedSmartId: Long?,
-    val collapsePending: Boolean,
-    val finishCollapse: () -> Unit,
-    val selectionCommitPending: Boolean,
-    val close: () -> Unit,
-    val openSelector: () -> Unit,
-    val changeExpanded: (Long?) -> Unit,
-    val selectProfile: (Long) -> Unit,
-    val selectProtocol: (Long, String) -> Unit,
-    val finishSelection: () -> Unit,
-)
-
-@Composable
-private fun rememberCliProfileSelectorCoordinator(
-    viewModel: HomeViewModel,
-): CliProfileSelectorCoordinator {
-    var selectorOpen by rememberSaveable { mutableStateOf(false) }
-    var expandedSmartId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var backCollapsePending by remember { mutableStateOf(false) }
-    var pendingSelection by remember { mutableStateOf<CliPendingSelectorSelection?>(null) }
-    val closeSelector: () -> Unit = {
-        backCollapsePending = false
-        selectorOpen = false
-    }
-    val finishCollapse: () -> Unit = {
-        if (backCollapsePending) {
-            selectorOpen = false
-            backCollapsePending = false
-        }
-    }
-    LaunchedEffect(pendingSelection) {
-        if (pendingSelection == null) return@LaunchedEffect
-        if (expandedSmartId != null) {
-            backCollapsePending = true
-            expandedSmartId = null
-        } else if (!backCollapsePending) {
-            selectorOpen = false
-        }
-    }
-    CliSelectorBackHandler(
-        selectorOpen = selectorOpen,
-        expandedSmartId = expandedSmartId,
-        collapsePending = backCollapsePending,
-        onCollapse = {
-            backCollapsePending = true
-            expandedSmartId = null
-        },
-        onClose = closeSelector,
-    )
-    return CliProfileSelectorCoordinator(
-        open = selectorOpen,
-        expandedSmartId = expandedSmartId,
-        collapsePending = backCollapsePending,
-        finishCollapse = finishCollapse,
-        selectionCommitPending = pendingSelection != null,
-        close = closeSelector,
-        openSelector = { selectorOpen = true },
-        changeExpanded = { expandedSmartId = it },
-        selectProfile = { profileId ->
-            if (pendingSelection == null) {
-                pendingSelection = CliPendingSelectorSelection.Profile(profileId)
-            }
-        },
-        selectProtocol = { profileId, optionId ->
-            if (pendingSelection == null) {
-                pendingSelection = CliPendingSelectorSelection.Protocol(profileId, optionId)
-            }
-        },
-        finishSelection = {
-            when (val selection = pendingSelection) {
-                is CliPendingSelectorSelection.Profile ->
-                    viewModel.onQuickSelectorSingleProfileSelected(selection.profileId)
-                is CliPendingSelectorSelection.Protocol ->
-                    viewModel.onSelectProfileProtocolOption(selection.profileId, selection.optionId)
-                null -> Unit
-            }
-            pendingSelection = null
-        },
-    )
+private class CliProfileSelectorCoordinator(visibility: MutableState<Boolean>) {
+    val open by visibility
+    val close = { visibility.value = false }
+    val openSelector = { visibility.value = true }
 }
 
 @Composable
-@Suppress("LongParameterList")
-private fun CliHomeProfileArea(
+private fun CliHomeProfileDropdown(
     viewModel: HomeViewModel,
-    home: com.foxhole.guard.ui.HomeRouteUiState,
-    torIdentityProbe: com.foxhole.guard.ui.TorIdentityProbeState,
-    connected: Boolean,
-    selectorOpen: Boolean,
-    expandedSmartId: Long?,
-    selectorCollapsePending: Boolean,
-    onSelectorCollapseFinished: () -> Unit,
-    onExpandedSmartChange: (Long?) -> Unit,
-    selectionCommitPending: Boolean,
-    onProfileSelected: (Long) -> Unit,
-    onProtocolSelected: (Long, String) -> Unit,
-    onSelectionSlideFinished: () -> Unit,
-    onSelectorOpen: () -> Unit,
-    onSelectorClose: () -> Unit,
-    onProfileHold: () -> Unit,
-    factsContent: (@Composable (Modifier) -> Unit)? = null,
-    minimumSelectorHeight: Dp = 0.dp,
+    userMode: Boolean,
+    selector: CliProfileSelectorCoordinator,
+    anchor: @Composable () -> Unit,
 ) {
-    var profileAreaMeasuredHeightPx by rememberSaveable { mutableIntStateOf(0) }
-    val smartSelectorHeightActive = expandedSmartId != null
-    val density = LocalDensity.current
-    val profileAreaMeasuredHeight = with(density) { profileAreaMeasuredHeightPx.toDp() }
-        .coerceAtLeast(minimumSelectorHeight)
-    val selectorHeightConstraint = if (
-        cliProfileSelectorUsesFixedHeight(
-            measuredHeightPx = profileAreaMeasuredHeightPx,
-            smartHeightActive = smartSelectorHeightActive,
-        )
-    ) {
-        Modifier.height(profileAreaMeasuredHeight)
-    } else {
-        Modifier.heightIn(min = profileAreaMeasuredHeight)
-    }
-    val selectorHeightModifier = Modifier
-        .animateContentSize(
-            animationSpec = cliProfileSelectorSizeSpec(),
-            alignment = Alignment.BottomStart,
-            finishedListener = { _, _ ->
-                if (selectorCollapsePending) onSelectorCollapseFinished()
+    CliProfileDropdown(selector.open, selector.close, anchor) { afterHidden ->
+        val view = LocalView.current
+        var expandedSmartId by rememberSaveable { mutableStateOf<Long?>(null) }
+        CliProfileQuickSelector(
+            viewModel = viewModel,
+            userMode = userMode,
+            expandedSmartId = expandedSmartId,
+            onExpandedSmartChange = { id ->
+                if (id != expandedSmartId) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                expandedSmartId = id
+            },
+            onProfileSelected = { id ->
+                afterHidden {
+                    viewModel.onQuickSelectorSingleProfileSelected(id)
+                }
+            },
+            onProtocolSelected = { id, option ->
+                afterHidden {
+                    viewModel.onSelectProfileProtocolOption(id, option)
+                }
             },
         )
-        .then(selectorHeightConstraint)
-    val surface = when {
-        selectorOpen -> CliProfileAreaSurface.SELECTOR
-        !cliHomeButtonsReady(home.profilesLoaded, home.settingsHydrated) ->
-            CliProfileAreaSurface.LOADING
-        else -> CliProfileAreaSurface.FACTS
-    }
-    val surfaceTransition = updateTransition(targetState = surface, label = "profileArea")
-    CliProfileAreaTransitionEffects(
-        transition = surfaceTransition,
-        expandedSmartId = expandedSmartId,
-        selectionCommitPending = selectionCommitPending,
-        onExpandedSmartChange = onExpandedSmartChange,
-        onSelectionSlideFinished = onSelectionSlideFinished,
-    )
-    surfaceTransition.AnimatedContent(
-        transitionSpec = {
-            if (
-                initialState == CliProfileAreaSurface.LOADING ||
-                targetState == CliProfileAreaSurface.LOADING
-            ) {
-                cliBootstrapSwap()
-            } else {
-                cliSlide(
-                    forward = targetState == CliProfileAreaSurface.SELECTOR ||
-                        selectionCommitPending,
-                )
-            }
-        },
-    ) { shown ->
-        when (shown) {
-            CliProfileAreaSurface.SELECTOR ->
-                CliProfileQuickSelector(
-                    viewModel = viewModel,
-                    expandedSmartId = expandedSmartId,
-                    onExpandedSmartChange = onExpandedSmartChange,
-                    onProfileSelected = onProfileSelected,
-                    onProtocolSelected = onProtocolSelected,
-                    onDone = onSelectorClose,
-                    modifier = selectorHeightModifier,
-                )
-            CliProfileAreaSurface.LOADING ->
-                CliHomeProfileLoading(viewModel = viewModel, home = home, factsContent = factsContent)
-            CliProfileAreaSurface.FACTS -> {
-                val factsModifier = Modifier.onSizeChanged { size ->
-                    profileAreaMeasuredHeightPx = size.height
-                }
-                if (factsContent != null) {
-                    factsContent(factsModifier)
-                } else {
-                    CliConnectionFactsPanel(
-                        viewModel = viewModel,
-                        home = home,
-                        torIdentityProbe = torIdentityProbe,
-                        connected = connected,
-                        onProfileTap = onSelectorOpen,
-                        onProfileHold = {
-                            onSelectorClose()
-                            onProfileHold()
-                        },
-                        modifier = factsModifier,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CliHomeProfileLoading(
-    viewModel: HomeViewModel,
-    home: HomeRouteUiState,
-    factsContent: (@Composable (Modifier) -> Unit)?,
-) {
-    if (factsContent != null) {
-        factsContent(Modifier)
-    } else {
-        CliHomeBootLoadingPanel(viewModel = viewModel, home = home)
-    }
-}
-
-@Composable
-private fun CliProfileAreaTransitionEffects(
-    transition: androidx.compose.animation.core.Transition<CliProfileAreaSurface>,
-    expandedSmartId: Long?,
-    selectionCommitPending: Boolean,
-    onExpandedSmartChange: (Long?) -> Unit,
-    onSelectionSlideFinished: () -> Unit,
-) {
-    LaunchedEffect(
-        transition.currentState,
-        transition.targetState,
-        expandedSmartId,
-        selectionCommitPending,
-    ) {
-        if (
-            transition.currentState == CliProfileAreaSurface.FACTS &&
-            transition.targetState == CliProfileAreaSurface.FACTS &&
-            expandedSmartId != null
-        ) {
-            onExpandedSmartChange(null)
-        }
-        if (
-            selectionCommitPending &&
-            transition.currentState == CliProfileAreaSurface.FACTS &&
-            transition.targetState == CliProfileAreaSurface.FACTS
-        ) {
-            onSelectionSlideFinished()
-        }
-    }
-}
-
-internal fun cliProfileSelectorUsesFixedHeight(
-    measuredHeightPx: Int,
-    smartHeightActive: Boolean,
-): Boolean = measuredHeightPx > 0 && !smartHeightActive
-
-private enum class CliProfileAreaSurface { SELECTOR, LOADING, FACTS }
-
-private sealed interface CliPendingSelectorSelection {
-    data class Profile(val profileId: Long) : CliPendingSelectorSelection
-
-    data class Protocol(val profileId: Long, val optionId: String) : CliPendingSelectorSelection
-}
-
-@Composable
-private fun CliSelectorBackHandler(
-    selectorOpen: Boolean,
-    expandedSmartId: Long?,
-    collapsePending: Boolean,
-    onCollapse: () -> Unit,
-    onClose: () -> Unit,
-) {
-    BackHandler(enabled = selectorOpen) {
-        when {
-            collapsePending -> Unit
-            expandedSmartId != null -> onCollapse()
-            else -> onClose()
-        }
     }
 }
 
@@ -853,18 +641,10 @@ internal const val CLI_HOME_BUTTONS_LOADING_TAG = "cli_home_buttons_loading"
 
 @Composable
 internal fun CliHomeButtonsLoadingState() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(CLI_HOME_BUTTONS_BLOCK_HEIGHT)
-            .testTag(CLI_HOME_BUTTONS_LOADING_TAG),
-        contentAlignment = Alignment.Center,
-    ) {
-        CliLoadingRow(text = stringResource(R.string.cli_common_loading_interface))
-    }
+    Spacer(Modifier.fillMaxWidth().height(CLI_HOME_BUTTONS_BLOCK_HEIGHT).testTag(CLI_HOME_BUTTONS_LOADING_TAG))
 }
 
-private val CLI_HOME_BUTTONS_BLOCK_HEIGHT = 48.dp * 2 + CliSpacing.sm
+private val CLI_HOME_BUTTONS_BLOCK_HEIGHT = CliPrimaryHomeButtonHeight + 48.dp + CliSpacing.sm
 
 @Composable
 private fun CliHomeNarrationEffects(
@@ -1074,150 +854,22 @@ private fun CliUserHomeScreen(
         confirmation = {
             CliHomeConfirmationSlot(viewModel, terminal, pendingRoutingChange, home.torTransitionPrompt)
         },
-        profileContent = { availableHeight ->
-            CliUserHomeProfileArea(
-                viewModel = viewModel,
-                home = home,
-                hasProfiles = profiles.profiles.isNotEmpty(),
-                profilesLoaded = home.profilesLoaded && profiles.profilesLoaded,
-                profileSelector = profileSelector,
-                availableHeight = availableHeight,
-                onOpenProfiles = onOpenProfiles,
-            )
-        },
-        modifier = modifier.pointerInput(profileSelector.open) {
-            if (profileSelector.open) detectTapGestures { profileSelector.close() }
-        },
-    )
-}
-
-@Composable
-private fun CliUserHomeProfileArea(
-    viewModel: HomeViewModel,
-    home: HomeRouteUiState,
-    hasProfiles: Boolean,
-    profilesLoaded: Boolean,
-    profileSelector: CliProfileSelectorCoordinator,
-    availableHeight: Dp,
-    onOpenProfiles: () -> Unit,
-) {
-    val visibility = remember { MutableTransitionState(false) }
-    val sizeSpec = cliProfileSelectorSizeSpec()
-    val effectsSpec = tween<Float>(durationMillis = 100)
-    var anchorWidthPx by remember { mutableIntStateOf(0) }
-    val density = LocalDensity.current
-    val view = LocalView.current
-    val colors = LocalCliColors.current
-    var lastOpen by remember { mutableStateOf(profileSelector.open) }
-    visibility.targetState = profileSelector.open
-    LaunchedEffect(profileSelector.open) {
-        if (profileSelector.open != lastOpen) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        lastOpen = profileSelector.open
-    }
-    LaunchedEffect(profileSelector.collapsePending, profileSelector.expandedSmartId) {
-        if (profileSelector.collapsePending && profileSelector.expandedSmartId == null) profileSelector.finishCollapse()
-    }
-    ProfileSelectorFocusEffect(visibility, profileSelector)
-    val showing = visibility.currentState || visibility.targetState
-    val position = remember {
-        object : PopupPositionProvider {
-            override fun calculatePosition(
-                anchorBounds: IntRect,
-                windowSize: IntSize,
-                layoutDirection: LayoutDirection,
-                popupContentSize: IntSize
-            ): IntOffset {
-                val start = if (layoutDirection == LayoutDirection.Rtl) anchorBounds.right - popupContentSize.width else anchorBounds.left
-                return IntOffset(
-                    start.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)),
-                    (anchorBounds.bottom - popupContentSize.height).coerceAtLeast(0)
-                )
-            }
-        }
-    }
-    Box(Modifier.onSizeChanged { anchorWidthPx = it.width }) {
-        CliUserProfileCard(
-            home = home,
-            hasProfiles = hasProfiles,
-            profilesLoaded = profilesLoaded,
-            onClick = if (hasProfiles) profileSelector.openSelector else onOpenProfiles,
-            modifier = if (showing) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier
-        )
-        if (showing && availableHeight > 0.dp && anchorWidthPx > 0) {
-            val width = with(density) { anchorWidthPx.toDp() }
-            Popup(
-                popupPositionProvider = position,
-                onDismissRequest = profileSelector.close,
-                properties = PopupProperties(focusable = true)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(CliRadius.control),
-                    color = colors.bg,
-                    border = BorderStroke(1.dp, colors.border),
-                    modifier = Modifier.width(width)
-                        .animateContentSize(
-                            if (visibility.isIdle && profileSelector.open) sizeSpec else snap(),
-                            alignment = Alignment.BottomStart
-                        )
-                        .heightIn(max = availableHeight)
-                ) {
-                    Column {
-                        AnimatedVisibility(
-                            visibleState = visibility,
-                            modifier = Modifier.weight(1f, fill = false),
-                            enter = expandVertically(sizeSpec, expandFrom = Alignment.Bottom) + fadeIn(effectsSpec),
-                            exit = shrinkVertically(sizeSpec, shrinkTowards = Alignment.Bottom) + fadeOut(effectsSpec)
-                        ) {
-                            CliProfileQuickSelector(
-                                viewModel = viewModel,
-                                expandedSmartId = profileSelector.expandedSmartId,
-                                onExpandedSmartChange = { id ->
-                                    if (id != profileSelector.expandedSmartId) {
-                                        view.performHapticFeedback(
-                                            HapticFeedbackConstants.CLOCK_TICK
-                                        )
-                                    }
-                                    profileSelector.changeExpanded(id)
-                                },
-                                onProfileSelected = profileSelector.selectProfile,
-                                onProtocolSelected = profileSelector.selectProtocol,
-                                onDone = profileSelector.close,
-                                fillAvailableHeight = true,
-                                framed = false
-                            )
-                        }
-                        CliUserProfileCard(
-                            home = home,
-                            hasProfiles = hasProfiles,
-                            profilesLoaded = profilesLoaded,
-                            onClick = profileSelector.close,
-                            expanded = profileSelector.open,
-                            showFrame = false
-                        )
-                    }
+        profileContent = {
+            if (home.profilesLoaded && profiles.profilesLoaded && home.settingsHydrated) {
+                val hasProfiles = profiles.profiles.isNotEmpty()
+                CliHomeProfileDropdown(viewModel, true, profileSelector) {
+                    CliUserProfileCard(
+                        home = home,
+                        hasProfiles = hasProfiles,
+                        profilesLoaded = true,
+                        expanded = profileSelector.open,
+                        onClick = if (hasProfiles) profileSelector.openSelector else onOpenProfiles,
+                    )
                 }
-                CliTopNoticeHost()
             }
-        }
-    }
-}
-
-@Composable
-private fun ProfileSelectorFocusEffect(
-    visibility: MutableTransitionState<Boolean>,
-    profileSelector: CliProfileSelectorCoordinator,
-) {
-    LaunchedEffect(
-        visibility.isIdle,
-        visibility.currentState,
-        visibility.targetState,
-        profileSelector.selectionCommitPending
-    ) {
-        if (visibility.isIdle && !visibility.currentState && !visibility.targetState) {
-            profileSelector.changeExpanded(null)
-            if (profileSelector.selectionCommitPending) profileSelector.finishSelection()
-        }
-    }
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -1277,22 +929,24 @@ private fun CliExpertProfileSelector(
 ) {
     val home by homeBinding
     val torIdentityProbe by torIdentityProbeBinding
-    CliHomeProfileArea(
-        viewModel = viewModel,
-        home = home,
-        torIdentityProbe = torIdentityProbe,
-        connected = connected,
-        selectorOpen = profileSelector.open,
-        expandedSmartId = profileSelector.expandedSmartId,
-        selectorCollapsePending = profileSelector.collapsePending,
-        onSelectorCollapseFinished = profileSelector.finishCollapse,
-        onExpandedSmartChange = profileSelector.changeExpanded,
-        selectionCommitPending = profileSelector.selectionCommitPending,
-        onProfileSelected = profileSelector.selectProfile,
-        onProtocolSelected = profileSelector.selectProtocol,
-        onSelectionSlideFinished = profileSelector.finishSelection,
-        onSelectorOpen = profileSelector.openSelector,
-        onSelectorClose = profileSelector.close,
-        onProfileHold = profileGeoRefresh.onRefresh,
-    )
+    AnimatedContent(
+        targetState = cliHomeButtonsReady(home.profilesLoaded, home.settingsHydrated),
+        transitionSpec = { cliBootstrapSwap() },
+        label = "profileFacts",
+    ) { ready ->
+        if (ready) {
+            CliHomeProfileDropdown(viewModel, false, profileSelector) {
+                CliConnectionFactsPanel(
+                    viewModel,
+                    home,
+                    torIdentityProbe,
+                    connected,
+                    onProfileTap = profileSelector.openSelector,
+                    onProfileHold = profileGeoRefresh.onRefresh,
+                )
+            }
+        } else {
+            CliHomeBootLoadingPanel(viewModel = viewModel, home = home)
+        }
+    }
 }

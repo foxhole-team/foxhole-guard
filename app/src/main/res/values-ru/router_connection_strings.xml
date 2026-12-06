@@ -13,6 +13,6 @@
     <string name="guard_router_router_discovery_tls">Не удалось проверить HTTPS-соединение роутера. Проверьте его время и сертификат и повторите поиск.</string>
     <string name="guard_router_router_discovery_network">Не удалось связаться с роутером через эту сеть Wi-Fi. Повторите поиск или укажите адрес.</string>
     <string name="guard_router_router_discovery_package_check">HTTPS-сервис ответил, но подтвердить FoxHole не удалось. Проверьте веб-настройку роутера или повторите поиск.</string>
-    <string name="guard_router_router_ssh_manual_setup">ПРОВЕРИТЬ OPENWRT / НАСТРОЙКА SSH</string>
+    <string name="guard_router_router_ssh_manual_setup">Настройка SSH</string>
     <string name="guard_router_router_updates_device_download">Загрузка пакета FoxHole через ваше устройство</string>
 </resources>

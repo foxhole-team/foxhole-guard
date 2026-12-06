@@ -52,7 +52,7 @@ class WebAppsNotifier(
                 ?.circularCrop((LARGE_ICON_DP * appContext.resources.displayMetrics.density).roundToInt())
         val builder =
             NotificationCompat.Builder(appContext, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification_app_guard)
+                .setSmallIcon(R.drawable.notice_system_web)
                 .setContentTitle(app.name)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))

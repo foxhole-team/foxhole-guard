@@ -29,10 +29,14 @@ import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.applyBenchmarkIntent
 import com.foxhole.guard.ui.applyNetworkRuleSwitchIntent
 import com.foxhole.guard.ui.applyWebAppOpenIntent
+import com.foxhole.guard.ui.cli.palette.GuardPaletteStore
+import com.foxhole.guard.ui.cli.palette.GuardPaletteTheme
+import com.foxhole.guard.ui.cli.palette.guardEffectiveThemeMode
 import kotlinx.coroutines.launch
 import android.graphics.Color as AndroidColor
 
 class CliMainActivity : AppCompatActivity() {
+    private val tileCommand = androidx.compose.runtime.mutableStateOf<com.foxhole.guard.runtime.GuardTileCommand?>(null)
     private val routerUpdateNotices by lazy { com.foxhole.guard.router.RouterUpdateNotices(this) }
     private var routerUpdateEntry = androidx.compose.runtime.mutableStateOf<com.foxhole.guard.router.RouterUpdateEntry?>(
         null
@@ -67,6 +71,7 @@ class CliMainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) tileCommand.value = com.foxhole.guard.runtime.GuardTileCommand.read(this, intent)
         openRouterUpdate(intent)
         applyDarkEdgeToEdge()
         if (profileDatabaseDowngradeDetected(this)) {
@@ -90,25 +95,22 @@ class CliMainActivity : AppCompatActivity() {
             }
         }
 
+        val paletteStore = GuardPaletteStore.get(applicationContext)
         setContent {
+            val paletteSelection by paletteStore.selection.collectAsStateWithLifecycle()
             val appearance by homeViewModel.appearanceUiState.collectAsStateWithLifecycle()
-            val resolvedThemeMode = cliResolvedThemeMode(appearance.themeMode)
-            LaunchedEffect(appearance.monochromeEnabled, resolvedThemeMode) {
-                com.foxhole.guard.core.settings.updateLauncherAppearance(
-                    this@CliMainActivity,
-                    com.foxhole.guard.core.settings.launcherMonochromeEnabled(
-                        resolvedThemeMode,
-                        appearance.monochromeEnabled,
-                    ),
-                )
-            }
+            val resolvedThemeMode = guardEffectiveThemeMode(
+                paletteSelection,
+                cliResolvedThemeMode(appearance.themeMode),
+            )
             LaunchedEffect(resolvedThemeMode) {
                 applyEdgeToEdge(light = resolvedThemeMode == ThemeMode.LIGHT)
             }
-            CliTheme(
+            GuardPaletteTheme(
+                selection = paletteSelection,
                 themeMode = appearance.themeMode,
                 accentColor = appearance.accentColor,
-                monochromeEnabled = appearance.monochromeEnabled,
+
                 pixelArtEnabled = appearance.pixelArtEnabled,
                 hideHints = appearance.hideHints,
             ) {
@@ -128,6 +130,12 @@ class CliMainActivity : AppCompatActivity() {
                     }
                 }
                 CliApp(viewModel = homeViewModel, routerUpdate = {
+                    tileCommand.value?.let { command ->
+                        GuardTileAction(
+                            homeViewModel,
+                            command
+                        ) { if (tileCommand.value == command) tileCommand.value = null }
+                    }
                     routerUpdateEntry.value?.let {
                         com.foxhole.guard.router.RouterUpdateNoticeScreen(
                             it,
@@ -147,6 +155,7 @@ class CliMainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        tileCommand.value = com.foxhole.guard.runtime.GuardTileCommand.read(this, intent)
         openRouterUpdate(intent)
         homeViewModel.applyBenchmarkIntent(intent)
         homeViewModel.applyNetworkRuleSwitchIntent(intent)

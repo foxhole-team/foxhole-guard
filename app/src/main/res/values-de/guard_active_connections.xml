@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guard_map_active_connections">Aktive Verbindungen</string>
+    <string name="guard_map_active_connections">Aktivität</string>
     <string name="guard_expert_disconnected">Getrennt</string>
     <string name="guard_expert_connected_to">Verbunden mit %1$s</string>
     <string name="guard_activity_dock_shortcut">Verknüpfung im Dock anzeigen</string>

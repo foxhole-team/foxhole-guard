@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="router_supported_software_hardware">Logiciels et matériel pris en charge</string>
     <string name="router_models_title">Routeurs pris en charge</string>
     <string name="router_models_model">Modèle</string>
     <string name="router_models_storage">Installation</string>

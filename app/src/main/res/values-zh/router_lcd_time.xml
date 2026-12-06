@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_show_uptime">显示路由器运行时间</string>
+    <string name="router_show_vpn_duration">显示 VPN 连接时长</string>
+</resources>

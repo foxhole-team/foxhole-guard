@@ -1,8 +1,1 @@
-- Mejoras de rendimiento
-- Se ha actualizado la pantalla de inicio de la aplicación
-- Los widgets se adaptan al tema Noche
-- Puedes ocultar las sugerencias en Ayuda
-- Se ha actualizado la gestión del rúter
-- Se ha actualizado y mejorado la interfaz de la aplicación
-- Se ha actualizado el diseño de los widgets de la pantalla de inicio
-- Se ha añadido un widget de botón compacto
+Nuevos temas y elección entre estilo consola y estándar. Animación en la gestión del router. Controles rápidos para VPN, Tor, VPN + Tor, I2P, cortafuegos y DNS. Se han actualizado los iconos de notificación y acción y las secciones Red doméstica y Clientes VPN. El modelo 3D interactivo muestra puertos y radios Wi-Fi activos, modo VPN, exclusiones, latencia, velocidad y carga. Requiere la API 1.1.0 o posterior de FoxHole OpenWrt.

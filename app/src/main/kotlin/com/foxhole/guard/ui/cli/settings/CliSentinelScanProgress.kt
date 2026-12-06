@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -42,20 +41,15 @@ internal fun CliSentinelScanProgress(
         verticalArrangement = Arrangement.spacedBy(CliSpacing.xs),
     ) {
         val progressModifier = Modifier.fillMaxWidth().testTag(CLI_SENTINEL_SCAN_PROGRESS_TAG)
-        if (percent == null) {
-            LinearProgressIndicator(
-                modifier = progressModifier,
-                color = colors.accent,
-                trackColor = colors.panelAlt,
+        Row(
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm)
+        ) {
+            com.foxhole.guard.ui.motion.FoxLoadingMark(
+                colors.accent,
+                mark = com.foxhole.guard.ui.motion.LoadingMark.SCAN
             )
-        } else {
-            val completed = scan.completedPackages.coerceIn(0, scan.requestedPackages)
-            LinearProgressIndicator(
-                progress = { completed.toFloat() / scan.requestedPackages },
-                modifier = progressModifier,
-                color = colors.accent,
-                trackColor = colors.panelAlt,
-            )
+            com.foxhole.guard.ui.motion.FoxProgressTrack(percent?.div(100f), colors.accent, progressModifier)
         }
         Row(
             modifier = Modifier.fillMaxWidth(),

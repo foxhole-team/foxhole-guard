@@ -2,44 +2,34 @@ package com.foxhole.guard.ui.cli.settings
 
 import android.content.Intent
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
+import com.foxhole.core.model.AccentColor
 import com.foxhole.guard.BuildConfig
 import com.foxhole.guard.R
 import com.foxhole.guard.core.diagnostics.ordinaryDiagnosticsExportAttempt
@@ -55,10 +45,7 @@ import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.CliScreenHeader
 import com.foxhole.guard.ui.emitError
 import com.foxhole.guard.ui.exportSanitizedDiagnosticsFromAbout
-import com.foxhole.guard.widget.FOX_STATUS_ANIMATION_FRAMES
-import com.foxhole.guard.widget.FOX_STATUS_FRAME_DURATION_MS
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -95,21 +82,7 @@ internal fun CliAboutSubScreen(
                 icon = R.drawable.lin_info,
                 titleModifier = Modifier.offset(x = ABOUT_PRIMARY_TITLE_LIFT, y = ABOUT_PRIMARY_TITLE_LIFT),
             ) {
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val foxWidth = (maxWidth * .28f).coerceAtMost(92.dp)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CliAboutAnimatedFox(Modifier.width(foxWidth).fillMaxHeight())
-                        Spacer(modifier = Modifier.width(4.dp))
-                        CliAboutVersionTable(
-                            appVersion = state.appVersion,
-                            onReadReleaseNotes = viewModel::reopenUpdateNotice,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
+                CliAboutVersionHeader(state.appVersion, state.settings.ui.accentColor, state.settings.dns)
             }
             Spacer(modifier = Modifier.height(CliSpacing.sm))
             CliAboutDashedBlock(
@@ -182,54 +155,102 @@ internal fun CliAboutSubScreen(
 }
 
 @Composable
-private fun CliAboutAnimatedFox(modifier: Modifier) {
-    val frameIndex by rememberCliAboutFoxFrame()
-    val frame = ImageBitmap.imageResource(FOX_STATUS_ANIMATION_FRAMES[frameIndex])
-    val painter = remember(frame) {
-        // All six frames share transparent margins. Use the same crop to keep the fox still as it animates.
-        val offset = IntOffset((frame.width * .31f).toInt(), (frame.height * .105f).toInt())
-        val size = IntSize((frame.width * .53f).toInt(), (frame.height * .87f).toInt())
-        BitmapPainter(frame, srcOffset = offset, srcSize = size)
+private fun CliAboutVersionHeader(
+    appVersion: String,
+    accentColor: AccentColor,
+    dns: com.foxhole.core.model.DnsSettings
+) {
+    val context = LocalContext.current.applicationContext as com.foxhole.guard.FoxholeApplication
+    val revision by androidx.compose.runtime.produceState<String?>(null, dns) {
+        value = try {
+            context.appGraph.dnsFilterAssetInstaller.installedDbRevision(dns)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) { null }
     }
-    Image(
-        painter = painter,
-        contentDescription = null,
-        modifier = modifier,
-        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-    )
-}
-
-@Composable
-internal fun rememberCliAboutFoxFrame(): State<Int> {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    return produceState(initialValue = 0, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                delay(FOX_STATUS_FRAME_DURATION_MS)
-                value = (value + 1) % FOX_STATUS_ANIMATION_FRAMES.size
+    val i2p by androidx.compose.runtime.produceState<String?>(null, context) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                context.assets.open("licenses/i2pd/VERSION.txt").bufferedReader().useLines { lines ->
+                    lines.firstOrNull { it.startsWith("ref=") }?.substringAfter("ref=")
+                }
+            } catch (_: java.io.IOException) { null }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val foxWidth = (maxWidth * .37f).coerceAtMost(144.dp)
+        val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CliAboutFox(
+                    Modifier.width(foxWidth).aspectRatio(.9f),
+                    automaticAccent = accentColor == AccentColor.AUTO,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides direction
+                ) {
+                    CliAboutVersionTable(
+                        appVersion = appVersion,
+                        dbRevision = revision ?: stringResource(R.string.router_about_unknown),
+                        i2pVersion = i2p ?: stringResource(R.string.router_about_unknown),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
+internal fun CliAboutFox(
+    modifier: Modifier,
+    automaticAccent: Boolean = true,
+    reduced: Boolean = com.foxhole.guard.ui.about.aboutMotionReduced(),
+) {
+    val colors = com.foxhole.guard.ui.cli.LocalCliColors.current
+    val mono = com.foxhole.guard.ui.cli.LocalCliMonochrome.current
+    val original = com.foxhole.guard.ui.cli.palette.LocalGuardPalette.current == null && automaticAccent && !mono && !com.foxhole.guard.ui.cli.LocalCliDynamicColors.current
+    val accent = when {
+        mono -> colors.fg
+        original -> androidx.compose.ui.graphics.Color(0xfff07a14)
+        else -> colors.accent
+    }
+    com.foxhole.guard.ui.about.AboutPortal(
+        allowNightToggle = true,
+        modifier = modifier,
+        accent = accent,
+        bright = if (original || mono) accent else colors.accentBright,
+        fallback = com.foxhole.guard.ui.cli.guardFoxArtwork(fullBody = true),
+        reduced = reduced,
+    )
+}
+
+@Composable
 private fun CliAboutVersionTable(
     appVersion: String,
-    onReadReleaseNotes: () -> Unit,
+    dbRevision: String,
+    i2pVersion: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    Column(
+        modifier = modifier.fillMaxHeight(),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly
+    ) {
         CliKeyValue(key = "FoxHole Guard", value = appVersion, valueMaxLines = 2)
         CliRowDivider()
         CliKeyValue(key = "FoxHole Core", value = BuildConfig.FOXCORE_SOURCE_VERSION, valueMaxLines = 2)
         CliRowDivider()
+        CliKeyValue(key = "FoxHole DB", value = dbRevision, valueMaxLines = 2)
+        CliRowDivider()
         CliKeyValue(key = "Arti", value = BuildConfig.ARTI_VERSION, valueMaxLines = 2)
         CliRowDivider()
-        CliActionRow(
-            label = stringResource(R.string.cli_release_notes_title),
-            icon = R.drawable.lin_update,
-            onTap = onReadReleaseNotes,
-        )
+        CliKeyValue(key = "I2P", value = i2pVersion, valueMaxLines = 2)
     }
 }
 

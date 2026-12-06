@@ -62,6 +62,7 @@ import com.foxhole.guard.ui.cli.components.CliScreenHeader
 import com.foxhole.guard.ui.cli.components.CliToggleRow
 import com.foxhole.guard.ui.cli.components.CliTopBarIconButton
 import com.foxhole.guard.ui.cli.components.cliPressable
+import com.foxhole.guard.ui.cli.palette.guardUseLegacyOled
 import com.foxhole.guard.ui.cli.profiles.profileCountryCode
 import com.foxhole.guard.ui.cli.settings.CliFoxholeDbUpdateSheet
 import com.foxhole.guard.ui.confirmedTorIdentityOrNull
@@ -290,6 +291,7 @@ internal fun CliMapOverviewPanel(
     mapViewportTop: Dp = 0.dp,
 ) {
     CliPanel(
+        outlined = content == CliMapOverviewContent.ROUTE,
         modifier = modifier,
         title = title,
         titleModifier = titleModifier,
@@ -318,7 +320,7 @@ internal fun CliMapOverviewPanel(
                 horizontalInset = mapHorizontalInset,
                 viewportTop = mapViewportTop,
                 prewarmAssets = prewarmMapAssets,
-                nightMarkers = home.settings.ui.themeMode == com.foxhole.core.model.ThemeMode.OLED,
+                nightMarkers = guardUseLegacyOled(home.settings.ui.themeMode),
             )
         }
         if (content == CliMapOverviewContent.ALL) {

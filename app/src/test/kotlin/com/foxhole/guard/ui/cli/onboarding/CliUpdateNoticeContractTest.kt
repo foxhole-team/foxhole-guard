@@ -30,48 +30,27 @@ class CliUpdateNoticeContractTest {
     }
 
     @Test fun currentReleaseShowsTheApprovedNotesInEveryLanguageAndChannel() {
-        val expected = listOf(
-            R.string.cli_release_notes_performance_108,
-            R.string.cli_release_notes_home_screen_108,
-            R.string.cli_release_notes_night_widgets_108,
-            R.string.cli_release_notes_hide_hints_108,
-            R.string.cli_release_notes_router_management_108,
-            R.string.cli_release_notes_router_wifi_management,
-            R.string.cli_release_notes_interface_108,
-            R.string.cli_release_notes_widget_design_108,
-            R.string.cli_release_notes_compact_widget_108,
+        val notes = listOf(
+            "release_110_palette" to R.string.release_110_palette,
+            "release_110_nav" to R.string.release_110_nav,
+            "release_110_tiles" to R.string.release_110_tiles,
+            "release_110_appearance" to R.string.release_110_appearance,
+            "release_110_home" to R.string.release_110_home,
+            "release_110_router" to R.string.release_110_router,
         )
-        val names = listOf(
-            "performance",
-            "home_screen",
-            "night_widgets",
-            "hide_hints",
-            "router_management",
-            "interface",
-            "widget_design",
-            "compact_widget",
-        )
-        listOf(
-            "values",
-            "values-ru",
-            "values-de",
-            "values-fr",
-            "values-es",
-            "values-ja",
-            "values-zh-rCN",
-            "values-ar"
-        ).forEach { qualifier ->
-            val localized = releaseNoteCopy(qualifier)
-            val lines = names.map { localized.getValue("cli_release_notes_${it}_108") }.toMutableList()
-            lines.add(names.indexOf("interface"), localized.getValue("cli_release_notes_router_wifi_management"))
-            assertTrue(lines.all { it.isNotBlank() })
-            assertEquals(lines, updateNoticeItems(lines.joinToString("\n")).map { it.text })
-        }
+        val summaryIds = notes.map { it.second }
         listOf(24, 25, 26, 28, 29, 33).forEach { apiLevel ->
-            assertEquals(expected, releaseNoteKeys(apiLevel, "fdroid"))
-            assertEquals(expected, releaseNoteKeys(apiLevel, "github"))
-            assertFalse(releaseNoteKeys(apiLevel, "fdroid").contains(R.string.app_update_available_release_note))
+            listOf("fdroid", "github").forEach { channel ->
+                assertEquals(summaryIds, releaseNoteKeys(apiLevel, channel))
+            }
         }
+        listOf("values", "values-ru", "values-de", "values-fr", "values-es", "values-ja", "values-zh-rCN", "values-ar")
+            .forEach { qualifier ->
+                val localized = releaseNoteCopy(qualifier)
+                val lines = notes.map { (key, _) -> localized.getValue(key) }
+                assertTrue(lines.all(String::isNotBlank))
+                assertEquals(lines, updateNoticeItems(lines.joinToString("\n")).map { it.text })
+            }
     }
 
     @Test fun routingAndNotificationSummariesUseTheApprovedRussianAndEnglishCopy() {

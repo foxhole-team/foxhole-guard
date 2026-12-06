@@ -1,0 +1,8 @@
+<resources>
+    <string name="release_110_palette">Ajout de nouveaux thèmes pour l’application.</string>
+    <string name="release_110_nav">L’écran de gestion du routeur dispose d’une nouvelle animation.</string>
+    <string name="release_110_tiles">Ajout de tuiles dans les réglages rapides pour les modes VPN, Tor, VPN + Tor et I2P, ainsi que pour le pare-feu et le DNS. Les icônes des notifications et des actions ont été mises à jour.</string>
+    <string name="release_110_appearance">Vous pouvez désormais choisir entre une interface de type console et une interface classique.</string>
+    <string name="release_110_home">Les sections Réseau domestique et Clients VPN ont été mises à jour.</string>
+    <string name="release_110_router">Un modèle 3D interactif du routeur permet de consulter les ports et les radios Wi-Fi actifs, le mode VPN, les règles de contournement, la latence, le débit et la charge. Nécessite la version 1.1.0 ou ultérieure de l’API FoxHole OpenWrt.</string>
+</resources>

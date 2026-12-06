@@ -6,12 +6,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.service.quicksettings.TileService
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
@@ -99,7 +97,7 @@ internal fun Service.claimForegroundSlotEarly(notificationManager: NotificationM
         ensureConnectionNotificationChannel(notificationManager)
         val notification =
             NotificationCompat.Builder(this, FoxholeConnectionServiceContract.NOTIFICATION_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification_vpn)
+                .setSmallIcon(R.drawable.notice_system_vpn)
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET)
                 .setSilent(true)
                 .setOnlyAlertOnce(true)
@@ -119,7 +117,7 @@ internal fun Service.buildConnectionNotification(
     collapsedText: (NotificationSnapshot) -> String,
     expandedText: (NotificationSnapshot) -> String?,
     stateLabel: (NotificationSnapshot) -> String,
-    @DrawableRes smallIconRes: Int = R.drawable.ic_notification_vpn,
+    @DrawableRes smallIconRes: Int = R.drawable.notice_system_vpn,
     showAction: Boolean = false,
 ): Notification {
     val openIntent =
@@ -155,7 +153,12 @@ internal fun Service.buildConnectionNotification(
                 ),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-        builder.addAction(0, getString(action.labelRes), actionIntent)
+        val actionIcon = if (action.serviceAction == FoxholeConnectionServiceContract.ACTION_DISCONNECT) {
+            R.drawable.notice_action_stop
+        } else {
+            R.drawable.notice_action_start
+        }
+        builder.addAction(actionIcon, getString(action.labelRes), actionIntent)
     }
     collapsedText(snapshot).takeIf { it.isNotBlank() }?.let(builder::setContentText)
     expandedText(snapshot)?.let { expanded ->
@@ -446,7 +449,6 @@ private fun FoxholeVpnService.notificationBodyRes(snapshot: NotificationSnapshot
     }
 
 internal fun Service.updateConnectionNotification(buildNotification: () -> Notification) {
-    TileService.requestListeningState(this, ComponentName(this, FoxholeTileService::class.java))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) {

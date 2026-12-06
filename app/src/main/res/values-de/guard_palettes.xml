@@ -1,0 +1,12 @@
+<resources>
+    <string name="cli_palette_legacy_mode">Darstellung</string>
+    <string name="cli_palette_label">Farbpalette</string>
+    <string name="cli_palette_existing">FoxHole Original-Design</string>
+    <string name="cli_palette_unavailable">Die gespeicherte Palette ist nicht verfügbar.</string>
+    <string name="cli_palette_save_error">Die Palette konnte nicht gespeichert werden. Bitte erneut versuchen.</string>
+    <string name="cli_palette_accent_default">Standard der Palette</string>
+    <string name="cli_palette_accent_mint">Mint</string>
+    <string name="cli_palette_accent_coral">Koralle</string>
+    <string name="cli_palette_accent_gold">Gold</string>
+    <string name="cli_palette_accent_blue">Blau</string>
+</resources>

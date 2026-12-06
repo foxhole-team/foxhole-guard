@@ -4,8 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.foxhole.core.model.PanelAppearance
 import com.foxhole.guard.ui.cli.components.CliSheetHeaderIconRole
-import com.foxhole.guard.ui.cli.components.cliModalHeaderControlOffsetFor
-import com.foxhole.guard.ui.cli.components.cliModalHeaderIconOffsetFor
+import com.foxhole.guard.ui.cli.components.cliModalHeaderIconSizeFor
 import com.foxhole.guard.ui.cli.components.cliModalSurfaceColor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,7 +70,7 @@ class CliConfirmationModalContractTest {
     }
 
     @Test
-    fun `the confirm sheet keeps actions above the shared accent close control`() {
+    fun `the confirm sheet keeps footer actions and a header dismissal`() {
         val source = cli("components/CliConfirmSheet.kt")
         val bottomSheet = cli("components/CliBottomSheet.kt")
 
@@ -83,11 +82,8 @@ class CliConfirmationModalContractTest {
         val singleAction = source.substringAfter("actions.size == 1 ->").substringBefore("else ->")
         assertTrue(singleAction.contains("actionButton(actions.single(), modifier.fillMaxWidth())"))
         assertTrue(bottomSheet.contains("Modifier.verticalScroll(bodyScrollState)"))
-        assertTrue(
-            bottomSheet.indexOf("Modifier.verticalScroll(bodyScrollState)") <
-                bottomSheet.indexOf("CliModalCloseButton("),
-        )
-        assertTrue(bottomSheet.contains("color = LocalCliColors.current.accent"))
+        assertTrue(bottomSheet.contains("CliSheetCloseIcon(requestDismiss"))
+        assertFalse(bottomSheet.contains("CliModalCloseButton("))
     }
 
     @Test
@@ -110,28 +106,19 @@ class CliConfirmationModalContractTest {
     }
 
     @Test
-    fun `smart profile test shares the fixed footer with accent close`() {
-        val sheet = cli("profiles/CliSmartProfileSheet.kt")
-        val bottomSheet = cli("components/CliBottomSheet.kt")
+    fun `smart profile test stays below the inline options and preserves confirmation`() {
+        val details = cli("profiles/CliSmartProfileSheet.kt")
+        val list = cli("profiles/CliProfileListItem.kt")
 
-        assertTrue(sheet.contains("footerAction = CliSheetFooterAction.Trailing {"))
-        assertTrue(sheet.contains("CLI_SMART_SHEET_TEST_TAG"))
-        assertTrue(sheet.contains("CLI_SMART_SHEET_CLOSE_TAG"))
-        assertTrue(
-            sheet.indexOf("footerAction = CliSheetFooterAction.Trailing {") < sheet.indexOf("CliProtocolDropdown(")
-        )
-        assertTrue(sheet.contains("onOptionSelected = requestSheetDismiss"))
-        val testButton = sheet.substringAfter("internal fun CliSmartTestButton(")
+        assertTrue(list.contains("CliSmartProfileDetails("))
+        assertTrue(list.contains("actions.changeExpandedSmart(profile.id.takeUnless { expanded })"))
+        assertTrue(details.indexOf("CliProtocolDropdown(") < details.indexOf("CliSmartTestButton("))
+        assertTrue(details.contains("CLI_SMART_SHEET_TEST_TAG"))
+        assertTrue(details.contains("onOptionSelected = onCollapse"))
+        val testButton = details.substringAfter("internal fun CliSmartTestButton(")
         assertTrue(testButton.contains("color = colors.ok"))
+        assertTrue(testButton.contains("if (confirmVpnOnlyTest)"))
         assertFalse(testButton.substringBefore("if (confirmVpnOnlyTest)").contains("filled = true"))
-        assertTrue(bottomSheet.contains("footerAction: CliSheetFooterAction? = null"))
-        assertTrue(bottomSheet.contains("horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm)"))
-        val bodyScroll = bottomSheet.indexOf("Modifier.verticalScroll(bodyScrollState)")
-        val leading = bottomSheet.indexOf("if (action is CliSheetFooterAction.Leading) action.content(this)")
-        val close = bottomSheet.indexOf("CliModalCloseButton(", leading)
-        val trailing = bottomSheet.indexOf("if (action is CliSheetFooterAction.Trailing) action.content(this)")
-        assertTrue(bodyScroll >= 0 && leading > bodyScroll)
-        assertTrue(close > leading && trailing > close)
     }
 
     @Test
@@ -147,7 +134,7 @@ class CliConfirmationModalContractTest {
         assertFalse(request.contains("EXIT_HANDOFF"))
         assertTrue(request.contains("sheetState.hide()"))
         assertTrue(request.contains("} finally {"))
-        assertTrue(request.contains("if (sheetState.isVisible)"))
+        assertTrue(request.contains("if (!sheetState.isVisible)"))
         assertTrue(request.contains("dismissInProgress = false"))
         assertTrue(request.indexOf("sheetState.hide()") < request.indexOf("currentOnDismiss()"))
         assertFalse(request.contains("catch ("))
@@ -160,35 +147,14 @@ class CliConfirmationModalContractTest {
     }
 
     @Test
-    fun `modal header icons lift two steps without moving the trailing control`() {
-        assertEquals((-4).dp, cliModalHeaderIconOffsetFor("Confirm"))
-        assertEquals((-4).dp, cliModalHeaderIconOffsetFor("Подтвердить"))
-        assertEquals(
-            (-4).dp,
-            cliModalHeaderIconOffsetFor("Information", CliSheetHeaderIconRole.INFORMATION),
-        )
-        assertEquals(
-            (-4).dp,
-            cliModalHeaderIconOffsetFor(
-                "Information",
-                CliSheetHeaderIconRole.INFORMATION,
-                pixelArtEnabled = false,
-            ),
-        )
-        assertEquals((-2).dp, cliModalHeaderControlOffsetFor("Confirm"))
-        assertEquals((-2).dp, cliModalHeaderControlOffsetFor("Подтвердить"))
-
-        val titleRow = cli("components/CliBottomSheet.kt")
-            .substringAfter("if (title != null)")
-            .substringBefore("Spacer(modifier = Modifier.height(CliSpacing.sm))")
-        assertTrue(titleRow.contains("verticalAlignment = Alignment.Top"))
-        assertTrue(titleRow.contains(".height(CliHeaderControlSlotHeight)"))
-        assertTrue(titleRow.contains("contentAlignment = Alignment.Center"))
-        assertEquals(2, Regex("Spacer\\(modifier = Modifier\\.width\\(CliSpacing\\.xs\\)\\)").findAll(titleRow).count())
-        assertEquals(1, Regex("cliModalHeaderIconOffsetFor\\(").findAll(titleRow).count())
-        assertTrue(titleRow.contains(".wrapContentHeight(Alignment.Top, unbounded = true)"))
-        assertTrue(titleRow.contains("resolvedHeaderIconRole"))
-        assertTrue(titleRow.contains("pixelArtEnabled"))
+    fun `modal headings use common measured cap height and icon dimensions`() {
+        val sheet = cli("components/CliBottomSheet.kt")
+        val input = cli("components/CliInputModal.kt")
+        assertTrue(sheet.contains("cliToolbarTitleStyle(text, capHeight = 15.dp)"))
+        assertTrue(sheet.contains("CliModalHeadingIcon(icon, resolvedHeaderIconRole, colors)"))
+        assertTrue(input.contains("CliModalHeadingIcon(icon, iconRole, colors)"))
+        assertEquals(22.dp, cliModalHeaderIconSizeFor(CliSheetHeaderIconRole.DEFAULT))
+        assertEquals(22.dp, cliModalHeaderIconSizeFor(CliSheetHeaderIconRole.INFORMATION))
     }
 
     @Test
@@ -202,7 +168,7 @@ class CliConfirmationModalContractTest {
         assertTrue(cli("profiles/CliManualProfileEditor.kt").contains("titleColor = colors.fg"))
         assertTrue(
             cli("profiles/CliQrScannerOverlay.kt")
-                .contains("style = CliType.title, color = colors.fg"),
+                .contains("titleColor = colors.fg"),
         )
         assertTrue(cli("profiles/CliProfileTransfer.kt").contains("titleColor = colors.fg"))
     }
@@ -227,13 +193,13 @@ class CliConfirmationModalContractTest {
         val input = cli("components/CliInputModal.kt")
         val button = cli("components/CliButton.kt")
 
-        assertTrue(bottomSheet.contains("CliModalCloseButton("))
+        assertTrue(bottomSheet.contains("CliSheetCloseIcon("))
         assertTrue(bottomSheet.contains("R.string.cli_common_close_action"))
         assertTrue(
             bottomSheet.contains("if (requestedHeight != null) WindowInsets(0) else BottomSheetDefaults.windowInsets")
         )
         assertTrue(bottomSheet.contains("Modifier.height(requestedHeight).padding(bottom = navigationPadding)"))
-        assertTrue(input.contains("CliModalCloseButton("))
+        assertTrue(input.contains("CliSheetCloseIcon("))
         assertTrue(button.contains(".defaultMinSize(minHeight = 48.dp)"))
         listOf(
             "profiles/CliProfileEditorScreen.kt",
@@ -242,7 +208,7 @@ class CliConfirmationModalContractTest {
             "profiles/CliProfileTransfer.kt",
         ).forEach { relative ->
             val source = cli(relative)
-            assertTrue("$relative bypasses the shared close control", source.contains("CliModalCloseButton("))
+            assertTrue("$relative bypasses the shared close control", source.contains("CliSheetCloseIcon("))
         }
         listOf(
             "components/CliInputModal.kt",

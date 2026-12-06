@@ -1,0 +1,5 @@
+<resources>
+    <string name="scene_reboot">إعادة تشغيل الموجّه</string>
+    <string name="scene_reboot_body">سينقطع الاتصال مؤقتًا عن جميع الأجهزة.</string>
+    <string name="scene_api_requirement">يتطلب FoxHole OpenWrt 1.1.0 أو أحدث.</string>
+</resources>

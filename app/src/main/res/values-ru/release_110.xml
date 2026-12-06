@@ -1,0 +1,8 @@
+<resources>
+    <string name="release_110_palette">Добавлены новые темы оформления приложения.</string>
+    <string name="release_110_nav">Добавлена анимация раздела управления роутером.</string>
+    <string name="release_110_tiles">Добавлены ярлыки быстрых настроек для режимов VPN, Tor, VPN + Tor и I2P, а также для Firewall и DNS. Обновлены значки уведомлений и действий.</string>
+    <string name="release_110_appearance">Добавлена возможность менять внешний вид между консольным и обычным дизайном.</string>
+    <string name="release_110_home">Обновлены разделы «Домашняя сеть» и «Клиенты VPN».</string>
+    <string name="release_110_router">Добавлено интерактивное управление роутером через 3D-модель. Можно посмотреть активные порты и радиомодули, режим VPN, исключения, задержку, скорость и нагрузку. Требуется версия FoxHole OpenWrt с API 1.1.0+.</string>
+</resources>

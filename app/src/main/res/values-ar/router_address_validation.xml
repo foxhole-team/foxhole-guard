@@ -1,0 +1,3 @@
+<resources>
+    <string name="router_address_octet_range">أدخل قيمة صحيحة بين 0 و255.</string>
+</resources>

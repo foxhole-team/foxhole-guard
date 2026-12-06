@@ -28,7 +28,7 @@ class RouterSupportedModelsAndroidTest {
         compose.setContent { GuardRouterTestTheme {
             GuardRouterEntrySheet(onSetup = {}, onPair = {}, onFind = {}, wifiConnected = true)
         } }
-        compose.onNodeWithText(c.getString(R.string.guard_router_beta_badge)).assertExists()
+        compose.onNodeWithText(c.getString(R.string.guard_router_beta_badge)).assertDoesNotExist()
         compose.onNodeWithText(c.getString(R.string.router_find_brand)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("WR3000 v1*, WR3000S v1").performScrollTo().assertIsDisplayed()
         val note = compose.onNodeWithText("* " + c.getString(R.string.router_find_ram_note)).performScrollTo().assertIsDisplayed()

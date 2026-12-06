@@ -31,6 +31,8 @@ internal class RouterPhonePickerState(
         private set
     var failed by mutableStateOf(false)
         private set
+    var lastRequests: List<RouterPhoneTransferRequest>? = null
+        private set
     private var generation = 0L
     private var task: Job? = null
     private var exporter: (suspend (RouterPhoneTransferRequest) -> RouterProfileSelection?)? = null
@@ -52,6 +54,7 @@ internal class RouterPhonePickerState(
     fun load(ids: List<RouterPhoneTransferRequest>, export: suspend (RouterPhoneTransferRequest) -> RouterProfileSelection?, request: ((() -> Unit) -> Unit)) {
         cancel()
         val ticket = generation
+        lastRequests = ids.toList()
         exporter = export
         catalog = null
         selected = emptySet()

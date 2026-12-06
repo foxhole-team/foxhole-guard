@@ -40,3 +40,7 @@ without adding a dense pixel font. JetBrains Mono uses the same CJK fallback.
 Arabic uses the Android system sans-serif font for readable joined glyphs.
 The saved Tiny5/JetBrains Mono preference is retained for other languages.
 No Arabic font binary is bundled.
+
+The Guide preloader uses JetBrains Mono Regular 2.211 from the FoxHole OpenWrt panel. The bundled guide_jetbrains_regular.ttf has SHA-256
+44ce4a84f20d60f24539bd0cef11f79c29e38609e0f8adf18551c9794a5d9dc3. Its matching licence is Guide-JetBrainsMono-OFL.txt
+(SHA-256 a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697).

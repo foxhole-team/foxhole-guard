@@ -72,19 +72,26 @@ internal fun CliPanel(
     contentPadding: CliPanelContentPadding = CliPanelDefaultContentPadding,
     contentVerticalPadding: Dp = CLI_PANEL_VERTICAL_PADDING,
     infoContent: (@Composable () -> Unit)? = null,
+    outlined: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalCliColors.current
     val panelAppearance = LocalCliPanelAppearance.current
     val shape = RoundedCornerShape(CliRadius.panel)
-    val hasInfo = !com.foxhole.guard.ui.cli.LocalHideHints.current && (infoText != null || infoContent != null)
+    val hasInfoContent = infoText != null || infoContent != null
+    val hasInfo = !com.foxhole.guard.ui.cli.LocalHideHints.current && hasInfoContent
     var infoOpen by rememberSaveable { mutableStateOf(false) }
-    if (infoOpen && (infoText != null || infoContent != null)) {
+    if (infoOpen && hasInfoContent) {
         CliInfoSheet(
             text = infoText.orEmpty(),
             helpContent = infoContent,
             onDismiss = { infoOpen = false },
         )
+    }
+    val panelFill = if (com.foxhole.guard.ui.cli.LocalCliOutlineOnly.current) {
+        Color.Transparent
+    } else {
+        cliPanelBackground(background, colors.panel, panelAppearance)
     }
     val accentEdge = if (accentBorderColor != Color.Unspecified) {
         Modifier.border(1.dp, accentBorderColor.copy(alpha = 0.65f), shape)
@@ -94,9 +101,9 @@ internal fun CliPanel(
     Column(
         modifier = modifier
             .clip(shape)
-            .background(cliPanelBackground(background, colors.panel, panelAppearance))
+            .background(panelFill)
             .cliPanelInteraction(onClick = onClick, onLongClick = onLongClick)
-            .border(1.dp, colors.border, shape)
+            .then(if (outlined) Modifier.border(1.dp, colors.border, shape) else Modifier)
             .then(accentEdge),
     ) {
         val headerColor = resolvedPanelColor(titleColor, colors.dim)

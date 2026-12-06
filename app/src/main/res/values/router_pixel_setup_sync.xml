@@ -2,7 +2,7 @@
 <resources>
     <string name="router_discovery_cancel">Cancel</string>
     <string name="router_discovery_continue">Continue</string>
-    <string name="router_discovery_ready_to_pair">Router ready to pair</string>
+    <string name="router_discovery_ready_to_pair">@string/guard_router_router_review_router_found</string>
     <string name="router_discovery_setup_question">Start the FoxHole OpenWrt package installation wizard?</string>
     <string name="router_setup_compatibility_title">Installation compatibility</string>
     <string name="router_setup_supported_versions">Installation versions</string>

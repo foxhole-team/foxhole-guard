@@ -37,15 +37,16 @@ internal fun FoxholeVpnService.notificationSmallIconRes(snapshot: NotificationSn
         activeLocalGuardMode == LocalGuardMode.DNS -> R.drawable.ic_notification_dns
         activeLocalGuardMode != null -> R.drawable.ic_notification_firewall
         snapshot.state == ConnectionState.ERROR -> R.drawable.ic_notification_error
-        snapshot.state in setOf(ConnectionState.CONNECTING, ConnectionState.CONNECTED, ConnectionState.RECONNECTING) &&
-            notificationTorRouteActive() -> R.drawable.ic_notification_tor
-        else -> R.drawable.ic_notification_vpn
+        snapshot.state in setOf(ConnectionState.CONNECTING, ConnectionState.CONNECTED, ConnectionState.RECONNECTING) ->
+            when (notificationRouteKind()) {
+                FoxholeNotificationRouteKind.TOR_ONLY -> R.drawable.ic_notification_tor
+                FoxholeNotificationRouteKind.TOR_IN_VPN,
+                FoxholeNotificationRouteKind.TOR_BESIDE_VPN,
+                -> R.drawable.notice_system_vpn_tor
+                else -> R.drawable.notice_system_vpn
+            }
+        else -> R.drawable.notice_system_vpn
     }
-
-private fun FoxholeVpnService.notificationTorRouteActive(): Boolean {
-    val session = activeSession
-    return session?.torActive == true || session?.profileId == FoxholeVpnService.TOR_ONLY_PROFILE_ID
-}
 
 internal enum class FoxholeNotificationRouteKind {
     VPN_TUNNEL,

@@ -1,0 +1,7 @@
+<resources>
+    <string name="launcher_icon_label">Icono de la aplicación</string>
+    <string name="launcher_auto">Adaptar el icono a la paleta</string>
+    <string name="launcher_auto_short">Auto</string>
+    <string name="launcher_space">Fondo de cielo estrellado</string>
+    <string name="launcher_original">FoxHole Original</string>
+</resources>

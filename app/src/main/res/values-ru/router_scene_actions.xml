@@ -1,0 +1,5 @@
+<resources>
+    <string name="scene_reboot">Перезагрузить роутер</string>
+    <string name="scene_reboot_body">Во время перезагрузки связь на всех устройствах прервётся.</string>
+    <string name="scene_api_requirement">Поддержка API начинается с FoxHole OpenWrt 1.1.0.</string>
+</resources>

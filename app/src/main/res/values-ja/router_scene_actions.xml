@@ -1,0 +1,5 @@
+<resources>
+    <string name="scene_reboot">ルーターを再起動</string>
+    <string name="scene_reboot_body">すべての端末の接続が一時的に切断されます。</string>
+    <string name="scene_api_requirement">FoxHole OpenWrt 1.1.0 以降が必要です。</string>
+</resources>

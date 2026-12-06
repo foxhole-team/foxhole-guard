@@ -200,7 +200,6 @@
     <string name="abnormal_teardown_notification_body">FoxHole Guard shut itself down forcibly to make sure the VPN tunnel was closed. Open the app to connect again.</string>
     <string name="dns_change_notification_title">The network changed its DNS servers</string>
     <string name="dns_change_notification_body">The network\'s DNS servers were replaced: %1$s → %2$s. This can be a sign of DNS spoofing - check the network or turn on system DNS replacement.</string>
-    <string name="dns_provider_fallback_banner">The VPN provider has no DNS servers of its own. The fallback resolver used inside the tunnel is %1$s</string>
     <string name="split_tunnel_requires_apps">Add apps first to use the proxy scenario</string>
     <string name="blocked_apps_requires_apps">Add apps first to permanently block their network access</string>
     <string name="split_tunnel_reconnect_required">Reconnect the VPN to apply changes.</string>
@@ -385,7 +384,7 @@
     <string name="cli_widget_config_bg_light">Light</string>
     <string name="cli_widget_alpha">opacity</string>
     <string name="cli_widget_outline">outline</string>
-    <string name="cli_cfg_widgets">Android Home screen widgets</string>
+    <string name="cli_cfg_widgets">Widget settings</string>
     <string name="cli_widget_add_home">add to home screen</string>
     <string name="cli_widget_preview_caption">preview</string>
     <string name="cli_webapps_push_idle">push waiting: the firewall is off - polling resumes together with the tunnel</string>
@@ -729,16 +728,16 @@
     <string name="cli_cfg_group_privacy">modules</string>
     <string name="cli_cfg_group_app">application</string>
     <string name="cli_cfg_appearance">Color palette</string>
-    <string name="cli_cfg_appearance_system">Automatic</string>
+    <string name="cli_cfg_appearance_system">System</string>
     <string name="cli_cfg_appearance_dark">Dark</string>
     <string name="cli_cfg_appearance_oled">Night</string>
     <string name="cli_cfg_appearance_light">Light</string>
     <string name="cli_cfg_pixel_art">Font</string>
     <string name="cli_cfg_home_additional_info">Traffic widget</string>
-    <string name="cli_cfg_home_additional_info_category">Widget type</string>
+    <string name="cli_cfg_home_additional_info_category">Home screen widget</string>
     <string name="cli_cfg_home_additional_info_map">Traffic map</string>
     <string name="cli_cfg_home_additional_info_route">Traffic route</string>
-    <string name="cli_cfg_accent">Accent color</string>
+    <string name="cli_cfg_accent">Accent</string>
     <string name="cli_cfg_accent_auto">Auto</string>
     <string name="cli_cfg_accent_orange">Orange</string>
     <string name="cli_cfg_accent_green">Green</string>

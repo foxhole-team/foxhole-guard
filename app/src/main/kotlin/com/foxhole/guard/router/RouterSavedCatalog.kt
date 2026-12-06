@@ -19,6 +19,7 @@ internal class RouterSavedCatalog(
     val availableRouterUpdateIds: StateFlow<Set<String>> = mutableAvailableRouterUpdateIds.asStateFlow()
     private var savedInventory = RouterSavedInventory(emptyList(), null)
     private var savedStatuses: Map<String, RouterSavedStatus> = emptyMap()
+    private var savedModels: Map<String, String> = emptyMap()
     private var savedVersions: Map<String, String> = emptyMap()
 
     val selectedId: String? get() = savedInventory.selectedId
@@ -30,6 +31,7 @@ internal class RouterSavedCatalog(
         savedInventory.routers.map {
             it.copy(
                 status = savedStatuses[it.id] ?: RouterSavedStatus.UNKNOWN,
+                model = savedModels[it.id],
                 packageVersion = savedVersions[it.id]
             )
         }
@@ -86,11 +88,23 @@ internal class RouterSavedCatalog(
         versionChanged(value)
     }
 
+    suspend fun rememberModel(saved: RouterPairing, model: String) {
+        checkOwner()
+        preferenceStore.saveAuthenticatedModel(saved.id, saved.identity.certificateSha256, model)
+        checkOwner()
+        savedModels = savedModels + (saved.id to model)
+    }
+
     suspend fun refresh() {
         savedInventory = pairingStore.listSaved()
         checkOwner()
         val saved = pairingStore.readAll()
         try {
+            savedModels = buildMap {
+                saved.forEach { row ->
+                    preferenceStore.readAuthenticatedModel(row.id, row.identity.certificateSha256)?.let { put(row.id, it) }
+                }
+            }
             savedVersions = buildMap {
                 saved.forEach { row -> cachedVersion(row)?.let { put(row.id, it) } }
             }

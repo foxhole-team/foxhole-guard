@@ -26,6 +26,18 @@ internal class RouterProfileControls(
         checkOwner()
     }
 
+    suspend fun importServer(id: String): Boolean {
+        var stored = false
+        operations.owned {
+            val content = serverContent(id)
+            checkOwner()
+            stored = importProfile(content)
+            checkOwner()
+            if (!stored) publish(state.value.copy(error = RouterWizardError.PROFILE))
+        }
+        return stored
+    }
+
     private suspend fun RouterConnectedOperations.serverContent(id: String): String {
         val connection = requireConnection()
         if (state.value.snapshot?.servers?.none { it.routerControlText("id") == id } != false) {

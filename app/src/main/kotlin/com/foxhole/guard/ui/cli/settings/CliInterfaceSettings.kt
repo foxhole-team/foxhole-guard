@@ -27,7 +27,11 @@ internal fun CliInterfaceModeRow(mode: InterfaceMode, onChanged: (InterfaceMode)
         icon = R.drawable.lin_settings,
         value = if (mode == InterfaceMode.USER) user else expert,
         selectedId = mode.name,
-        options = listOf(CliDropdownOption("USER", user), CliDropdownOption("EXPERT", expert)),
+        options = listOf(
+            CliDropdownOption("USER", user, icon = R.drawable.lin_home),
+            CliDropdownOption("EXPERT", expert, icon = R.drawable.lin_terminal),
+        ),
+        showSelectedOptionIcon = true,
         onSelect = { value -> onChanged(InterfaceMode.valueOf(value)) },
         infoText = if (showInfo) stringResource(R.string.interface_mode_description) else null,
     )

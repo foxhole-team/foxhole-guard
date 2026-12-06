@@ -22,12 +22,10 @@ import com.foxhole.guard.R
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
-import com.foxhole.guard.ui.cli.LocalCliPanelAppearance
 import com.foxhole.guard.ui.cli.components.CliButton
-import com.foxhole.guard.ui.cli.components.CliModalCloseButton
 import com.foxhole.guard.ui.cli.components.CliScreenHeader
+import com.foxhole.guard.ui.cli.components.CliSheetCloseIcon
 import com.foxhole.guard.ui.cli.components.CliTopBarHelpButton
-import com.foxhole.guard.ui.cli.components.cliModalSurfaceColor
 
 @Composable
 internal fun CliManualProfileEditor(
@@ -41,21 +39,25 @@ internal fun CliManualProfileEditor(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(cliModalSurfaceColor(LocalCliPanelAppearance.current, colors.panel))
+            .background(
+                com.foxhole.guard.ui.motion.modalAppearance().surface
+            )
             .padding(CliSpacing.md),
     ) {
         CliScreenHeader(
+            modalTitle = true,
             label = stringResource(R.string.cli_prof_edit_manual_title),
             icon = R.drawable.lin_edit,
             titleColor = colors.fg,
-            trailing = if (com.foxhole.guard.ui.cli.LocalHideHints.current) {
-                null
-            } else {
-                (
-                    {
-                        CliTopBarHelpButton(bodyRes = R.string.cli_prof_edit_manual_hint)
+            trailing = {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (!com.foxhole.guard.ui.cli.LocalHideHints.current) {
+                        CliTopBarHelpButton(
+                            bodyRes = R.string.cli_prof_edit_manual_hint
+                        )
                     }
-                    )
+                    CliSheetCloseIcon(onCancel, enabled = !busy)
+                }
             },
         )
         BasicTextField(
@@ -70,7 +72,7 @@ internal fun CliManualProfileEditor(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(colors.panelAlt)
+                .background(com.foxhole.guard.ui.motion.menuSurface(colors.panelAlt))
                 .padding(CliSpacing.sm)
                 .verticalScroll(rememberScrollState()),
         )
@@ -79,12 +81,6 @@ internal fun CliManualProfileEditor(
                 modifier = Modifier.fillMaxWidth().padding(top = CliSpacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm),
             ) {
-                CliModalCloseButton(
-                    enabled = !busy,
-                    dimWhenDisabled = false,
-                    onClick = onCancel,
-                    modifier = Modifier.weight(1f),
-                )
                 CliButton(
                     label = stringResource(R.string.cli_prof_config_save_action),
                     color = colors.ok,

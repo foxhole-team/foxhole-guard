@@ -5,7 +5,19 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import com.foxhole.guard.ui.FoxholeBannerTone
 
-internal fun cliNoticeColor(tone: FoxholeBannerTone, colors: CliColors): Color {
+internal fun cliNoticeColor(
+    tone: FoxholeBannerTone,
+    colors: CliColors,
+    namedPalette: Boolean = false,
+): Color {
+    if (namedPalette) {
+        return when (tone) {
+            FoxholeBannerTone.SUCCESS -> colors.status.success
+            FoxholeBannerTone.INFO -> cliNoticeInfoColor(colors)
+            FoxholeBannerTone.WARNING -> colors.status.warning
+            FoxholeBannerTone.ERROR -> colors.status.error
+        }
+    }
     val light = colors.panel.luminance() > 0.5f
     return when (tone) {
         FoxholeBannerTone.SUCCESS -> if (light) Color(0xFF1B5E20) else Color(0xFF81C784)

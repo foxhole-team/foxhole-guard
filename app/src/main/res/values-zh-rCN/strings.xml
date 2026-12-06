@@ -199,7 +199,6 @@
     <string name="abnormal_teardown_notification_body">FoxHole Guard 已强制关闭自身，以确保 VPN 隧道关闭。请打开应用重新连接。</string>
     <string name="dns_change_notification_title">网络更改了 DNS 服务器</string>
     <string name="dns_change_notification_body">网络 DNS 服务器已被替换：%1$s → %2$s。这可能是 DNS 欺骗的迹象，请检查网络或启用系统 DNS 替换。</string>
-    <string name="dns_provider_fallback_banner">VPN 提供商没有自有 DNS 服务器。隧道内使用的备用解析器为 %1$s</string>
     <string name="split_tunnel_requires_apps">请先添加应用以使用代理场景</string>
     <string name="blocked_apps_requires_apps">请先添加应用以永久阻止其网络访问</string>
     <string name="split_tunnel_reconnect_required">请重新连接 VPN 以应用更改。</string>
@@ -384,7 +383,7 @@
     <string name="cli_widget_config_bg_light">浅色</string>
     <string name="cli_widget_alpha">不透明度</string>
     <string name="cli_widget_outline">边框</string>
-    <string name="cli_cfg_widgets">Android 主屏幕小组件</string>
+    <string name="cli_cfg_widgets">小组件设置</string>
     <string name="cli_widget_add_home">添加到主屏幕</string>
     <string name="cli_widget_preview_caption">预览</string>
     <string name="cli_webapps_push_idle">推送等待中：防火墙已关闭，轮询将在隧道启动后恢复</string>
@@ -726,13 +725,13 @@
     <string name="cli_cfg_group_privacy">模块</string>
     <string name="cli_cfg_group_app">应用</string>
     <string name="cli_cfg_appearance">配色方案</string>
-    <string name="cli_cfg_appearance_system">自动</string>
+    <string name="cli_cfg_appearance_system">系统</string>
     <string name="cli_cfg_appearance_dark">深色</string>
     <string name="cli_cfg_appearance_oled">夜间</string>
     <string name="cli_cfg_appearance_light">浅色</string>
     <string name="cli_cfg_pixel_art">字体</string>
     <string name="cli_cfg_home_additional_info">流量小组件</string>
-    <string name="cli_cfg_home_additional_info_category">小组件类型</string>
+    <string name="cli_cfg_home_additional_info_category">主屏幕小组件</string>
     <string name="cli_cfg_home_additional_info_map">流量地图</string>
     <string name="cli_cfg_home_additional_info_route">流量路由</string>
     <string name="cli_cfg_accent">强调色</string>

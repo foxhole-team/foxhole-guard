@@ -70,39 +70,55 @@ internal fun RouterCompactNotice(
     onRetry: (() -> Unit)? = null,
     selector: @Composable () -> Unit = {}
 ) {
+    val mobile = message == R.string.router_management_unavailable_mobile || message == R.string.router_unpaired_mobile
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = CliSpacing.md, vertical = 16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = CliSpacing.md, vertical = if (mobile) 8.dp else 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        selector()
-        GuardRouterIllustration(Modifier.fillMaxWidth().height(120.dp), unavailable = true)
+        if (!mobile) selector()
+        com.foxhole.guard.router.scene.RouterScene(
+            if (mobile) "MOBILE" else "OFFLINE",
+            null,
+            null,
+            null,
+            Modifier.fillMaxWidth().height(if (mobile) 118.dp else 160.dp)
+        )
         val networkStatus = message in setOf(
             R.string.router_management_unavailable_home_network,
             R.string.router_management_unavailable_mobile, R.string.router_management_unavailable_title
         )
-        if (paired) RouterHubStatusLine(if (networkStatus) message else R.string.router_management_unavailable_title)
-        if (onRetry != null) {
-            androidx.compose.material3.IconButton(onClick = onRetry, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    painterResource(R.drawable.lin_restart),
-                    stringResource(R.string.guard_router_vpn_refresh),
-                    Modifier.size(24.dp)
-                )
-            }
-        } else {
-            Icon(
-                painterResource(if (paired) R.drawable.lin_info else R.drawable.router_cellular_antenna),
-                null,
-                Modifier.size(if (paired) 36.dp else 24.dp)
+        if (paired && !mobile) {
+            RouterHubStatusLine(
+                if (networkStatus) message else R.string.router_management_unavailable_title
             )
         }
-        if (!paired || !networkStatus) {
+        RouterNoticeAction(mobile, paired, onRetry)
+        if (mobile || !paired || !networkStatus) {
             Text(
                 stringResource(message),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+private fun RouterNoticeAction(mobile: Boolean, paired: Boolean, onRetry: (() -> Unit)?) {
+    if (onRetry != null) {
+        com.foxhole.guard.ui.motion.SheetIconButton(onClick = onRetry, modifier = Modifier.size(48.dp)) {
+            Icon(
+                painterResource(R.drawable.lin_restart),
+                stringResource(R.string.guard_router_vpn_refresh),
+                Modifier.size(24.dp)
+            )
+        }
+    } else if (!mobile) {
+        Icon(
+            painterResource(if (paired) R.drawable.lin_info else R.drawable.router_cellular_antenna),
+            null,
+            Modifier.size(if (paired) 36.dp else 24.dp)
+        )
     }
 }

@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/fox_back_omarchy_nord" />
+    <foreground android:drawable="@drawable/fox_icon_foxhole_mint_arcade_night" />
+    <monochrome android:drawable="@drawable/foxhole_themed_foreground" />
+</adaptive-icon>

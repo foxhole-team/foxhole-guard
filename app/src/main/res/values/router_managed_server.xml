@@ -33,7 +33,7 @@
     <string name="router_about_local_traffic">Traffic without VPN</string>
     <string name="router_setting_enabled">Enabled</string>
     <string name="router_setting_disabled">Disabled</string>
-    <string name="router_saved_connections">Saved connections</string>
+    <string name="router_saved_connections">Saved pairings</string>
     <string name="router_choose_profile_title">Select a VPN profile</string>
     <string name="router_switch_profile">Switch</string>
     <string name="router_connect">Connect</string>

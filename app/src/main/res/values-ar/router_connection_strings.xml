@@ -13,6 +13,6 @@
     <string name="guard_router_router_discovery_tls">تعذر التحقق من اتصال HTTPS بالموجّه. تحقق من ساعته وشهادته، ثم حاول مجددًا.</string>
     <string name="guard_router_router_discovery_network">تعذر الوصول إلى الموجّه عبر شبكة Wi-Fi هذه. حاول مجددًا أو أدخل عنوانه.</string>
     <string name="guard_router_router_discovery_package_check">استجابت خدمة HTTPS، لكن تعذر التحقق من FoxHole. تحقق من إعداد الموجّه عبر الويب أو حاول مجددًا.</string>
-    <string name="guard_router_router_ssh_manual_setup">فحص OPENWRT / إعداد SSH</string>
+    <string name="guard_router_router_ssh_manual_setup">إعداد SSH</string>
     <string name="guard_router_router_updates_device_download">جارٍ تنزيل حزمة FoxHole عبر جهازك</string>
 </resources>

@@ -1,53 +1,37 @@
 package com.foxhole.guard.router.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.cli.components.CliShimmerText
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
-internal fun rememberRouterClientsReady(active: Boolean, routerId: String?, refresh: suspend () -> Unit): Boolean {
-    var outgoingReady by remember(routerId) { mutableStateOf(false) }
-    if (!active) return outgoingReady
-    var ready by remember(routerId) { mutableStateOf(false) }
-    val latestRefresh by rememberUpdatedState(refresh)
-    SideEffect { outgoingReady = ready }
-    LaunchedEffect(routerId) {
-        coroutineScope {
-            launch { delay(1_000L) }
-            latestRefresh()
+internal fun RouterDataViewport(
+    loading: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val height = minOf(420.dp, LocalConfiguration.current.screenHeightDp.dp * .5f)
+    Crossfade(loading, Modifier.fillMaxWidth().height(height), tween(160), label = "router-data") { waiting ->
+        if (waiting) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { RouterDataProgress() }
+        } else {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) { content() }
         }
-        ready = true
-    }
-    return ready
-}
-
-@Composable
-internal fun RouterClientsLoading() {
-    Box(Modifier.fillMaxSize().testTag("router-clients-loading"), contentAlignment = Alignment.Center) {
-        RouterDataProgress()
     }
 }
 

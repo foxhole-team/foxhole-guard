@@ -27,6 +27,7 @@ I2PD_VERSION_SHA256 = "9808e3322ee2f2a31e69bcd7d4bf6b6cbfc0bdd171db5f7f999d772f9
 I2PD_LICENSE_SHA256 = "eb5ac2a5ede8cd6bed9e6d93ad943119a73bfaba378f21bafa307f9b026b2034"
 STATIC_HASHES = {
     "third_party/fonts/Tiny5-OFL.txt": "6fe7d64407c69d187748206265977654747d3e2fe9e38e45a62cd03ec4770df6",
+    "third_party/fonts/Guide-JetBrainsMono-OFL.txt": "a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697",
     "third_party/fonts/JetBrainsMono-OFL.txt": "30f0c136e3c88e422d0791acd97238870f9054a9729bc34cf2ff0d4ed8cac4ad",
     "third_party/icons/Tabler-MIT.txt": "b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db",
     "third_party/flags/flag-icons-LICENSE.txt": "8f1195d55a2fd315a07d812328470ca9ba2abb78c8d317ff19619d5125e00cea",

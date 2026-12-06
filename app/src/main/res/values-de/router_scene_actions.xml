@@ -1,0 +1,5 @@
+<resources>
+    <string name="scene_reboot">Router neu starten</string>
+    <string name="scene_reboot_body">Alle Geräte verlieren vorübergehend die Verbindung.</string>
+    <string name="scene_api_requirement">Erfordert FoxHole OpenWrt 1.1.0 oder neuer.</string>
+</resources>

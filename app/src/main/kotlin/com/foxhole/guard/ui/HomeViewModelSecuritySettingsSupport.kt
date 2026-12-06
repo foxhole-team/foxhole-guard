@@ -248,9 +248,9 @@ internal fun HomeViewModel.onClearTrafficMapHistory() {
     }
 }
 
-internal fun HomeViewModel.onFirewallEnabledChangedInternal(value: Boolean) {
+internal fun HomeViewModel.onFirewallEnabledChangedInternal(value: Boolean, pauseFromTile: Boolean = false) {
     viewModelScope.launch {
-        container.settingsRepository.updateFirewallEnabled(value)
+        container.settingsRepository.updateFirewallEnabled(value, pauseFromTile)
         if (value) {
             container.settingsRepository.updateShowFirewallStatus(true)
         }

@@ -200,7 +200,6 @@
     <string name="abnormal_teardown_notification_body">FoxHole Guard hat sich zwangsweise beendet, um den VPN-Tunnel sicher zu schließen. App zum erneuten Verbinden öffnen.</string>
     <string name="dns_change_notification_title">Das Netzwerk hat seine DNS-Server geändert</string>
     <string name="dns_change_notification_body">Die DNS-Server des Netzwerks wurden ersetzt: %1$s → %2$s. Das kann auf DNS-Manipulation hinweisen – Netzwerk prüfen oder System-DNS ersetzen.</string>
-    <string name="dns_provider_fallback_banner">Der VPN-Anbieter hat keine eigenen DNS-Server. Ersatzresolver im Tunnel: %1$s</string>
     <string name="split_tunnel_requires_apps">Zuerst Apps für das Proxy-Szenario hinzufügen</string>
     <string name="blocked_apps_requires_apps">Zuerst Apps hinzufügen, um ihren Netzwerkzugriff dauerhaft zu sperren</string>
     <string name="split_tunnel_reconnect_required">VPN zum Anwenden der Änderungen neu verbinden.</string>
@@ -385,7 +384,7 @@
     <string name="cli_widget_config_bg_light">Hell</string>
     <string name="cli_widget_alpha">Deckkraft</string>
     <string name="cli_widget_outline">Umriss</string>
-    <string name="cli_cfg_widgets">Android-Startbildschirm-Widgets</string>
+    <string name="cli_cfg_widgets">Widget-Einstellungen</string>
     <string name="cli_widget_add_home">zum Startbildschirm hinzufügen</string>
     <string name="cli_widget_preview_caption">Vorschau</string>
     <string name="cli_webapps_push_idle">Push wartet: Firewall aus – Abfragen werden mit dem Tunnel fortgesetzt</string>
@@ -729,16 +728,16 @@
     <string name="cli_cfg_group_privacy">Module</string>
     <string name="cli_cfg_group_app">Anwendung</string>
     <string name="cli_cfg_appearance">Farbpalette</string>
-    <string name="cli_cfg_appearance_system">Automatisch</string>
+    <string name="cli_cfg_appearance_system">System</string>
     <string name="cli_cfg_appearance_dark">Dunkel</string>
     <string name="cli_cfg_appearance_oled">Nacht</string>
     <string name="cli_cfg_appearance_light">Hell</string>
     <string name="cli_cfg_pixel_art">Schrift</string>
     <string name="cli_cfg_home_additional_info">Datenverkehr-Widget</string>
-    <string name="cli_cfg_home_additional_info_category">Widget-Typ</string>
+    <string name="cli_cfg_home_additional_info_category">Startbildschirm-Widget</string>
     <string name="cli_cfg_home_additional_info_map">Verkehrskarte</string>
     <string name="cli_cfg_home_additional_info_route">Verkehrsroute</string>
-    <string name="cli_cfg_accent">Akzentfarbe</string>
+    <string name="cli_cfg_accent">Akzent</string>
     <string name="cli_cfg_accent_auto">Auto</string>
     <string name="cli_cfg_accent_orange">Orange</string>
     <string name="cli_cfg_accent_green">Grün</string>

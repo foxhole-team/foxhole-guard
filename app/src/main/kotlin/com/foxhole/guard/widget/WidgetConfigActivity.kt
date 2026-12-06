@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +56,7 @@ import com.foxhole.guard.FoxholeApplication
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.cli.CliColors
 import com.foxhole.guard.ui.cli.CliLightColors
+import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliTheme
 import com.foxhole.guard.ui.cli.CliType
@@ -72,6 +72,7 @@ import com.foxhole.guard.ui.cli.components.CliIcon
 import com.foxhole.guard.ui.cli.components.CliToggleRow
 import com.foxhole.guard.ui.cli.components.cliDashedBorder
 import com.foxhole.guard.ui.cli.components.cliMarchingBorder
+import com.foxhole.guard.ui.cli.palette.GuardPaletteStore
 import kotlinx.coroutines.launch
 
 class WidgetConfigActivity : ComponentActivity() {
@@ -98,10 +99,12 @@ class WidgetConfigActivity : ComponentActivity() {
         setContent {
             val settings by (application as FoxholeApplication)
                 .appGraph.settingsRepository.settings.collectAsState()
+            val appearance by GuardPaletteStore.get(applicationContext).selection.collectAsState()
             CliTheme(
+                outlineMode = appearance.outlineMode,
                 themeMode = settings.ui.themeMode,
                 accentColor = settings.ui.accentColor,
-                monochromeEnabled = settings.ui.monochromeEnabled,
+
                 pixelArtEnabled = settings.ui.pixelArtEnabled,
                 hideHints = settings.ui.hideHints,
             ) {
@@ -274,7 +277,7 @@ private fun WidgetConfigScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(CliRadius.shape)
                 .background(colors.panel)
                 .cliMarchingBorder(colors.accent)
                 // Consume taps so a press inside the card can never fall through to the scrim.
@@ -414,7 +417,7 @@ private fun WidgetConfigPreview(
     layoutMode: StatusWidgetLayoutMode,
 ) {
     val colors = LocalCliColors.current
-    val shape = RoundedCornerShape(8.dp)
+    val shape = CliRadius.shape
     val fill = (if (isBlack) Color.Black else Color.White).copy(alpha = alphaPercent / 100f)
     val textTone = if (isBlack) Color.White else Color.Black
     Box(
@@ -605,7 +608,7 @@ private fun WidgetStatusConfigPreview(textTone: Color) {
         modifier = Modifier
             .fillMaxWidth()
             .height(24.dp)
-            .border(1.dp, colors.ok, RoundedCornerShape(6.dp)),
+            .border(1.dp, colors.ok, CliRadius.shape),
         contentAlignment = Alignment.Center,
     ) {
         Text(

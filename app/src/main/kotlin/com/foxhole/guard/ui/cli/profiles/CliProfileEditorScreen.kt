@@ -41,14 +41,12 @@ import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliTopNoticeHost
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
-import com.foxhole.guard.ui.cli.LocalCliPanelAppearance
 import com.foxhole.guard.ui.cli.LocalCliType
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliElbowLine
 import com.foxhole.guard.ui.cli.components.CliInputRow
-import com.foxhole.guard.ui.cli.components.CliModalCloseButton
 import com.foxhole.guard.ui.cli.components.CliScreenHeader
-import com.foxhole.guard.ui.cli.components.cliModalSurfaceColor
+import com.foxhole.guard.ui.cli.components.CliSheetCloseIcon
 import kotlinx.serialization.json.JsonObject
 
 @Composable
@@ -107,13 +105,17 @@ internal fun CliProfileEditorScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(cliModalSurfaceColor(LocalCliPanelAppearance.current, colors.panel))
+                        .background(
+                            com.foxhole.guard.ui.motion.modalAppearance().surface
+                        )
                         .padding(CliSpacing.md),
                 ) {
                     CliProfileEditorHeader(
                         name = name,
                         onNameChange = { name = it },
                         creating = !allowAddProtocol,
+                        onDismiss = onDismiss,
+                        busy = controller.busy,
                     )
                     CliProfileEditorList(
                         profile = profile,
@@ -134,7 +136,6 @@ internal fun CliProfileEditorScreen(
                         busy = controller.busy || controller.slots == null,
                         onSave = { controller.save(profileName = name, onSaved = onDismiss) },
                         onOpenManual = controller::openManualEditor,
-                        onCancel = onDismiss,
                     )
                 }
             }
@@ -160,14 +161,18 @@ private fun CliProfileEditorHeader(
     name: String,
     onNameChange: (String) -> Unit,
     creating: Boolean,
+    onDismiss: () -> Unit,
+    busy: Boolean,
 ) {
     val colors = LocalCliColors.current
     CliScreenHeader(
+        modalTitle = true,
         label = stringResource(
             if (creating) R.string.cli_prof_create_title else R.string.cli_prof_edit_title,
         ),
         icon = R.drawable.lin_edit,
         titleColor = colors.fg,
+        trailing = { CliSheetCloseIcon(onDismiss, enabled = !busy) },
     )
     CliInputRow(
         prompt = stringResource(R.string.cli_prof_rename_prompt),
@@ -242,7 +247,6 @@ private fun CliProfileEditorFooter(
     busy: Boolean,
     onSave: () -> Unit,
     onOpenManual: () -> Unit,
-    onCancel: () -> Unit,
 ) {
     val colors = LocalCliColors.current
     CliEditorControlTypography {
@@ -262,12 +266,6 @@ private fun CliProfileEditorFooter(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm),
         ) {
-            CliModalCloseButton(
-                enabled = !busy,
-                dimWhenDisabled = false,
-                onClick = onCancel,
-                modifier = Modifier.weight(EDITOR_CANCEL_WEIGHT),
-            )
             CliButton(
                 label = stringResource(R.string.cli_prof_edit_raw),
                 color = colors.accent,
@@ -293,7 +291,6 @@ internal fun TextStyle.scaledBy(ratio: Float): TextStyle =
 
 private const val EDITOR_BUTTON_STEP_RATIO = 0.82f
 
-private const val EDITOR_CANCEL_WEIGHT = 1f
 private const val EDITOR_PHRASE_WEIGHT = 2f
 
 @Suppress("MagicNumber")

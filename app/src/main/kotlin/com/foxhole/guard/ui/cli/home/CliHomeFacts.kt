@@ -57,11 +57,11 @@ import com.foxhole.guard.ui.cli.LocalCliType
 import com.foxhole.guard.ui.cli.cliRowTextStyle
 import com.foxhole.guard.ui.cli.components.CliDisclosureGlyph
 import com.foxhole.guard.ui.cli.components.CliKeyValue
-import com.foxhole.guard.ui.cli.components.CliLoadingRow
 import com.foxhole.guard.ui.cli.components.CliMetricSpinner
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.CliShimmerText
+import com.foxhole.guard.ui.cli.components.CliUpdatingText
 import com.foxhole.guard.ui.cli.components.cliFlagCode
 import com.foxhole.guard.ui.cli.components.rememberNowMsTicker
 import com.foxhole.guard.ui.resolveDashboardLatencyOptionId
@@ -97,7 +97,7 @@ internal fun CliHomeBootLoadingPanel(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CliLoadingRow(text = stringResource(R.string.cli_common_loading_data))
+                    Spacer(Modifier.fillMaxWidth())
                 }
             }
         }
@@ -191,29 +191,18 @@ private fun ColumnScope.CliConnectionFactsRows(
     val phase = home.connection.homeFactState()
     val waiting = cliHomeTransitionLabel(phase)
     if (waiting != null || !connected && !isTorOnlyLive(home)) {
-        val loading = !home.settingsHydrated || !home.profilesLoaded
         CliUnavailableConnectionMetrics(
-            waiting ?: R.string.cli_common_loading_data.takeIf { loading && phase == ConnectionState.IDLE }
+            waiting
         )
         return
     }
     val latencyMs = cliHomeLatencyMs(home, connected)
     val latencySpinnerVisible = cliHomeLatencyLoading(home)
     val latencyDetermining = cliHomeLatencyDetermining(home, connected, latencyMs)
-    val latencyValueContent: (@Composable () -> Unit)? = when {
-        latencySpinnerVisible -> {
-            { CliMetricSpinner() }
-        }
-        latencyDetermining -> {
-            {
-                CliShimmerText(
-                    text = stringResource(R.string.cli_home_latency_determining),
-                    style = cliRowTextStyle(),
-                    baseColor = colors.dim,
-                )
-            }
-        }
-        else -> null
+    val latencyValueContent: (@Composable () -> Unit)? = if (latencySpinnerVisible || latencyDetermining) {
+        { CliUpdatingText() }
+    } else {
+        null
     }
     ConnectionLatencyRow(latencySpinnerVisible, latencyDetermining, connected, latencyMs, colors, latencyValueContent)
     CliRowDivider()
@@ -294,7 +283,7 @@ private fun CliDnsServerFact(
         valueContent = if (loading) {
             {
                 CliShimmerText(
-                    text = stringResource(R.string.cli_common_updating),
+                    text = stringResource(R.string.cli_common_updating) + "…",
                     style = cliRowTextStyle(),
                     baseColor = colors.dim,
                 )
@@ -582,9 +571,15 @@ private fun CliSpeedFact(
         icon = R.drawable.lin_stats,
         modifier = Modifier.testTag(CLI_HOME_TRAFFIC_TAG),
         valueContent = {
-            val down = if (available) "↓" + CliFormat.rate(rxBytesPerSec) else "↓ —"
-            val up = if (available) "↑" + CliFormat.rate(txBytesPerSec) else "↑ —"
-            CliSpeedValue(down = down, up = up, slotWidth = slotWidth)
+            if (available) {
+                CliSpeedValue(
+                    down = "↓" + CliFormat.rate(rxBytesPerSec),
+                    up = "↑" + CliFormat.rate(txBytesPerSec),
+                    slotWidth = slotWidth
+                )
+            } else {
+                CliUpdatingText()
+            }
         },
     )
 }

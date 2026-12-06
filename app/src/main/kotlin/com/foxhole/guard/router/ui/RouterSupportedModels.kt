@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
 import com.foxhole.guard.router.RouterStorageMode
 import com.foxhole.guard.router.RouterSupportedBoard
+import com.foxhole.guard.ui.cli.CliRadius
 
 @Composable
 internal fun RouterSupportedModels() {
@@ -37,6 +38,7 @@ internal fun RouterSupportedModels() {
     Column(Modifier.fillMaxWidth()) {
         val night = com.foxhole.guard.ui.cli.LocalCliColors.current.bg == androidx.compose.ui.graphics.Color.Black
         TextButton(
+            shape = CliRadius.shape,
             onClick = { expanded = !expanded },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             border = if (night) {
@@ -100,24 +102,19 @@ private fun RouterModelRow(cells: List<String>, header: Boolean = false) {
 }
 
 @Composable
-internal fun RouterFindModelTable() {
+internal fun RouterFindModelTable(versions: List<String>) {
     val starColor = MaterialTheme.colorScheme.secondary
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            stringResource(R.string.router_models_title),
-            Modifier.fillMaxWidth().semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
-        )
+        RouterFindSectionTitle(R.string.router_supported_software_hardware)
         val models = RouterSupportedBoard.entries.groupBy { it.model.substringBefore(' ') }.map { (brand, boards) ->
             brand to boards.joinToString(", ") { board ->
                 board.model.removePrefix("$brand ") + if (board.storage == RouterStorageMode.RAM) "*" else ""
             }
         }
         GuardRouterReviewTable(
-            models,
-            icons = List(models.size) { R.drawable.lin_router },
-            headers = stringResource(R.string.router_find_brand) to stringResource(R.string.router_find_model),
+            listOf("OpenWrt" to versions.joinToString(", ")) + models,
+            dense = true,
+            icons = listOf(R.drawable.lin_info) + List(models.size) { R.drawable.lin_router },
             decorateValue = { value ->
                 buildAnnotatedString {
                     append(value)
@@ -145,4 +142,14 @@ internal fun RouterFindModelTable() {
             color = LocalGuardRouterColors.current.muted
         )
     }
+}
+
+@Composable
+internal fun RouterFindSectionTitle(label: Int) {
+    Text(
+        stringResource(label).uppercase(java.util.Locale.ROOT),
+        Modifier.fillMaxWidth().semantics { heading() },
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.titleMedium
+    )
 }

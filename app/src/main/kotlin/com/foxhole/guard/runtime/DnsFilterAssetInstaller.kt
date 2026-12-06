@@ -32,6 +32,13 @@ class DnsFilterAssetInstaller(
     private val packagedCategorizedStore =
         PackagedCategorizedDnsSeedStore(File(appContext.filesDir, "dns-categories-apk"))
 
+    internal suspend fun installedDbRevision(settings: DnsSettings): String = withContext(Dispatchers.IO) {
+        val variant = settings.categorizedDnsSelection().variant
+        categorizedStore.activeOrNull(variant)?.let { return@withContext it.sequence.toString() }
+        val catalog = CategorizedDnsApkContract.parse(readPackagedDnsAsset("dns-categories/catalog.json", 16384))
+        catalog.variants.getValue(variant).sha256.take(12)
+    }
+
     internal suspend fun prepareCategorized(settings: DnsSettings): CategorizedDnsPreparation =
         withContext(Dispatchers.IO) {
             val selection = settings.categorizedDnsSelection()

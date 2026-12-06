@@ -188,7 +188,7 @@
     <string name="guard_router_router_updates_version_change">%1$s → %2$s</string>
     <string name="guard_router_router_updates_waiting">正在等待路由器状态</string>
     <string name="guard_router_settings_subtitle">路由器管理</string>
-    <string name="guard_router_settings_title">OpenWrt 路由器</string>
+    <string name="guard_router_settings_title">管理 FoxHole OpenWrt</string>
     <string name="guard_router_vpn_cancel">取消</string>
     <string name="guard_router_vpn_close">关闭</string>
     <string name="guard_router_vpn_continue">继续</string>

@@ -8,8 +8,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -90,19 +88,12 @@ internal fun GuardRouterSwitch(
     enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalCliColors.current
-    Switch(
+    com.foxhole.guard.ui.motion.GuardSquareSwitch(
         checked,
         onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = colors.onAccent,
-            checkedTrackColor = colors.accent,
-            uncheckedThumbColor = colors.dim,
-            uncheckedTrackColor = colors.panelAlt,
-            uncheckedBorderColor = colors.border,
-        )
+        enabled,
+        modifier,
+        LocalCliColors.current.onAccent
     )
 }
 

@@ -55,7 +55,7 @@ class GuardRouterHubGeometryTest {
                     GuardRouterConnectingContent(false, false, Modifier.fillMaxWidth().weight(1f), bottomContent = {
                         CliButton(footer, {}, Modifier.fillMaxWidth().heightIn(min = GuardRouterActionHeight))
                     }) {
-                        GuardRouterHubStatusAndActions(RouterControlState(), {}, {}) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                             GuardRouterHubManagementButtons(showClients = true, enabled = true, onVpn = {}, onClients = {})
                         }
                     }
@@ -75,8 +75,8 @@ class GuardRouterHubGeometryTest {
         val connected = RouterControlSnapshot(4L, JsonObject(emptyMap()), none, none, none, emptyList(), emptyList(), "selected", true)
         compose.setContent { GuardRouterTestTheme {
             Box(Modifier.width(320.dp).height(580.dp)) {
-                GuardRouterHub(state = stages.value, enabled = true, onSelect = {}, discovering = discovering.value, onProfileChoose = {},
-                    onConnect = {}, onLocalTraffic = {}, management = {})
+                GuardRouterHub(state = stages.value, enabled = true, discovering = discovering.value, onProfileChoose = {},
+                    onConnect = {}, management = {})
             }
         } }
         fun row(value: Int) {

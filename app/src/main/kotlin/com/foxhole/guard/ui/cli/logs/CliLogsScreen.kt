@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,6 +39,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,7 +81,6 @@ import com.foxhole.guard.ui.cli.components.CliActionRow
 import com.foxhole.guard.ui.cli.components.CliBottomSheet
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliChip
-import com.foxhole.guard.ui.cli.components.CliChromeTailSpacer
 import com.foxhole.guard.ui.cli.components.CliFlagIcon
 import com.foxhole.guard.ui.cli.components.CliIcon
 import com.foxhole.guard.ui.cli.components.CliLoadingRow
@@ -220,7 +222,7 @@ internal fun CliLogsScreen(
                 onDismissActions = { actionsOpen = false },
             )
         }
-        CliChromeTailSpacer()
+        Spacer(Modifier.height(com.foxhole.guard.ui.cli.components.cliHomeActionBottomGap()))
     }
 }
 
@@ -251,19 +253,26 @@ private fun CliJournalDock(
     onTabSelected: (CliLogTab) -> Unit,
 ) {
     val colors = LocalCliColors.current
-    Column(modifier = Modifier.fillMaxWidth().testTag(CLI_LOGS_DOCK_TAG)) {
-        CliLogTab.entries.chunked(2).forEach { candidates ->
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag(CLI_LOGS_DOCK_TAG),
+        verticalArrangement = Arrangement.spacedBy(CliSpacing.md)
+    ) {
+        val secondary = listOf(CliLogTab.SECURITY, CliLogTab.SENTINEL)
+        val primary = listOf(CliLogTab.APP, CliLogTab.NET)
+        for (tabs in listOf(secondary, primary)) {
+            val height = if (tabs == primary) com.foxhole.guard.ui.cli.home.CliPrimaryHomeButtonHeight else 48.dp
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm),
+                Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm)
             ) {
-                candidates.forEach { candidate ->
-                    CliChip(
+                tabs.forEach { candidate ->
+                    CliButton(
                         label = stringResource(candidate.labelRes),
-                        selected = tab == candidate,
-                        color = colors.accent,
+                        color = if (tab == candidate) colors.accent else colors.fg,
+                        filled = tab == candidate,
                         onClick = { onTabSelected(candidate) },
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = height).fillMaxHeight()
+                            .semantics { selected = tab == candidate }
                     )
                 }
             }

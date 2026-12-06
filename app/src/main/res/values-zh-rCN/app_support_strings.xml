@@ -22,7 +22,7 @@
     <string name="guard_router_router_ssh_key_loaded">SSH 私钥仅为本次连接加载。</string>
     <string name="guard_router_router_ssh_key_passphrase">SSH 密钥口令（如已设置）</string>
     <string name="guard_router_router_ssh_key_paste">粘贴 SSH 密钥</string>
-    <string name="guard_router_router_ssh_manual_setup">检查 OpenWrt / SSH 设置</string>
+    <string name="guard_router_router_ssh_manual_setup">SSH 设置</string>
     <string name="guard_router_router_ssh_use_password">使用密码</string>
     <string name="guard_router_router_updates_device_download">正在通过您的设备下载 FoxHole 软件包</string>
     <string name="guard_router_settings_info">本应用使用您的局域网查找 OpenWrt 路由器，并从此手机管理其 VPN。关闭管理不会停止路由器的 VPN。</string>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="router_supported_software_hardware">対応ソフトウェアとハードウェア</string>
     <string name="router_models_title">対応ルーター</string>
     <string name="router_models_model">モデル</string>
     <string name="router_models_storage">インストール先</string>

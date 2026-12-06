@@ -26,7 +26,8 @@ internal data class RouterPackageStatus(
     val routerInfo: RouterHardwareInfo? = null,
     val licenseRequired: Boolean? = null,
     val updateVerificationUnavailable: Boolean = false,
-    val hysteriaComponent: RouterInstalledComponent? = null
+    val hysteriaComponent: RouterInstalledComponent? = null,
+    val rebootSupported: Boolean = false
 )
 
 internal data class RouterInstalledComponent(val version: String, val storage: String)

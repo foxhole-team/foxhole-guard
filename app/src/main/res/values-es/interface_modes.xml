@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="interface_mode_title">Interfaz</string>
-    <string name="interface_mode_user">Usuario</string>
-    <string name="interface_mode_expert">Experto</string>
+    <string name="interface_mode_title">Tipo de interfaz</string>
+    <string name="interface_mode_user">Estándar</string>
+    <string name="interface_mode_expert">Avanzada</string>
     <string name="interface_mode_description">Cambiar la interfaz conserva la conexión y los ajustes avanzados.</string>
     <string name="user_home_choose_profile">Elegir perfil</string>
     <string name="user_home_add_profile">Añadir perfil VPN</string>

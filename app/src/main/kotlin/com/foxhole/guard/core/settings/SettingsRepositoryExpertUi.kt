@@ -93,16 +93,18 @@ suspend fun SettingsRepository.updateTrafficMapHistoryClearedAt(value: Long) =
         )
     }
 
-suspend fun SettingsRepository.updateFirewallEnabled(value: Boolean) =
-    update { current -> updateFirewallEnabledIn(current, value) }
+suspend fun SettingsRepository.updateFirewallEnabled(value: Boolean, pauseFromTile: Boolean = false) =
+    update { current -> updateFirewallEnabledIn(current, value, pauseFromTile) }
 
 internal fun updateFirewallEnabledIn(
     current: Settings,
     value: Boolean,
+    pauseFromTile: Boolean = false,
 ): Settings =
     current.copy(
         expert = current.expert.copy(
-
+            firewallPausedFromTile = pauseFromTile && !value && current.expert.firewallEnabled &&
+                current.expert.pendingQuarantinePackages.isEmpty(),
             firewallEnabled = value || current.expert.pendingQuarantinePackages.isNotEmpty(),
         ),
     )

@@ -5,4 +5,6 @@
     <string name="router_loader_paired_version">Версия: %1$s</string>
     <string name="router_loader_version_unknown">Не удалось определить версию.</string>
     <string name="router_loader_connecting">ИНИЦИАЛИЗАЦИЯ ПОДКЛЮЧЕНИЯ</string>
+    <string name="router_connecting_caption">ПОДКЛЮЧЕНИЕ К РОУТЕРУ</string>
+    <string name="router_list_loading">Загрузка</string>
 </resources>

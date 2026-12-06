@@ -79,6 +79,7 @@ class FoxholeConnectionController internal constructor(
     internal val connectivityManager by lazy {
         context.requireSystemServiceSafe<ConnectivityManager>("connectivity")
     }
+    internal val activeDnsSession get() = runtimeSupervisor.ownership.value.activeSession
     val snapshot: StateFlow<ConnectionSnapshot> = FoxholeVpnRuntimeBridge.snapshot
     val ipInfo: StateFlow<IpInfo?> = FoxholeVpnRuntimeBridge.ipInfo
     val deviceIpInfo: StateFlow<IpInfo?> = FoxholeVpnRuntimeBridge.deviceIpInfo

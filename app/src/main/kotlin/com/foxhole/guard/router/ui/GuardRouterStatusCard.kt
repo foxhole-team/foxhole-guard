@@ -1,28 +1,22 @@
 package com.foxhole.guard.router.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
 import com.foxhole.guard.router.RouterControlStage
@@ -30,98 +24,64 @@ import com.foxhole.guard.router.RouterControlState
 import com.foxhole.guard.router.routerStatusPresentation
 import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.components.CliFlagIcon
-import com.foxhole.guard.ui.cli.components.cliFlagIconSize
+import com.foxhole.guard.router.routerControlText as text
 
 @Composable
-internal fun GuardRouterStatusRows(
-    state: RouterControlState,
-    onProfileClick: (() -> Unit)?,
-    onLocalTrafficClick: (() -> Unit)?
-) {
+internal fun RouterProfileButton(state: RouterControlState, enabled: Boolean, onClick: () -> Unit) {
+    val servers = state.snapshot?.servers.orEmpty()
+    val selected = servers.firstOrNull { it.text("id") == (state.selectedServerId ?: state.snapshot?.desiredServerId) }
+    val label = selected?.text("name") ?: stringResource(R.string.router_choose_profile_title)
+    LocalRouterProfilePicker.current {
+        com.foxhole.guard.ui.cli.home.CliProfileChoiceButton(
+            label = label,
+            protocol = selected?.text("protocol"),
+            ready = enabled && state.controlsAvailable,
+            hasProfiles = servers.isNotEmpty(),
+            expanded = LocalRouterProfileExpanded.current,
+            showFrame = true,
+            onClick = onClick
+        )
+    }
+}
+
+@Composable
+internal fun RouterExclusionBadge(state: RouterControlState, enabled: Boolean, onClick: () -> Unit) {
     val status = routerStatusPresentation(state)
-    val style = MaterialTheme.typography.bodyMedium
-    val colors = LocalGuardRouterColors.current
-    val rowHeight = with(
-        androidx.compose.ui.platform.LocalDensity.current
-    ) { style.lineHeight.toDp() + 8.dp }.coerceAtLeast(40.dp)
-    val profileChevronHeight = cliFlagIconSize(style, 1, 1).height
-    val localTraffic = com.foxhole.guard.router.routerCountryDirectControl(
+    val traffic = com.foxhole.guard.router.routerCountryDirectControl(
         state.preferences,
         state.routerCountryCode,
         state.snapshot
     )
-    val unknown = stringResource(R.string.guard_router_router_review_status_unknown)
-    val rowShape = RoundedCornerShape(CliRadius.control)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val style = MaterialTheme.typography.labelSmall
+    val shape = RoundedCornerShape(CliRadius.control)
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = rowHeight.coerceAtLeast(48.dp))
-                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), rowShape)
-                .clip(rowShape)
-                .clickable(
-                    enabled = onProfileClick != null && state.controlsAvailable,
-                    onClick = { onProfileClick?.invoke() }
-                )
-                .padding(horizontal = 8.dp).semantics(mergeDescendants = true) {},
+            Modifier.clip(shape).clickable(
+                enabled = enabled && state.controlsAvailable && traffic.canChange,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick
+            )
+                .border(1.dp, LocalGuardRouterColors.current.muted, shape).padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Icon(painterResource(R.drawable.lin_profiles), null, Modifier.size(20.dp), tint = colors.muted)
-            Text(
-                stringResource(R.string.router_status_profile),
-                style = style,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-            Text(
-                status.profileName ?: if (status.connected == null) unknown else stringResource(R.string.router_status_no_profile),
-                Modifier.weight(1f),
-                textAlign = TextAlign.End,
-                style = style,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-            if (onProfileClick != null) {
-                Icon(
-                    painterResource(R.drawable.router_status_chevron),
-                    null,
-                    Modifier.size(width = profileChevronHeight * (10f / 18f), height = profileChevronHeight),
-                    tint = colors.muted
-                )
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = rowHeight.coerceAtLeast(48.dp))
-                .clip(rowShape)
-                .clickable(
-                    enabled = onLocalTrafficClick != null && state.controlsAvailable && localTraffic.canChange,
-                    onClick = { onLocalTrafficClick?.invoke() }
-                ).border(
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    rowShape
-                ).padding(horizontal = 8.dp).semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(painterResource(R.drawable.lin_globe), null, Modifier.size(20.dp), tint = colors.muted)
-            Text(
-                stringResource(R.string.router_status_location),
-                Modifier.weight(1f),
-                style = style,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
+            Text(stringResource(R.string.router_exclusion_badge), style = style)
             if (status.countryCode != null) {
-                CliFlagIcon(countryCode = status.countryCode, style = style)
-                Text(status.countryCode, style = style)
+                CliFlagIcon(
+                    countryCode = status.countryCode,
+                    style = style,
+                    modifier = Modifier.semantics { contentDescription = status.countryCode }
+                )
             } else {
                 Text(
-                    if (status.localTraffic == false) stringResource(R.string.router_status_local_off) else unknown,
-                    Modifier.weight(1f),
-                    textAlign = TextAlign.End,
-                    style = style,
-                    color = colors.muted,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    stringResource(
+                        if (status.localTraffic == false) {
+                            R.string.router_status_local_off
+                        } else {
+                            R.string.guard_router_router_review_status_unknown
+                        }
+                    ),
+                    style = style
                 )
             }
         }

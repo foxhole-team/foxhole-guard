@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_run_accept_continue">同意して続行</string>
+    <string name="first_run_hold_hint">使用許諾契約に同意するには、ボタンを1秒間長押ししてください。</string>
+</resources>

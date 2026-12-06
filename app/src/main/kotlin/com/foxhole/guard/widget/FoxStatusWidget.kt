@@ -110,14 +110,4 @@ internal fun foxStatusFrame(
 internal val FOX_STATUS_ANIMATION_KEY: Preferences.Key<Boolean> =
     booleanPreferencesKey("fox_status_animation")
 
-internal val FOX_STATUS_ANIMATION_FRAMES =
-    listOf(
-        R.drawable.fhg_status_frame_1,
-        R.drawable.fhg_status_frame_2,
-        R.drawable.fhg_status_frame_3,
-        R.drawable.fhg_status_frame_4,
-        R.drawable.fhg_status_frame_5,
-        R.drawable.fhg_status_frame_6,
-    )
 private val FOX_STATUS_WIDGET_HEIGHT = 110.dp
-internal const val FOX_STATUS_FRAME_DURATION_MS = 320L

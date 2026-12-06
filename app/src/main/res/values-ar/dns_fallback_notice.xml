@@ -1,0 +1,4 @@
+<resources>
+    <string name="dns_provider_fallback_banner">لم يوفّر مزوّد VPN خادم DNS. يُستخدم %1$s.</string>
+    <string name="dns_provider_missing_banner">لم يوفّر مزوّد VPN خادم DNS.</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="dns_provider_fallback_banner">The VPN provider did not provide a DNS server. Using %1$s.</string>
+    <string name="dns_provider_missing_banner">The VPN provider did not provide a DNS server.</string>
+</resources>

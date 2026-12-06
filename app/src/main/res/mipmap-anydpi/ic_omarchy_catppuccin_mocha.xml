@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/fox_back_omarchy_catppuccin_mocha" />
+    <item android:drawable="@drawable/fox_icon_omarchy_catppuccin_mocha" />
+</layer-list>

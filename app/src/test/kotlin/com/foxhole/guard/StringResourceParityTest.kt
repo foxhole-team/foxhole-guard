@@ -19,7 +19,9 @@ class StringResourceParityTest {
     private val formatPlaceholder =
         Regex("""%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z%]""")
     private val incompleteFoxHoleBrand =
-        Regex("""\bFoxHole\b(?! (?:Guard|Sentinel|Core|DB|Team|mirror|VPN\b|OpenW(?:rt|RT)\b))""")
+        Regex(
+            """\bFoxHole\b(?! (?:Guard|Sentinel|Core|DB|Team|Guide\b|Original\b|الأصلية$|オリジナル$|原版$|mirror|VPN\b|OpenW(?:rt|RT)\b))""",
+        )
     private val bareSentinelBrand = Regex("""(?<!FoxHole )\bSentinel\b""")
     private val umbrellaFoxHoleAllowedKeys = setOf("router_table_version")
     private val bareSentinelAllowedKeys = setOf(

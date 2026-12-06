@@ -22,7 +22,7 @@
     <string name="guard_router_router_ssh_key_loaded">SSH 秘密鍵は、この接続に限って読み込まれています。</string>
     <string name="guard_router_router_ssh_key_passphrase">SSH 鍵のパスフレーズ（設定されている場合）</string>
     <string name="guard_router_router_ssh_key_paste">SSH 鍵を貼り付け</string>
-    <string name="guard_router_router_ssh_manual_setup">OpenWrt の確認 / SSH 設定</string>
+    <string name="guard_router_router_ssh_manual_setup">SSH 設定</string>
     <string name="guard_router_router_ssh_use_password">パスワードを使用</string>
     <string name="guard_router_router_updates_device_download">お使いの端末経由で FoxHole パッケージをダウンロード中</string>
     <string name="guard_router_settings_info">本アプリはローカルネットワークを使用して OpenWrt ルーターを検索し、このスマートフォンからその VPN を管理します。管理をオフにしても、ルーターの VPN は動作し続けます。</string>

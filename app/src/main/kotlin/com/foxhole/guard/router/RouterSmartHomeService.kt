@@ -114,7 +114,7 @@ class RouterSmartHomeService : Service() {
             .setData(identity(epoch)).putExtra(EXTRA_EPOCH, epoch)
         val open = Intent(this, com.foxhole.guard.ui.cli.CliMainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val builder = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.lin_router)
+        val builder = NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.notice_system_router)
             .setContentTitle(
                 getString(if (token == null) R.string.router_smart_title else R.string.router_smart_manual_required)
             )
@@ -127,13 +127,13 @@ class RouterSmartHomeService : Service() {
             val connect = Intent(this, RouterSmartReconnectActivity::class.java).setAction(ACTION_CONNECT)
                 .setData(connectIdentity(epoch, token)).putExtra(EXTRA_EPOCH, epoch).putExtra(EXTRA_TOKEN, token)
             builder.addAction(
-                R.drawable.lin_power,
+                R.drawable.notice_action_start,
                 getString(R.string.router_smart_manual_connect),
                 PendingIntent.getActivity(this, 38416, connect, immutable)
             )
         }
         return builder.addAction(
-            R.drawable.lin_power,
+            R.drawable.notice_action_stop,
             getString(R.string.router_smart_stop),
             PendingIntent.getService(this, 38415, stop, immutable)
         ).build()

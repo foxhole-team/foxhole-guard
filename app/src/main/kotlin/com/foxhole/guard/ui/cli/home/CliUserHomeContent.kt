@@ -2,7 +2,6 @@ package com.foxhole.guard.ui.cli.home
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,28 +13,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.HomeAdditionalInfoCategory
 import com.foxhole.core.model.LanProxyPhase
 import com.foxhole.core.model.TrafficMapUiState
@@ -53,16 +45,18 @@ import com.foxhole.guard.ui.HomeRouteUiState
 import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
-import com.foxhole.guard.ui.cli.LocalCliBottomChromeClearance
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliIcon
 import com.foxhole.guard.ui.cli.components.CliProtocolBadge
 import com.foxhole.guard.ui.cli.components.CliScreenHeaderBottomGap
-import com.foxhole.guard.ui.cli.components.CliSectionPreloader
 import com.foxhole.guard.ui.cli.components.cliDockAlignedActionClearance
 import com.foxhole.guard.ui.cli.map.CliMapOverviewPanel
 import com.foxhole.guard.ui.cli.map.rememberCliMapOverviewState
+import com.foxhole.guard.ui.motion.SoftActionSurface
+import com.foxhole.guard.ui.motion.softButtonInk
+import com.foxhole.guard.ui.motion.softButtonTone
+import com.foxhole.guard.ui.trafficmap.TrafficMapAssets
 
 @Composable
 @Suppress("LongParameterList")
@@ -78,25 +72,16 @@ internal fun CliUserHomeContent(
     onStopProxy: () -> Unit,
     header: @Composable () -> Unit,
     confirmation: @Composable () -> Unit,
-    profileContent: @Composable (Dp) -> Unit,
+    profileContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    var contentTopPx by remember { mutableFloatStateOf(0f) }
-    var profileTopPx by remember { mutableFloatStateOf(0f) }
-    var profileHeightPx by remember { mutableIntStateOf(0) }
-    var contentHeightPx by remember { mutableIntStateOf(0) }
-    val safeHeight = (with(density) { contentHeightPx.toDp() } - LocalCliBottomChromeClearance.current).coerceAtLeast(
-        0.dp
-    )
-    val aboveAnchor = with(density) { (profileTopPx - contentTopPx + profileHeightPx).toDp() } - 8.dp
-    val selectorHeight = minOf(aboveAnchor, safeHeight * 0.75f).coerceAtLeast(0.dp)
+    val category = home.settings.ui.homeAdditionalInfoCategory
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val assets by TrafficMapAssets.state.collectAsStateWithLifecycle()
+    val mapReady = rememberCliHomeMapAssetsReady(category, assets) { TrafficMapAssets.prewarm(context) }
+    val ready = cliHomeAdditionalInfoReady(home.profilesLoaded, home.settingsHydrated, mapReady)
     Column(
         modifier = modifier.fillMaxSize()
-            .onGloballyPositioned {
-                contentTopPx = it.positionInWindow().y
-                contentHeightPx = it.size.height
-            }
             .padding(horizontal = CliSpacing.md),
     ) {
         Column(
@@ -111,7 +96,7 @@ internal fun CliUserHomeContent(
             Column(verticalArrangement = Arrangement.spacedBy(CliSpacing.md)) {
                 confirmation()
                 CliHomeCardPalette(home.settings.ui.themeMode) {
-                    CliUserHomeOverview(home, map, onOpenMap)
+                    CliUserHomeOverview(home, map, onOpenMap, ready)
                     CliUserNetworkSummary(
                         identityChangedAt = identityChangedAt,
                         home = home,
@@ -129,14 +114,7 @@ internal fun CliUserHomeContent(
             onToggleI2p = onToggleI2p,
             onStopProxy = onStopProxy,
             profileContent = {
-                Box(
-                    Modifier.fillMaxWidth().onGloballyPositioned {
-                        profileTopPx = it.positionInWindow().y
-                        profileHeightPx = it.size.height
-                    }
-                ) {
-                    profileContent(selectorHeight)
-                }
+                if (ready) profileContent()
             },
         )
     }
@@ -157,9 +135,10 @@ private fun CliUserConnectionControls(
         modifier = Modifier.fillMaxWidth().testTag(CLI_USER_HOME_BOTTOM_TAG),
         verticalArrangement = Arrangement.spacedBy(CliSpacing.md),
     ) {
-        profileContent()
+        val ready = cliHomeButtonsReady(home.profilesLoaded, home.settingsHydrated)
+        if (ready) profileContent()
         when {
-            !cliHomeButtonsReady(home.profilesLoaded, home.settingsHydrated) -> {
+            !ready -> {
                 if (home.connection.isRouteConnection() || home.connection.isRouteTransition()) {
                     CliUserPrimaryAction(home, subscriptionRefreshInProgress, onPrimaryAction, Modifier.fillMaxWidth())
                 } else {
@@ -180,7 +159,7 @@ private fun CliUserConnectionControls(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CliUserPrimaryAction(home, subscriptionRefreshInProgress, onPrimaryAction, Modifier.weight(1f))
-                    CliUserModeAction(home, onCycleMode, Modifier.weight(1f).heightIn(min = 64.dp))
+                    CliUserModeAction(home, onCycleMode, Modifier.weight(1f).heightIn(min = CliPrimaryHomeButtonHeight))
                 }
             }
             else -> CliUserPrimaryAction(home, subscriptionRefreshInProgress, onPrimaryAction, Modifier.fillMaxWidth())
@@ -206,50 +185,80 @@ internal fun CliUserProfileCard(
     expanded: Boolean = false,
     showFrame: Boolean = true,
 ) {
-    val colors = LocalCliColors.current
     val ready = home.settingsHydrated && profilesLoaded
-    OutlinedButton(
+    CliProfileChoiceButton(
+        label = when {
+            !ready -> stringResource(R.string.user_home_choose_profile)
+            !hasProfiles -> stringResource(R.string.user_home_add_profile)
+            else -> home.activeProfile?.name ?: stringResource(R.string.user_home_choose_profile)
+        },
+        protocol = cliProfileProtocolLabel(home.activeProfile).takeIf {
+            configuredConnectMode(home.settings) != CliConnectMode.TOR
+        },
+        ready = ready,
+        hasProfiles = hasProfiles,
+        expanded = expanded,
+        showFrame = showFrame,
+        modifier = modifier,
+        onClick = onClick
+    )
+}
+
+@Composable
+internal fun CliProfileChoiceButton(
+    label: String,
+    protocol: String?,
+    ready: Boolean,
+    hasProfiles: Boolean,
+    expanded: Boolean,
+    showFrame: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = LocalCliColors.current
+    val face = if (showFrame) softButtonTone(colors.panel, colors.accent, highlighted = expanded) else colors.panel
+    SoftActionSurface(
         onClick = onClick,
+        face = face,
+        ink = softButtonInk(face, colors.fg),
         enabled = ready,
-        contentPadding = PaddingValues(horizontal = userProfileArtPadding(), vertical = 8.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.fg),
-        border = if (showFrame) BorderStroke(1.dp, colors.border) else null,
-        shape = RoundedCornerShape(CliRadius.control),
+        padding = PaddingValues(horizontal = userProfileArtPadding(), vertical = 8.dp),
+        shape = com.foxhole.guard.ui.cli.CliRadius.shape,
+        stationary = true,
+        selected = expanded,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(CLI_HOME_FACTS_TAG),
     ) {
-        CliIcon(
-            id = R.drawable.lin_profiles,
-            contentDescription = null,
-            tint = colors.dim,
-            size = 22.dp,
-            modifier = Modifier.testTag(CLI_USER_HOME_PROFILE_ICON_TAG),
-        )
-        Spacer(Modifier.width(userProfileArtPadding()))
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = when {
-                    !ready -> stringResource(R.string.cli_common_loading)
-                    !hasProfiles -> stringResource(R.string.user_home_add_profile)
-                    else -> home.activeProfile?.name ?: stringResource(R.string.user_home_choose_profile)
-                },
-                style = CliType.body.copy(fontSize = 18.sp),
-                color = colors.fg,
-                maxLines = if (hasProfiles) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Start,
-                modifier = Modifier.weight(1f).testTag(CLI_USER_HOME_PROFILE_TEXT_TAG),
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            CliIcon(
+                id = R.drawable.lin_profiles,
+                contentDescription = null,
+                tint = colors.dim,
+                size = 22.dp,
+                modifier = Modifier.testTag(CLI_USER_HOME_PROFILE_ICON_TAG),
             )
-            if (ready && hasProfiles && configuredConnectMode(home.settings) != CliConnectMode.TOR) {
-                cliProfileProtocolLabel(home.activeProfile)?.let { protocol ->
-                    CliProtocolBadge(protocol, Modifier.padding(start = 6.dp))
+            Spacer(Modifier.width(userProfileArtPadding()))
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = label,
+                    style = CliType.body.copy(fontSize = 18.sp),
+                    color = colors.fg,
+                    maxLines = if (hasProfiles) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.weight(1f).testTag(CLI_USER_HOME_PROFILE_TEXT_TAG),
+                )
+                if (ready && hasProfiles) {
+                    protocol?.let {
+                        CliProtocolBadge(protocol, Modifier.padding(start = 6.dp))
+                    }
                 }
             }
-        }
-        Spacer(Modifier.width(userProfileArtPadding()))
-        if (hasProfiles) {
-            CliUserProfileChevron(expanded = expanded, tint = colors.dim)
-        } else {
-            CliIcon(id = R.drawable.lin_arrow_right, contentDescription = null, tint = colors.dim, size = 20.dp)
+            Spacer(Modifier.width(userProfileArtPadding()))
+            if (hasProfiles) {
+                CliUserProfileChevron(expanded = expanded, tint = colors.dim)
+            } else {
+                CliIcon(id = R.drawable.lin_arrow_right, contentDescription = null, tint = colors.dim, size = 20.dp)
+            }
         }
     }
 }
@@ -262,7 +271,7 @@ private fun CliUserModeAction(home: HomeRouteUiState, onClick: () -> Unit, modif
         label = mode.label,
         icon = if (mode == CliConnectMode.VPN) R.drawable.lin_shield else R.drawable.lin_tor,
         iconOffsetY = 0.dp,
-        color = if (mode == CliConnectMode.VPN) colors.accent else colors.tor,
+        color = colors.dim,
         onClick = onClick,
         modifier = modifier.testTag(CLI_HOME_MODE_ACTION_TAG).semantics { stateDescription = mode.label },
     )
@@ -274,7 +283,7 @@ private fun CliUserI2pAction(home: HomeRouteUiState, onClick: () -> Unit, modifi
     val colors = LocalCliColors.current
     val state = stringResource(if (settings.engaged) R.string.cli_common_on else R.string.cli_common_off)
     CliButton(
-        label = if (settings.relayTransitTraffic) "I2P -R" else "I2P",
+        label = stringResource(if (settings.engaged) R.string.qs_i2p_stop else R.string.qs_i2p_start),
         icon = if (settings.engaged) R.drawable.lin_player_stop else R.drawable.lin_player_play,
         iconOffsetY = 0.dp,
         color = if (settings.engaged) colors.i2p else colors.dim,
@@ -301,23 +310,23 @@ private fun CliUserPrimaryAction(
         iconOffsetY = 0.dp,
         onClick = onPrimaryAction,
         enabled = connected || busy || (canStart && !subscriptionRefreshInProgress),
-        modifier = modifier.heightIn(min = 64.dp).testTag(CLI_HOME_PRIMARY_ACTION_TAG),
+        modifier = modifier.heightIn(min = CliPrimaryHomeButtonHeight).testTag(CLI_HOME_PRIMARY_ACTION_TAG),
         color = if (connected || busy) colors.err else colors.ok,
     )
 }
 
 @Composable
-private fun CliUserHomeOverview(home: HomeRouteUiState, map: TrafficMapUiState, onOpenMap: () -> Unit) {
+private fun CliUserHomeOverview(home: HomeRouteUiState, map: TrafficMapUiState, onOpenMap: () -> Unit, ready: Boolean) {
     val colors = LocalCliColors.current
     val category = home.settings.ui.homeAdditionalInfoCategory
     val showMap = category == HomeAdditionalInfoCategory.MAP
-    if (!cliHomeButtonsReady(home.profilesLoaded, home.settingsHydrated)) {
+    if (!ready) {
         Box(
-            Modifier.fillMaxWidth().height(
-                220.dp
-            ).testTag(if (showMap) CLI_USER_HOME_MAP_TAG else CLI_USER_HOME_ROUTE_TAG)
+            Modifier.fillMaxWidth().height(220.dp)
+                .testTag(if (showMap) CLI_USER_HOME_MAP_TAG else CLI_USER_HOME_ROUTE_TAG),
+            contentAlignment = Alignment.Center
         ) {
-            CliSectionPreloader(text = stringResource(R.string.cli_common_loading_data))
+            if (showMap) com.foxhole.guard.ui.motion.FoxLoadingMark(colors.accent, Modifier.size(28.dp))
         }
         return
     }
@@ -340,7 +349,7 @@ private fun CliUserHomeOverview(home: HomeRouteUiState, map: TrafficMapUiState, 
         Card(
             onClick = onOpenMap,
             colors = CardDefaults.cardColors(containerColor = colors.panel),
-            shape = RoundedCornerShape(20.dp),
+            shape = CliRadius.shape,
             modifier = Modifier.testTag(CLI_USER_HOME_MAP_TAG),
         ) {
             Column(

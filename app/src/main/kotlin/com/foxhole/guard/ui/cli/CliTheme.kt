@@ -9,8 +9,10 @@ import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -24,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -39,6 +42,7 @@ import com.foxhole.core.model.AccentColor
 import com.foxhole.core.model.PanelAppearance
 import com.foxhole.core.model.ThemeMode
 import com.foxhole.guard.R
+import com.foxhole.guard.ui.motion.outlineSurfaces
 
 internal val CliNeonBlue = Color(0xFF2FD9F2)
 
@@ -110,11 +114,38 @@ data class CliColors(
 
 val LocalCliColors = staticCompositionLocalOf { CliColors() }
 
+internal val LocalCliOutlineMode = staticCompositionLocalOf { false }
+internal val LocalCliOutlineOnly = staticCompositionLocalOf { false }
+
 internal val LocalCliNight = staticCompositionLocalOf { false }
 
 @Composable
 @ReadOnlyComposable
-internal fun guardFoxArtwork(): Int = if (LocalCliNight.current) R.drawable.foxhole_night else R.drawable.fox_brand
+internal fun guardFoxArtwork(fullBody: Boolean = false): Int {
+    val style = com.foxhole.guard.ui.launcher.LocalFoxCoat.current
+    val pair = when {
+        style.night && style.monoFur -> R.drawable.fox_mark_night to R.drawable.fox_body_night
+        style.night -> R.drawable.fox_mark_night_natural to R.drawable.fox_body_night_natural
+        else -> com.foxhole.guard.ui.launcher.foxCoatArtwork[style.tone.toArgb() and 0xffffff]
+            ?: foxPaletteArtwork[com.foxhole.guard.ui.cli.palette.LocalGuardPalette.current?.id]
+            ?: (R.drawable.fox_brand to R.drawable.fox_foxhole_existing)
+    }
+    return if (fullBody) pair.second else pair.first
+}
+
+private val foxPaletteArtwork = mapOf(
+    "foxhole.mint-arcade-night" to (R.drawable.fox_mark_foxhole_mint_arcade_night to R.drawable.fox_foxhole_mint_arcade_night),
+    "foxhole.mint-arcade-day" to (R.drawable.fox_mark_foxhole_mint_arcade_day to R.drawable.fox_foxhole_mint_arcade_day),
+    "omarchy.catppuccin-mocha" to (R.drawable.fox_mark_omarchy_catppuccin_mocha to R.drawable.fox_omarchy_catppuccin_mocha),
+    "omarchy.everforest" to (R.drawable.fox_mark_omarchy_everforest to R.drawable.fox_omarchy_everforest),
+    "omarchy.white" to (R.drawable.fox_mark_omarchy_white to R.drawable.fox_omarchy_white),
+    "omarchy.flexoki-light" to (R.drawable.fox_mark_omarchy_flexoki_light to R.drawable.fox_omarchy_flexoki_light),
+    "omarchy.catppuccin-latte" to (R.drawable.fox_mark_omarchy_catppuccin_latte to R.drawable.fox_omarchy_catppuccin_latte),
+    "omarchy.rose-pine-dawn" to (R.drawable.fox_mark_omarchy_rose_pine_dawn to R.drawable.fox_omarchy_rose_pine_dawn),
+    "omarchy.tokyo-night" to (R.drawable.fox_mark_omarchy_tokyo_night to R.drawable.fox_omarchy_tokyo_night),
+    "omarchy.nord" to (R.drawable.fox_mark_omarchy_nord to R.drawable.fox_omarchy_nord),
+    "omarchy.gruvbox" to (R.drawable.fox_mark_omarchy_gruvbox to R.drawable.fox_omarchy_gruvbox),
+)
 
 val LocalCliPanelAppearance = staticCompositionLocalOf { PanelAppearance.STANDARD }
 
@@ -181,10 +212,18 @@ object CliRadius {
     val hairline = 1.dp
     val pixel = 2.dp
     val indicator = 4.dp
-    val control = 6.dp
-    val panel = 8.dp
-    val modal = 12.dp
-    val sheet = 24.dp
+    val control = 2.dp
+    val panel = control
+    val modal = control
+    val sheet = control
+    internal val shape = RoundedCornerShape(control)
+    internal val materialShapes = Shapes(
+        extraSmall = shape,
+        small = shape,
+        medium = shape,
+        large = shape,
+        extraLarge = shape,
+    )
 }
 
 private val Tiny5Family = FontFamily(Font(R.font.tiny5_regular))
@@ -454,7 +493,7 @@ object CliType {
         get() = LocalCliType.current.button
 }
 
-internal val CliWarmDarkColors = CliColors().withAccentHue(CliAutoGreen, light = false)
+internal val CliWarmDarkColors = CliColors().withAccentHue(CliGuardOrange, light = false)
 
 internal val CliLightColors = CliColors(
     bg = Color(0xFFF2E8D5),
@@ -490,7 +529,7 @@ internal val CliLightColors = CliColors(
         grid = Color(0xFFB7A17D),
         marker = Color(0xFF2A2118),
     ),
-).withAccentHue(Color(0xFF27723B), light = true)
+).withAccentHue(Color(0xFFA94E00), light = true)
 
 @Composable
 @ReadOnlyComposable
@@ -559,7 +598,7 @@ internal fun cliColorsFor(
         ThemeMode.OLED -> return cliMonochromeColors(light = false)
         ThemeMode.LIGHT -> CliLightColors
     }
-    val resolvedAccent = if (accent == AccentColor.AUTO) AccentColor.GREEN else accent
+    val resolvedAccent = if (accent == AccentColor.AUTO) AccentColor.ORANGE else accent
     val hues = if (light) LightAccentHues else DarkAccentHues
     val hue = hues.getValue(resolvedAccent)
     return base.withAccentHue(hue, light)
@@ -670,6 +709,7 @@ fun CliTheme(
     pixelArtEnabled: Boolean = true,
     monochromeEnabled: Boolean = false,
     hideHints: Boolean = true,
+    outlineMode: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val resolvedThemeMode = cliResolvedThemeMode(themeMode)
@@ -678,7 +718,8 @@ fun CliTheme(
     val systemDark = isSystemInDarkTheme()
     val dynamicPalette = !monochromeEnabled && themeMode == ThemeMode.SYSTEM &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val dynamicScheme = remember(dynamicPalette, systemDark, context) {
+    val configuration = LocalConfiguration.current
+    val dynamicScheme = remember(dynamicPalette, systemDark, context, configuration) {
         if (dynamicPalette) {
             if (systemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {
@@ -689,7 +730,7 @@ fun CliTheme(
     val colors = remember(resolvedThemeMode, accentColor, dynamicScheme, monochromeEnabled) {
         dynamicScheme?.let { scheme ->
             cliColorsFromDynamicScheme(scheme, light)
-        } ?: cliColorsFor(resolvedThemeMode, accentColor, monochromeEnabled)
+        } ?: cliColorsFor(resolvedThemeMode, if (themeMode == ThemeMode.SYSTEM) AccentColor.AUTO else accentColor, monochromeEnabled)
     }
     val scheme = dynamicScheme ?: remember(resolvedThemeMode, accentColor, colors) {
         if (resolvedThemeMode == ThemeMode.OLED) cliNightScheme(colors) else cliSchemeFor(colors, light)
@@ -697,6 +738,8 @@ fun CliTheme(
     CompositionLocalProvider(
         LocalCliMonochrome provides (monochromeEnabled || resolvedThemeMode == ThemeMode.OLED),
         LocalCliColors provides colors,
+        LocalCliOutlineMode provides outlineMode,
+        LocalCliOutlineOnly provides (outlineMode && themeMode != ThemeMode.SYSTEM),
         LocalCliNight provides (resolvedThemeMode == ThemeMode.OLED),
         LocalCliPanelAppearance provides resolvedAppearance,
         LocalCliDynamicColors provides (dynamicScheme != null),
@@ -704,6 +747,10 @@ fun CliTheme(
         LocalCliPixelArtEnabled provides pixelArtEnabled,
         LocalHideHints provides hideHints,
     ) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(
+            colorScheme = if (themeMode == ThemeMode.SYSTEM) scheme else scheme.outlineSurfaces(outlineMode, colors.bg),
+            shapes = CliRadius.materialShapes,
+            content = content
+        )
     }
 }

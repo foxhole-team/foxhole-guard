@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_device_offline">Gerät offline</string>
+    <string name="guide_offline_detail">Stelle eine Internetverbindung her, um den Leitfaden zu laden.</string>
+</resources>

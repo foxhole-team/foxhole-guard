@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -39,6 +40,7 @@ import com.foxhole.core.model.Settings
 import com.foxhole.core.model.ThemeMode
 import com.foxhole.core.model.TrafficMode
 import com.foxhole.core.model.TunStack
+import com.foxhole.core.model.appearanceUiState
 import com.foxhole.guard.R
 import com.foxhole.guard.router.ui.GuardRouterManagementScreen
 import com.foxhole.guard.ui.HomeViewModel
@@ -76,9 +78,13 @@ import com.foxhole.guard.ui.cli.components.CliStringSetSaver
 import com.foxhole.guard.ui.cli.components.CliToggleRow
 import com.foxhole.guard.ui.cli.components.LocalCliIconMetricOverrides
 import com.foxhole.guard.ui.cli.components.LocalCliPanelRowContentOffset
+import com.foxhole.guard.ui.cli.components.cliPanelRowContentPadding
 import com.foxhole.guard.ui.cli.help.GuardHelpState
 import com.foxhole.guard.ui.cli.help.rememberGuardHelpState
 import com.foxhole.guard.ui.cli.logs.CliLogsScreen
+import com.foxhole.guard.ui.cli.palette.GuardPaletteAccentRow
+import com.foxhole.guard.ui.cli.palette.GuardPaletteRow
+import com.foxhole.guard.ui.cli.palette.LocalGuardPalette
 import com.foxhole.guard.ui.cli.stats.CliStatsScreen
 import com.foxhole.guard.ui.onAccentColorSelected
 import com.foxhole.guard.ui.onAtomicConnectionChanged
@@ -91,7 +97,6 @@ import com.foxhole.guard.ui.onInterfaceModeSelected
 import com.foxhole.guard.ui.onLatencyProbeMethodSelected
 import com.foxhole.guard.ui.onLocalProxyLanAccessChanged
 import com.foxhole.guard.ui.onLocaleSelected
-import com.foxhole.guard.ui.onMonochromeEnabledChanged
 import com.foxhole.guard.ui.onMtuChanged
 import com.foxhole.guard.ui.onPixelArtEnabledChanged
 import com.foxhole.guard.ui.onPreferIpv6Changed
@@ -174,6 +179,7 @@ internal fun CliSettingsScreen(
                     helpState = helpState,
                     viewModel = viewModel,
                     onBack = closeSubScreen,
+                    onOpenRouter = onOpenRouter,
                     modifier = Modifier
                         .statusBarsPadding()
                         .offset(y = -CliTopBarLift)
@@ -305,7 +311,7 @@ private fun CliSettingsRootColumn(
                 onProxyServerEnabledChanged = viewModel::onLocalProxyLanAccessChanged,
                 onOpenWebApps = { onOpenSub(SUB_WEBAPPS) },
                 onOpenProxyServer = { onOpenSub(SUB_LAN_PROXY) },
-                onOpenRouter = { onOpenSub(SUB_ROUTER) },
+                onOpenRouter = { onOpenSub(SUB_ROUTER_ADDON) },
             )
             Spacer(modifier = Modifier.height(CliSpacing.sm))
             if (expert) {
@@ -339,12 +345,14 @@ private fun CliSettingsRootColumn(
 @Composable
 private fun CliCfgSubScreen(
     key: String,
+    onOpenRouter: () -> Unit,
     helpState: GuardHelpState,
     viewModel: HomeViewModel,
     onBack: () -> Unit,
     modifier: Modifier,
 ) {
     when (key) {
+        SUB_ROUTER_ADDON -> com.foxhole.guard.router.ui.GuardRouterAddonSettings(modifier, onOpenRouter)
         SUB_ROUTER -> GuardRouterManagementScreen(onBack = onBack, modifier = modifier)
         SUB_DNS_BYPASS -> CliDnsBypassAppsScreen(viewModel, modifier)
         SUB_TOR -> CliTorSubScreen(viewModel, modifier)
@@ -372,6 +380,7 @@ private fun CliCfgSubScreen(
     }
 }
 
+private const val SUB_ROUTER_ADDON = "router_addon"
 private const val SUB_ROUTER = "openwrt_router"
 private const val SUB_DNS_BYPASS = "dns_bypass"
 private const val SUB_TOR = "tor"
@@ -573,41 +582,11 @@ private fun CliApplicationSection(
         CliRowDivider()
         CliInterfaceModeRow(settings.ui.interfaceMode, viewModel::onInterfaceModeSelected)
         CliRowDivider()
-        CliHideHintsSettingsRow(settings.ui.hideHints, viewModel::onHideHintsChanged)
+        com.foxhole.guard.ui.cli.palette.GuardViewStyleRow()
         CliRowDivider()
-        val systemAppearanceLabel = stringResource(R.string.cli_cfg_appearance_system)
-        val darkAppearanceLabel = stringResource(R.string.cli_cfg_appearance_dark)
-        val oledAppearanceLabel = stringResource(R.string.cli_cfg_appearance_oled)
-        val lightAppearanceLabel = stringResource(R.string.cli_cfg_appearance_light)
-        val appearanceLabel = { themeMode: ThemeMode ->
-            themeModeLabel(
-                themeMode,
-                systemAppearanceLabel,
-                darkAppearanceLabel,
-                oledAppearanceLabel,
-                lightAppearanceLabel,
-            )
-        }
-        CliDropdownRow(
-            label = stringResource(R.string.cli_cfg_appearance),
-            icon = R.drawable.lin_star,
-            value = appearanceLabel(settings.ui.themeMode),
-            options = ThemeMode.entries.map { themeMode ->
-                CliDropdownOption(
-                    id = themeMode.name,
-                    label = appearanceLabel(themeMode),
-                    icon = themeModeIcon(themeMode),
-                )
-            },
-            selectedId = settings.ui.themeMode.name,
-            onSelect = { id ->
-                viewModel.onThemeSelected(ThemeMode.valueOf(id))
-            },
-            showSelectedOptionIcon = true,
-        )
-        CliRowDivider()
-        val tiny5 = stringResource(R.string.cli_font_tiny5)
-        val jetBrainsMono = stringResource(R.string.cli_font_jetbrains_mono)
+        val sample = stringResource(R.string.cli_font_sample)
+        val tiny5 = "$sample ${stringResource(R.string.cli_font_tiny5)}"
+        val jetBrainsMono = "$sample ${stringResource(R.string.cli_font_jetbrains_mono)}"
         CliDropdownRow(
             label = stringResource(R.string.cli_cfg_pixel_art),
             value = if (settings.ui.pixelArtEnabled) tiny5 else jetBrainsMono,
@@ -617,18 +596,16 @@ private fun CliApplicationSection(
             ),
             selectedId = settings.ui.pixelArtEnabled.toString(),
             onSelect = { viewModel.onPixelArtEnabledChanged(it.toBooleanStrict()) },
-            icon = R.drawable.lin_terminal,
+            icon = R.drawable.lin_typography,
         )
         CliRowDivider()
-        if (settings.ui.themeMode != ThemeMode.OLED) {
-            CliAccentColorRow(viewModel = viewModel, settings = settings)
+        GuardPaletteRow(settings.ui.appearanceUiState(), viewModel::onThemeSelected)
+        CliRowDivider()
+        if (LocalGuardPalette.current != null) {
+            GuardPaletteAccentRow()
             CliRowDivider()
-            CliToggleRow(
-                label = stringResource(R.string.cli_cfg_monochrome),
-                checked = settings.ui.monochromeEnabled,
-                onToggle = viewModel::onMonochromeEnabledChanged,
-                icon = R.drawable.lin_star,
-            )
+        } else {
+            CliAccentColorRow(viewModel = viewModel, settings = settings)
             CliRowDivider()
         }
         CliHomeAdditionalInfoRows(viewModel = viewModel, settings = settings)
@@ -637,6 +614,7 @@ private fun CliApplicationSection(
             CliTerminalClearRows()
             CliRowDivider()
         }
+        com.foxhole.guard.ui.launcher.LauncherPicker(LocalGuardPalette.current?.id ?: "foxhole.existing")
         CliActionRow(
             label = stringResource(R.string.cli_cfg_widgets),
             icon = R.drawable.lin_home,
@@ -696,15 +674,6 @@ private fun CliHomeAdditionalInfoRows(
     viewModel: HomeViewModel,
     settings: Settings,
 ) {
-    if (settings.ui.interfaceMode == InterfaceMode.EXPERT) {
-        CliToggleRow(
-            label = stringResource(R.string.cli_cfg_home_additional_info),
-            checked = settings.ui.showHomeAdditionalInfo,
-            onToggle = viewModel::onShowHomeAdditionalInfoChanged,
-            icon = R.drawable.lin_home,
-        )
-        CliRowDivider()
-    }
     val mapLabel = stringResource(R.string.cli_cfg_home_additional_info_map)
     val routeLabel = stringResource(R.string.cli_cfg_home_additional_info_route)
     val categoryLabel = { category: HomeAdditionalInfoCategory ->
@@ -734,6 +703,15 @@ private fun CliHomeAdditionalInfoRows(
         enabled = settings.ui.interfaceMode == InterfaceMode.USER || settings.ui.showHomeAdditionalInfo,
         showSelectedOptionIcon = true,
     )
+    if (settings.ui.interfaceMode == InterfaceMode.EXPERT) {
+        CliRowDivider()
+        CliToggleRow(
+            label = stringResource(R.string.cli_cfg_home_additional_info),
+            checked = settings.ui.showHomeAdditionalInfo,
+            onToggle = viewModel::onShowHomeAdditionalInfoChanged,
+            icon = R.drawable.lin_home,
+        )
+    }
 }
 
 @Composable
@@ -889,28 +867,8 @@ private fun localeLabel(
     AppLocale.AR -> arabicLabel
 }
 
-private fun themeModeLabel(
-    themeMode: ThemeMode,
-    systemLabel: String,
-    darkLabel: String,
-    oledLabel: String,
-    lightLabel: String,
-): String = when (themeMode) {
-    ThemeMode.SYSTEM -> systemLabel
-    ThemeMode.DARK -> darkLabel
-    ThemeMode.OLED -> oledLabel
-    ThemeMode.LIGHT -> lightLabel
-}
-
-private fun themeModeIcon(themeMode: ThemeMode): Int = when (themeMode) {
-    ThemeMode.SYSTEM -> R.drawable.lin_star
-    ThemeMode.DARK -> R.drawable.lin_incognito
-    ThemeMode.OLED -> R.drawable.lin_terminal
-    ThemeMode.LIGHT -> R.drawable.lin_globe
-}
-
 @Composable
-private fun CliAccentColorRow(viewModel: HomeViewModel, settings: Settings) {
+internal fun CliAccentColorRow(viewModel: HomeViewModel, settings: Settings) {
     val colors = LocalCliColors.current
     val resolvedThemeMode = cliResolvedThemeMode(settings.ui.themeMode)
     val autoLabel = stringResource(R.string.cli_cfg_accent_auto)
@@ -933,6 +891,31 @@ private fun CliAccentColorRow(viewModel: HomeViewModel, settings: Settings) {
             AccentColor.WHITE -> whiteLabel
         }
     }
+    val systemAccent = settings.ui.themeMode == ThemeMode.SYSTEM
+    if (com.foxhole.guard.ui.cli.LocalCliNight.current || systemAccent) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).cliPanelRowContentPadding(),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+        ) {
+            com.foxhole.guard.ui.cli.components.CliRowLeadingIcon(R.drawable.lin_star, colors.dim)
+            androidx.compose.material3.Text(
+                stringResource(R.string.cli_cfg_accent),
+                Modifier.weight(1f),
+                style = com.foxhole.guard.ui.cli.cliRowTextStyle(),
+                color = colors.dim
+            )
+            if (systemAccent && com.foxhole.guard.ui.cli.LocalCliDynamicColors.current) {
+                com.foxhole.guard.ui.cli.components.CliPaletteSwatches(listOf(colors.accent))
+            }
+            androidx.compose.material3.Text(
+                if (systemAccent) autoLabel else stringResource(R.string.cli_palette_accent_default),
+                color = colors.fg,
+                style = com.foxhole.guard.ui.cli.cliRowTextStyle()
+            )
+        }
+        return
+    }
     CliDropdownRow(
         label = stringResource(R.string.cli_cfg_accent),
         icon = R.drawable.lin_star,
@@ -941,12 +924,10 @@ private fun CliAccentColorRow(viewModel: HomeViewModel, settings: Settings) {
             CliDropdownOption(
                 id = accent.name,
                 label = accentLabel(accent),
-                swatch =
-                if (accent == AccentColor.AUTO) {
-                    colors.accent
-                } else {
+                preview = listOf(
                     cliAccentSwatch(resolvedThemeMode, accent)
-                },
+                ),
+
             )
         },
         selectedId = settings.ui.accentColor.name,

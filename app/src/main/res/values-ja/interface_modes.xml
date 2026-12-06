@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="interface_mode_title">インターフェース</string>
-    <string name="interface_mode_user">ユーザー</string>
-    <string name="interface_mode_expert">エキスパート</string>
+    <string name="interface_mode_title">インターフェースの種類</string>
+    <string name="interface_mode_user">標準</string>
+    <string name="interface_mode_expert">詳細</string>
     <string name="interface_mode_description">インターフェースを変更しても、接続と詳細設定は維持されます。</string>
     <string name="user_home_choose_profile">プロファイルを選択</string>
     <string name="user_home_add_profile">VPN プロファイルを追加</string>

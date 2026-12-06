@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.foxhole.guard.R
 import com.foxhole.guard.router.ui.RouterPixelLoader
+import com.foxhole.guard.ui.cli.CliRadius
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -54,10 +55,16 @@ internal fun RouterUpdateNoticeScreen(entry: RouterUpdateEntry, dismiss: () -> U
 
 @Composable
 private fun RouterNoticeReview.Dialog(percent: Int?, dismiss: () -> Unit) {
+    val modal = com.foxhole.guard.ui.motion.modalAppearance()
+    val shape = androidx.compose.material3.AlertDialogDefaults.shape
     AlertDialog(
+        shape = shape,
+        containerColor = modal.surface,
+        textContentColor = modal.secondary,
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.guard_router_router_updates_title)) },
         text = {
+            com.foxhole.guard.ui.motion.ModalWindowDim(modal.scrim)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 version?.takeUnless { done }?.let {
                     Text(
@@ -75,7 +82,7 @@ private fun RouterNoticeReview.Dialog(percent: Int?, dismiss: () -> Unit) {
         },
         confirmButton = {
             if (!done) {
-                TextButton(enabled = !busy, onClick = {
+                TextButton(shape = CliRadius.shape, enabled = !busy, onClick = {
                     request = if (!ready) Request.READ else if (plan == null) Request.PLAN else Request.CONFIRM
                     attempt++
                 }) {
@@ -93,7 +100,9 @@ private fun RouterNoticeReview.Dialog(percent: Int?, dismiss: () -> Unit) {
                 }
             }
         },
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(android.R.string.cancel)) } }
+        dismissButton = {
+            TextButton(shape = CliRadius.shape, onClick = dismiss) { Text(stringResource(android.R.string.cancel)) }
+        }
     )
 }
 

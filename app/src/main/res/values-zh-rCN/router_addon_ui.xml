@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guard_router_addon_settings_title">OpenWRT 设置</string>
+    <string name="guard_router_addon_settings_title">扩展设置</string>
+    <string name="router_open_interface">打开管理界面</string>
 </resources>

@@ -161,7 +161,7 @@ internal data class CliTerminalStrings(
 private enum class CliProgressLeg { VPN, TOR, I2P, DISCONNECT, GEO }
 
 private const val TERMINAL_MAX_LINES = 120
-private const val WELCOME_LINE_PREFIX = "FoxHole Guard \u00b7 "
+private const val WELCOME_LINE_PREFIX = "FOXHOLE GUARD \u00b7 "
 private const val LEGACY_WELCOME_LINE_PREFIX = "\u273b $WELCOME_LINE_PREFIX"
 private const val BOOT_NOTICE_LINE_ID = Long.MIN_VALUE
 private const val COLD_START_HOLD_LIMIT = TERMINAL_MAX_LINES
@@ -296,8 +296,8 @@ internal class CliTerminalState(
         } else {
             restored.filterNot { line ->
                 line.text == strings.bootReady ||
-                    line.text.startsWith(WELCOME_LINE_PREFIX) ||
-                    line.text.startsWith(LEGACY_WELCOME_LINE_PREFIX)
+                    line.text.startsWith(WELCOME_LINE_PREFIX, ignoreCase = true) ||
+                    line.text.startsWith(LEGACY_WELCOME_LINE_PREFIX, ignoreCase = true)
             }
         }
         if (!coldStartHeld) {
@@ -1100,7 +1100,7 @@ internal class CliTerminalState(
 }
 
 internal fun isCliWelcomeLine(text: String): Boolean =
-    text.startsWith(WELCOME_LINE_PREFIX) || text.startsWith(LEGACY_WELCOME_LINE_PREFIX)
+    text.startsWith(WELCOME_LINE_PREFIX, ignoreCase = true) || text.startsWith(LEGACY_WELCOME_LINE_PREFIX, ignoreCase = true)
 
 private fun welcomeLine(versionName: String): String = "${WELCOME_LINE_PREFIX}v$versionName"
 

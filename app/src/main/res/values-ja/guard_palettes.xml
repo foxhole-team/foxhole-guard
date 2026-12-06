@@ -1,0 +1,12 @@
+<resources>
+    <string name="cli_palette_legacy_mode">外観モード</string>
+    <string name="cli_palette_label">パレット</string>
+    <string name="cli_palette_existing">FoxHole Original テーマ</string>
+    <string name="cli_palette_unavailable">保存済みのパレットは利用できません。</string>
+    <string name="cli_palette_save_error">パレットを保存できませんでした。もう一度お試しください。</string>
+    <string name="cli_palette_accent_default">パレットの既定値</string>
+    <string name="cli_palette_accent_mint">ミント</string>
+    <string name="cli_palette_accent_coral">コーラル</string>
+    <string name="cli_palette_accent_gold">ゴールド</string>
+    <string name="cli_palette_accent_blue">ブルー</string>
+</resources>

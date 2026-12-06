@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guard_map_active_connections">アクティブな接続</string>
+    <string name="guard_map_active_connections">アクティビティ</string>
     <string name="guard_expert_disconnected">未接続</string>
     <string name="guard_expert_connected_to">%1$s に接続済み</string>
     <string name="guard_activity_dock_shortcut">ドックにショートカットを表示</string>

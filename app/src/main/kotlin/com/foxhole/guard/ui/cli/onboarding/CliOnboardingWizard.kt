@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,17 +38,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foxhole.core.model.AppLocale
-import com.foxhole.core.model.ThemeMode
 import com.foxhole.guard.R
 import com.foxhole.guard.runtime.RemoteUpdatePhase
+import com.foxhole.guard.ui.FoxholeBannerEvent
+import com.foxhole.guard.ui.FoxholeBannerTone
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.OnboardingDownload
 import com.foxhole.guard.ui.OnboardingDownloadState
 import com.foxhole.guard.ui.OnboardingProgress
+import com.foxhole.guard.ui.about.LicenseHold
+import com.foxhole.guard.ui.about.WelcomeBrand
 import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
+import com.foxhole.guard.ui.cli.LocalCliNoticeSink
 import com.foxhole.guard.ui.cli.cliDisplayStyle
 import com.foxhole.guard.ui.cli.cliSlide
 import com.foxhole.guard.ui.cli.components.CliButton
@@ -59,15 +62,14 @@ import com.foxhole.guard.ui.cli.components.CliDropdownRow
 import com.foxhole.guard.ui.cli.components.CliIcon
 import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliPixelProgressBar
-import com.foxhole.guard.ui.cli.components.CliRejectFeedback
 import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.CliToggleRow
 import com.foxhole.guard.ui.cli.components.LocalCliInfoSheetBodyIconVisible
-import com.foxhole.guard.ui.cli.components.cliDashedBorder
 import com.foxhole.guard.ui.cli.components.cliMarchingBorder
-import com.foxhole.guard.ui.cli.components.cliRejectShake
-import com.foxhole.guard.ui.cli.components.rememberCliRejectFeedback
 import com.foxhole.guard.ui.cli.fox.CliFoxHero
+import com.foxhole.guard.ui.cli.palette.GuardPaletteAccentRow
+import com.foxhole.guard.ui.cli.palette.GuardPaletteRow
+import com.foxhole.guard.ui.cli.palette.LocalGuardPalette
 import com.foxhole.guard.ui.cli.settings.CliInterfaceModeRow
 import com.foxhole.guard.ui.onInterfaceModeSelected
 import com.foxhole.guard.ui.onLocaleSelected
@@ -77,7 +79,6 @@ import com.foxhole.guard.ui.onOnboardingSkipped
 import com.foxhole.guard.ui.onPixelArtEnabledChanged
 import com.foxhole.guard.ui.onThemeSelected
 import com.foxhole.guard.ui.onboardingProgress
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun CliOnboardingWizard(viewModel: HomeViewModel) {
@@ -88,13 +89,12 @@ internal fun CliOnboardingWizard(viewModel: HomeViewModel) {
     var choices by rememberSaveable(stateSaver = OnboardingWizardChoicesSaver) {
         mutableStateOf(OnboardingWizardChoices())
     }
-    val licenseRejectFeedback = rememberCliRejectFeedback()
-    val feedbackScope = rememberCoroutineScope()
-    var licenseValidationError by rememberSaveable { mutableStateOf(false) }
+    val noticeSink = LocalCliNoticeSink.current
+    val holdHint = stringResource(R.string.first_run_hold_hint)
     var skipSetupConfirmationOpen by rememberSaveable { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalCliInfoSheetBodyIconVisible provides false) {
-        if (skipSetupConfirmationOpen) {
+        if (skipSetupConfirmationOpen && choices.licenseAccepted) {
             CliConfirmSheet(
                 title = stringResource(R.string.cli_wizard_skip),
                 question = stringResource(R.string.cli_wizard_skip_note),
@@ -102,13 +102,7 @@ internal fun CliOnboardingWizard(viewModel: HomeViewModel) {
                 confirmLabel = stringResource(R.string.cli_wizard_skip),
                 onConfirm = {
                     skipSetupConfirmationOpen = false
-                    if (choices.licenseAccepted) {
-                        viewModel.onOnboardingSkipped(licenseAccepted = choices.licenseAccepted)
-                    } else {
-                        step = LICENSE_STEP
-                        licenseValidationError = true
-                        feedbackScope.launch { licenseRejectFeedback.play() }
-                    }
+                    viewModel.onOnboardingSkipped(licenseAccepted = choices.licenseAccepted)
                 },
                 onDismiss = { skipSetupConfirmationOpen = false },
             )
@@ -122,40 +116,31 @@ internal fun CliOnboardingWizard(viewModel: HomeViewModel) {
                 .navigationBarsPadding()
                 .padding(CliSpacing.md),
         ) {
-            WizardHeader()
+            if (step == LICENSE_STEP) WelcomeBrand(Modifier.align(Alignment.CenterHorizontally)) else WizardHeader()
             Spacer(modifier = Modifier.height(CliSpacing.sm))
             WizardStepContent(
                 step = step,
                 viewModel = viewModel,
                 progress = progress,
                 choices = choices,
-                licenseValidationError = licenseValidationError,
-                licenseRejectFeedback = licenseRejectFeedback,
-                onChoicesChange = { next ->
-                    choices = next
-                    if (next.licenseAccepted) licenseValidationError = false
-                },
+                onChoicesChange = { choices = it },
                 modifier = Modifier.weight(1f),
             )
 
             Spacer(modifier = Modifier.height(CliSpacing.sm))
             WizardFooter(
                 step = step,
-                canContinue = wizardCanContinue(step, choices, progress),
+                canContinue = step != DOWNLOAD_STEP || progress.finished,
+                onLicenseHint = { noticeSink?.invoke(FoxholeBannerEvent(holdHint, FoxholeBannerTone.INFO)) },
                 onBack = { step -= 1 },
                 onContinue = {
                     when (step) {
                         LICENSE_STEP -> {
-                            if (choices.licenseAccepted) {
-                                licenseValidationError = false
-                                if (settingsState.settings.ui.onboardingCompleted) {
-                                    viewModel.onOnboardingSkipped(licenseAccepted = choices.licenseAccepted)
-                                } else {
-                                    step = COMPONENTS_STEP
-                                }
+                            choices = choices.copy(licenseAccepted = true)
+                            if (settingsState.settings.ui.onboardingCompleted) {
+                                viewModel.onOnboardingSkipped(licenseAccepted = true)
                             } else {
-                                licenseValidationError = true
-                                feedbackScope.launch { licenseRejectFeedback.play() }
+                                step = COMPONENTS_STEP
                             }
                         }
                         DATA_STEP -> {
@@ -183,8 +168,6 @@ private fun WizardStepContent(
     viewModel: HomeViewModel,
     progress: OnboardingProgress,
     choices: OnboardingWizardChoices,
-    licenseValidationError: Boolean,
-    licenseRejectFeedback: CliRejectFeedback,
     onChoicesChange: (OnboardingWizardChoices) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -199,13 +182,7 @@ private fun WizardStepContent(
             modifier = Modifier.fillMaxSize().clipToBounds(),
         ) { currentStep ->
             when (currentStep) {
-                LICENSE_STEP -> WizardLicenseStep(
-                    viewModel = viewModel,
-                    accepted = choices.licenseAccepted,
-                    validationError = licenseValidationError,
-                    rejectFeedback = licenseRejectFeedback,
-                    onAcceptedChange = { onChoicesChange(choices.copy(licenseAccepted = it)) },
-                )
+                LICENSE_STEP -> WizardLicenseStep(viewModel)
 
                 COMPONENTS_STEP -> WizardComponentsStep(
                     torEnabled = choices.torEnabled,
@@ -306,60 +283,29 @@ private fun WizardHeader() {
 }
 
 @Composable
-private fun WizardLicenseStep(
-    viewModel: HomeViewModel,
-    accepted: Boolean,
-    validationError: Boolean,
-    rejectFeedback: CliRejectFeedback,
-    onAcceptedChange: (Boolean) -> Unit,
-) {
+private fun WizardLicenseStep(viewModel: HomeViewModel) {
     val colors = LocalCliColors.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
-        CliPanel(title = stringResource(R.string.cli_wizard_license_caption), icon = R.drawable.lin_info) {
+        CliPanel {
+            Text(
+                text = stringResource(R.string.cli_wizard_license_caption),
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                style = CliType.body,
+                color = colors.fg,
+            )
             Text(
                 text = stringResource(R.string.cli_wizard_license_body),
                 style = CliType.small,
                 color = colors.fg,
             )
-            Spacer(modifier = Modifier.height(CliSpacing.sm))
-            CliToggleRow(
-                label = stringResource(R.string.cli_wizard_license_accept),
-                checked = accepted,
-                onToggle = onAcceptedChange,
-            )
         }
         Spacer(modifier = Modifier.height(CliSpacing.sm))
         WizardAppearancePanel(viewModel = viewModel)
-        if (validationError) {
-            Spacer(modifier = Modifier.height(CliSpacing.sm))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .cliRejectShake(rejectFeedback)
-                    .cliDashedBorder(colors.err)
-                    .padding(CliSpacing.sm),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CliIcon(
-                    id = R.drawable.lin_info,
-                    contentDescription = null,
-                    size = 16.dp,
-                    tint = colors.err,
-                )
-                Spacer(modifier = Modifier.size(CliSpacing.xs))
-                Text(
-                    text = stringResource(R.string.cli_wizard_license_required),
-                    style = CliType.small,
-                    color = colors.err,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
     }
 }
 
@@ -449,37 +395,15 @@ private fun WizardAppearancePanel(viewModel: HomeViewModel) {
     val appearance by viewModel.appearanceUiState.collectAsStateWithLifecycle()
     val settingsState by viewModel.settingsRouteState.collectAsStateWithLifecycle()
     CliPanel(title = stringResource(R.string.cli_wizard_appearance_caption), icon = R.drawable.lin_star) {
-        val systemLocaleLabel = stringResource(R.string.cli_cfg_locale_system)
-        val russianLocaleLabel = stringResource(R.string.cli_cfg_locale_ru)
-        val englishLocaleLabel = stringResource(R.string.cli_cfg_locale_en)
-        val japaneseLocaleLabel = stringResource(R.string.cli_cfg_locale_ja)
-        val germanLocaleLabel = stringResource(R.string.cli_cfg_locale_de)
-        val frenchLocaleLabel = stringResource(R.string.cli_cfg_locale_fr)
-        val spanishLocaleLabel = stringResource(R.string.cli_cfg_locale_es)
-        val chineseLocaleLabel = stringResource(R.string.cli_cfg_locale_zh)
-        val arabicLocaleLabel = stringResource(R.string.cli_cfg_locale_ar)
-        val localeLabel = { locale: AppLocale ->
-            when (locale) {
-                AppLocale.SYSTEM -> systemLocaleLabel
-                AppLocale.RU -> russianLocaleLabel
-                AppLocale.EN -> englishLocaleLabel
-                AppLocale.JA -> japaneseLocaleLabel
-                AppLocale.DE -> germanLocaleLabel
-                AppLocale.FR -> frenchLocaleLabel
-                AppLocale.ES -> spanishLocaleLabel
-                AppLocale.ZH -> chineseLocaleLabel
-                AppLocale.AR -> arabicLocaleLabel
-            }
-        }
         val selectedLocale = settingsState.settings.ui.locale
         CliDropdownRow(
             label = stringResource(R.string.cli_cfg_language),
             icon = R.drawable.lin_globe,
-            value = localeLabel(selectedLocale),
+            value = stringResource(wizardLanguageLabel(selectedLocale)),
             options = com.foxhole.guard.GUARD_APP_LANGUAGE_CHOICES.map { locale ->
                 CliDropdownOption(
                     id = locale.name,
-                    label = localeLabel(locale),
+                    label = stringResource(wizardLanguageLabel(locale)),
                     flagCountry = wizardLocaleFlagCountry(locale),
                 )
             },
@@ -495,35 +419,17 @@ private fun WizardAppearancePanel(viewModel: HomeViewModel) {
             showInfo = false,
         )
         CliRowDivider()
-        val systemLabel = stringResource(R.string.cli_cfg_appearance_system)
-        val darkLabel = stringResource(R.string.cli_cfg_appearance_dark)
-        val oledLabel = stringResource(R.string.cli_cfg_appearance_oled)
-        val lightLabel = stringResource(R.string.cli_cfg_appearance_light)
-        val paletteLabel = { selectedThemeMode: ThemeMode ->
-            when (selectedThemeMode) {
-                ThemeMode.SYSTEM -> systemLabel
-                ThemeMode.DARK -> darkLabel
-                ThemeMode.OLED -> oledLabel
-                ThemeMode.LIGHT -> lightLabel
-            }
+        GuardPaletteRow(appearance, viewModel::onThemeSelected)
+        if (LocalGuardPalette.current != null) {
+            CliRowDivider()
+            GuardPaletteAccentRow()
         }
-        CliDropdownRow(
-            label = stringResource(R.string.cli_cfg_appearance),
-            icon = R.drawable.lin_star,
-            value = paletteLabel(appearance.themeMode),
-            options = ThemeMode.entries.map { availableThemeMode ->
-                CliDropdownOption(id = availableThemeMode.name, label = paletteLabel(availableThemeMode))
-            },
-            selectedId = appearance.themeMode.name,
-            onSelect = { id -> viewModel.onThemeSelected(ThemeMode.valueOf(id)) },
-            showSelectedOptionIcon = true,
-        )
         CliRowDivider()
         CliToggleRow(
             label = stringResource(R.string.cli_cfg_pixel_art),
             checked = settingsState.settings.ui.pixelArtEnabled,
             onToggle = viewModel::onPixelArtEnabledChanged,
-            icon = R.drawable.lin_terminal,
+            icon = R.drawable.lin_typography,
         )
     }
 }
@@ -556,7 +462,7 @@ private fun I2pRelayBanner(i2pEnabled: Boolean, relay: Boolean, onRelayChange: (
         modifier = Modifier
             .fillMaxWidth()
             .then(frame)
-            .background(colors.panelAlt)
+            .background(com.foxhole.guard.ui.motion.menuSurface(colors.panelAlt))
             .padding(CliSpacing.sm),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -799,6 +705,7 @@ private fun WizardFooter(
     canContinue: Boolean,
     onBack: () -> Unit,
     onContinue: () -> Unit,
+    onLicenseHint: () -> Unit,
     onSkipSetup: () -> Unit,
     onSkipData: () -> Unit,
 ) {
@@ -808,44 +715,49 @@ private fun WizardFooter(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm),
         ) {
-            if (step == LICENSE_STEP) {
-                CliButton(
-                    label = stringResource(R.string.cli_wizard_skip),
-                    onClick = onSkipSetup,
-                    modifier = Modifier.weight(1f),
-                    color = colors.dim,
-                    enabled = true,
-                    dimWhenDisabled = false,
-                )
-            } else if (step in 1..2) {
+            if (step in 1..2) {
                 CliButton(
                     label = stringResource(R.string.cli_wizard_back),
                     onClick = onBack,
                     modifier = Modifier.weight(1f),
                 )
             }
-            CliButton(
-                label = stringResource(
-                    if (step == DOWNLOAD_STEP) R.string.cli_wizard_finish else R.string.cli_wizard_continue,
-                ),
-                onClick = onContinue,
-                modifier = Modifier.weight(1f),
-                enabled = step == LICENSE_STEP || canContinue,
-                dimWhenDisabled = step != LICENSE_STEP,
-                color = colors.ok,
-            )
+            if (step == LICENSE_STEP) {
+                LicenseHold { feedback ->
+                    CliButton(
+                        label = stringResource(R.string.first_run_accept_continue),
+                        onClick = onLicenseHint,
+                        onLongClick = onContinue,
+                        modifier = Modifier.weight(1f).then(feedback),
+                        color = colors.ok,
+                    )
+                }
+            } else {
+                CliButton(
+                    label = stringResource(
+                        if (step == DOWNLOAD_STEP) R.string.cli_wizard_finish else R.string.cli_wizard_continue,
+                    ),
+                    onClick = onContinue,
+                    modifier = Modifier.weight(1f),
+                    enabled = canContinue,
+                    color = colors.ok,
+                )
+            }
         }
-        Spacer(modifier = Modifier.height(CliSpacing.xs))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(WIZARD_SECOND_ACTION_HEIGHT),
-        ) {
-            if (step == DATA_STEP) {
+        if (step == COMPONENTS_STEP || step == DATA_STEP) {
+            Spacer(modifier = Modifier.height(CliSpacing.xs))
+            if (step == COMPONENTS_STEP) {
+                CliButton(
+                    label = stringResource(R.string.cli_wizard_skip),
+                    onClick = onSkipSetup,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = colors.dim,
+                )
+            } else {
                 CliButton(
                     label = stringResource(R.string.cli_wizard_geo_skip),
                     onClick = onSkipData,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth(),
                     color = colors.dim,
                     enabled = canContinue,
                     dimWhenDisabled = false,
@@ -924,16 +836,6 @@ private val OnboardingWizardChoicesSaver: Saver<OnboardingWizardChoices, Any> =
 private fun List<Any>.booleanAt(index: Int, default: Boolean): Boolean =
     getOrNull(index) as? Boolean ?: default
 
-private fun wizardCanContinue(
-    step: Int,
-    choices: OnboardingWizardChoices,
-    progress: OnboardingProgress,
-): Boolean = when (step) {
-    LICENSE_STEP -> choices.licenseAccepted
-    DOWNLOAD_STEP -> progress.finished
-    else -> true
-}
-
 private fun HomeViewModel.startOnboardingDownloads(choices: OnboardingWizardChoices) {
     onOnboardingDownload(
         dnsFilter = choices.dnsDownload,
@@ -965,4 +867,15 @@ private const val DATA_STEP = 2
 private const val DOWNLOAD_STEP = 3
 private const val WIZARD_SOURCE_TOR_PROJECT = "tor-project"
 private const val WIZARD_SOURCE_FOXHOLE_DB = "foxhole-db"
-private val WIZARD_SECOND_ACTION_HEIGHT = 48.dp
+
+private fun wizardLanguageLabel(locale: AppLocale) = when (locale) {
+    AppLocale.SYSTEM -> R.string.cli_cfg_locale_system
+    AppLocale.RU -> R.string.cli_cfg_locale_ru
+    AppLocale.EN -> R.string.cli_cfg_locale_en
+    AppLocale.JA -> R.string.cli_cfg_locale_ja
+    AppLocale.DE -> R.string.cli_cfg_locale_de
+    AppLocale.FR -> R.string.cli_cfg_locale_fr
+    AppLocale.ES -> R.string.cli_cfg_locale_es
+    AppLocale.ZH -> R.string.cli_cfg_locale_zh
+    AppLocale.AR -> R.string.cli_cfg_locale_ar
+}

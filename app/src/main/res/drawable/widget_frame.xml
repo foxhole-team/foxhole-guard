@@ -7,6 +7,6 @@
         android:color="@color/cli_accent"
         android:dashWidth="7dp"
         android:dashGap="4dp" />
-    <corners android:radius="8dp" />
+    <corners android:radius="2dp" />
     <solid android:color="@android:color/transparent" />
 </shape>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="launcher_icon_label">أيقونة التطبيق</string>
+    <string name="launcher_auto">اختيار الأيقونة حسب لوحة الألوان</string>
+    <string name="launcher_auto_short">تلقائي</string>
+    <string name="launcher_space">خلفية سماء مرصّعة بالنجوم</string>
+    <string name="launcher_original">FoxHole الأصلية</string>
+</resources>

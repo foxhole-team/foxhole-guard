@@ -49,12 +49,12 @@ internal class AppUpdateNotifier(
         val body = appContext.getString(R.string.app_update_available_recommendation)
         val notification =
             NotificationCompat.Builder(appContext, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_notification_update)
+                .setSmallIcon(R.drawable.notice_system_update)
                 .setContentTitle(appContext.getString(R.string.app_name))
                 .setContentText(body).setOnlyAlertOnce(true)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .addAction(
-                    R.drawable.ic_notification_update,
+                    R.drawable.notice_system_update,
                     appContext.getString(R.string.app_update_available_action),
                     openUpdatesPendingIntent()
                 )

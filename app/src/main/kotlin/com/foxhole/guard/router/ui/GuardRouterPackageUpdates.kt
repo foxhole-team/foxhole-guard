@@ -1,17 +1,14 @@
 package com.foxhole.guard.router.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,8 +21,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -40,21 +35,6 @@ import com.foxhole.guard.router.RouterUpdateOperation
 import com.foxhole.guard.router.RouterUpdateStatus
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliPixelProgressBar
-
-@Composable
-internal fun GuardRouterPackageUpdateRow(updateAvailable: Boolean, enabled: Boolean, onOpen: () -> Unit) {
-    GuardRouterTableRow(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = enabled, onClick = onOpen)) {
-        Icon(painterResource(R.drawable.lin_restart), null, Modifier.size(16.dp))
-        Text(
-            stringResource(R.string.router_package_update_screen),
-            Modifier.weight(1f),
-            style = com.foxhole.guard.ui.cli.cliRowTextStyle()
-        )
-        if (updateAvailable) GuardRouterUpdateDot()
-        Icon(painterResource(R.drawable.lin_arrow_right), null, Modifier.size(20.dp))
-    }
-    HorizontalDivider()
-}
 
 @Composable
 internal fun GuardRouterUpdateDot(modifier: Modifier = Modifier) {
@@ -89,6 +69,8 @@ internal fun GuardRouterPackageUpdates(
     val autoLabel = stringResource(R.string.guard_router_router_updates_auto)
     val checked = status?.autoUpdate?.enabled == true
     RouterAutoUpdateRow(state, enabled, onAuto, autoLabel, checked)
+    androidx.compose.material3.HorizontalDivider()
+    androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
     val target = status?.availableVersion?.takeIf {
         status.availability == RouterUpdateAvailability.AVAILABLE && !state.deviceCheckedCurrent
     }
@@ -98,7 +80,16 @@ internal fun GuardRouterPackageUpdates(
     val statusLabel = packageUpdateLabel(failure, state, checking)
     val hasResult = hasPackageCheckResult(checking, state, failure)
     val available = statusLabel == R.string.guard_router_router_updates_available
-    RouterPackageResult(state, failure, statusLabel, hasResult, available)
+    // Storage admission is still enforced by the router.
+    if (failure != RouterUpdateFailureReason.NO_SPACE) {
+        RouterPackageResult(
+            state,
+            failure,
+            statusLabel,
+            hasResult,
+            available
+        )
+    }
     RouterUpdatedVersionNotes(loadNotes, status, target)
     val progress = state.job?.progress?.takeIf { it.running && it.operation == RouterUpdateOperation.APPLY }
         ?: status?.activeAutomaticJob?.takeIf { it.running && it.operation == RouterUpdateOperation.APPLY }
@@ -260,20 +251,14 @@ private fun RouterAutoUpdateRow(
     autoLabel: String,
     checked: Boolean,
 ) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(
-            checked,
-            enabled = enabled && state.canSetAuto,
-            role = Role.Switch,
-            onValueChange = onAuto
-        ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(autoLabel, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Box(Modifier.clearAndSetSemantics {}) {
-            GuardRouterSwitch(checked = checked, onCheckedChange = onAuto, enabled = enabled && state.canSetAuto)
-        }
-    }
+    com.foxhole.guard.ui.cli.components.CliToggleRow(
+        label = autoLabel,
+        checked = checked,
+        onToggle = onAuto,
+        enabled = enabled && state.canSetAuto,
+        icon = R.drawable.lin_update,
+        minTouchHeight = 48.dp
+    )
 }
 
 @Composable

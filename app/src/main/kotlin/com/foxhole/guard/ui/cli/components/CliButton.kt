@@ -2,18 +2,17 @@ package com.foxhole.guard.ui.cli.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -37,6 +35,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,10 +45,14 @@ import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
+import com.foxhole.guard.ui.cli.LocalCliOutlineOnly
 import com.foxhole.guard.ui.cli.LocalCliPixelArtEnabled
 import com.foxhole.guard.ui.cli.cliFontSizeForMode
 import com.foxhole.guard.ui.cli.cliHeadingText
 import com.foxhole.guard.ui.cli.cliScaledSp
+import com.foxhole.guard.ui.motion.SoftActionSurface
+import com.foxhole.guard.ui.motion.softButtonInk
+import com.foxhole.guard.ui.motion.softButtonTone
 
 @Composable
 internal fun cliButtonClick(onClick: () -> Unit): () -> Unit {
@@ -59,6 +62,8 @@ internal fun cliButtonClick(onClick: () -> Unit): () -> Unit {
         onClick()
     }
 }
+
+internal val LocalCliFooterActions = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -81,92 +86,32 @@ internal fun CliButton(
     val tap = if (enabled && hapticOnClick) cliButtonClick(onClick) else onClick
     val colors = LocalCliColors.current
     val tint = if (color == Color.Unspecified) colors.accent else color
-    val shape = RoundedCornerShape(CliRadius.control)
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressBright = lerp(tint, Color.White, PRESS_TOWARD_WHITE)
-    val emphasis = cliButtonEmphasis(enabled = enabled, dimWhenDisabled = dimWhenDisabled)
-    val renderFilled = filled && CLI_BUTTONS_USE_FILL
-    val borderColor =
-        cliButtonBorder(renderFilled, pressed, tint, pressBright)
-            .scaledAlpha(emphasis.borderAlpha)
-    val fillColor =
-        cliButtonFill(renderFilled, pressed, tint)
-            .scaledAlpha(emphasis.fillAlpha)
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) PRESS_SCALE else 1f,
-        animationSpec = CliMotion.press(),
-        label = "cliButtonPressScale",
-    )
-    Box(
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .cliButtonElevation(filled = renderFilled, pressed = pressed, shape = shape)
-            .clip(shape)
-            .background(fillColor)
-            .border(1.dp, borderColor, shape)
-            .then(
-                if (onLongClick == null) {
-                    Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        enabled = enabled,
-                        onClick = tap,
-                    )
-                } else {
-                    Modifier.combinedClickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        enabled = enabled,
-                        onLongClick = onLongClick,
-                        onClick = tap,
-                    )
-                },
-            )
-            .padding(horizontal = 12.dp, vertical = CliSpacing.md),
-        contentAlignment = Alignment.Center,
+    val emphasis = cliButtonEmphasis(enabled, dimWhenDisabled)
+    val strong = filled || color == colors.ok || color == colors.err
+    val activeFace = if (strong) tint else softButtonTone(colors.panelAlt, tint)
+    val face = lerp(colors.panel, activeFace, emphasis.fillAlpha)
+    val guiInk = softButtonInk(face, if (strong) colors.bg else if (color == Color.Unspecified) colors.fg else tint)
+    val labelColor = if (LocalCliOutlineOnly.current) softButtonInk(colors.bg, guiInk) else guiInk
+    SoftActionSurface(
+        onClick = tap,
+        onLongClick = onLongClick,
+        face = face,
+        ink = labelColor,
+        enabled = enabled,
+        modifier = modifier.then(if (LocalCliFooterActions.current) Modifier.heightIn(min = 56.dp) else Modifier),
+        padding = PaddingValues(horizontal = 12.dp, vertical = CliSpacing.md),
     ) {
         CliButtonLabelRow(
             label = label,
             icon = icon,
             iconContent = iconContent,
-            content = cliButtonContentColor(
-                filled = renderFilled,
-                pressed = pressed,
-                bg = colors.bg,
-                pressBright = pressBright,
-                tint = tint,
-            ),
+            content = labelColor,
             contentAlpha = emphasis.contentAlpha,
             animatedLabel = animatedLabel,
             labelLines = labelLines,
             iconOffsetY = iconOffsetY,
         )
     }
-}
-
-internal const val CLI_BUTTONS_USE_FILL = false
-
-private fun Modifier.cliButtonElevation(
-    filled: Boolean,
-    pressed: Boolean,
-    shape: RoundedCornerShape,
-): Modifier = if (filled) shadow(if (pressed) 1.dp else 2.dp, shape) else this
-
-private fun cliButtonContentColor(
-    filled: Boolean,
-    pressed: Boolean,
-    bg: Color,
-    pressBright: Color,
-    tint: Color,
-): Color = when {
-    filled -> bg
-    pressed -> pressBright
-    else -> tint
 }
 
 @Composable
@@ -251,7 +196,6 @@ internal val CLI_BUTTON_LEADING_ICON_DROP = (-1).dp
 
 internal data class CliButtonEmphasis(
     val fillAlpha: Float,
-    val borderAlpha: Float,
     val contentAlpha: Float,
 )
 
@@ -260,16 +204,13 @@ internal fun cliButtonEmphasis(
     dimWhenDisabled: Boolean,
 ): CliButtonEmphasis =
     if (enabled || !dimWhenDisabled) {
-        CliButtonEmphasis(fillAlpha = 1f, borderAlpha = 1f, contentAlpha = 1f)
+        CliButtonEmphasis(fillAlpha = 1f, contentAlpha = 1f)
     } else {
         CliButtonEmphasis(
             fillAlpha = DISABLED_FILL_ALPHA,
-            borderAlpha = 1f,
             contentAlpha = DISABLED_CONTENT_ALPHA,
         )
     }
-
-private fun Color.scaledAlpha(multiplier: Float): Color = copy(alpha = alpha * multiplier)
 
 private const val DISABLED_FILL_ALPHA = 0.58f
 private const val DISABLED_CONTENT_ALPHA = 0.55f
@@ -287,53 +228,22 @@ internal fun CliChip(
     val colors = LocalCliColors.current
     val description = contentDescription
     val tint = if (color == Color.Unspecified) colors.dim else color
-    val shape = RoundedCornerShape(CliRadius.control)
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val chipScale by animateFloatAsState(
-        targetValue = if (pressed) PRESS_SCALE else 1f,
-        animationSpec = CliMotion.press(),
-        label = "cliChipPressScale",
-    )
-    val chipFill by animateColorAsState(
-        targetValue = cliChipFill(tint, selected = selected, pressed = pressed),
-        animationSpec = CliMotion.standard(),
-        label = "cliChipFill",
-    )
-    val chipBorder by animateColorAsState(
-        targetValue = if (selected || pressed) tint else colors.border,
-        animationSpec = CliMotion.standard(),
-        label = "cliChipBorder",
-    )
-    Box(
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .graphicsLayer {
-                scaleX = chipScale
-                scaleY = chipScale
-            }
-            .clip(shape)
-            .background(chipFill)
-            .border(1.dp, chipBorder, shape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                onClick = if (enabled) cliButtonClick(onClick) else onClick,
-            )
-            .then(
-                if (description == null) {
-                    Modifier
-                } else {
-                    Modifier.semantics { this.contentDescription = description }
-                },
-            )
-            .alpha(if (enabled) 1f else 0.4f)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
-        contentAlignment = Alignment.Center,
+    val face = softButtonTone(colors.panelAlt, tint, selected)
+    SoftActionSurface(
+        onClick = onClick,
+        face = if (enabled) face else colors.panel,
+        ink = softButtonInk(face, tint),
+        modifier = modifier.semantics {
+            this.selected = selected
+            if (description != null) this.contentDescription = description
+        },
+        enabled = enabled,
+        shape = CliRadius.shape,
+        selected = selected,
+        padding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
     ) {
         val labelColor by animateColorAsState(
-            targetValue = if (selected) tint else colors.dim,
+            targetValue = if (selected && enabled) tint else colors.dim,
             animationSpec = CliMotion.standard(),
             label = "cliChipLabel",
         )
@@ -352,31 +262,8 @@ internal fun CliChip(
     }
 }
 
-private fun cliChipFill(tint: Color, selected: Boolean, pressed: Boolean): Color = when {
-    selected -> tint.copy(alpha = 0.18f)
-    pressed -> tint.copy(alpha = 0.12f)
-    else -> Color.Transparent
-}
-
-private fun cliButtonFill(filled: Boolean, pressed: Boolean, tint: Color): Color = when {
-    filled -> tint
-    pressed -> tint.copy(alpha = 0.12f)
-    else -> Color.Transparent
-}
-
-private fun cliButtonBorder(filled: Boolean, pressed: Boolean, tint: Color, bright: Color): Color =
-    when {
-        filled -> tint
-        pressed -> bright
-        else -> tint.copy(alpha = 0.65f)
-    }
-
-private const val PRESS_SCALE = 0.97f
-
 private val BUTTON_LABEL_MIN_FONT = cliScaledSp(11f)
 private val BUTTON_LABEL_FONT_STEP = 0.5.sp
-
-private const val PRESS_TOWARD_WHITE = 0.30f
 
 @Composable
 internal fun Modifier.cliPressable(

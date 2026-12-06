@@ -189,7 +189,7 @@
     <string name="guard_router_router_updates_waiting">Waiting for router status</string>
     <string name="guard_router_settings_pair_first">Set up or pair a router to enable management.</string>
     <string name="guard_router_settings_subtitle">Router management</string>
-    <string name="guard_router_settings_title">OpenWrt router</string>
+    <string name="guard_router_settings_title">FoxHole OpenWRT management</string>
     <string name="guard_router_vpn_cancel">CANCEL</string>
     <string name="guard_router_vpn_close">CLOSE</string>
     <string name="guard_router_vpn_continue">CONTINUE</string>

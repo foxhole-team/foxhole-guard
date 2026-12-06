@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="router_scene_labels">
+        <item>معلومات المنفذ</item>
+        <item>وحدة Wi-Fi</item>
+        <item>إغلاق</item>
+        <item>تتوفر واجهة العتاد بدءًا من FoxHole OpenWrt 1.1.0.</item>
+        <item>الاسم</item>
+        <item>الواجهة</item>
+        <item>عملاء DHCP</item>
+        <item>نوع الاتصال</item>
+        <item>Firewall zone</item>
+        <item>سرعة الارتباط</item>
+        <item>عنوان IP</item>
+        <item>البلد</item>
+        <item>مدة الاتصال</item>
+        <item>اسم Wi-Fi</item>
+        <item>الإشارة</item>
+        <item>التشفير</item>
+        <item>النطاق</item>
+        <item>العملاء</item>
+        <item>جارٍ تحديث البيانات</item>
+        <item>لا توجد بيانات</item>
+    </string-array>
+    <string name="router_reset_hold_hint">اضغط مطولاً لتفعيل إعادة الضبط</string>
+    <string name="router_speed_unit_mbit">ميغابت/ث</string>
+</resources>

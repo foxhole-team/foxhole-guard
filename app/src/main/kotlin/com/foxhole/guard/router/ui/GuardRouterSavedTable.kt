@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -41,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.foxhole.guard.R
 import com.foxhole.guard.router.RouterSavedStatus
 import com.foxhole.guard.router.RouterSavedSummary
+import com.foxhole.guard.ui.motion.SheetIconButton as IconButton
 
 @Composable
 internal fun GuardRouterSavedTable(
@@ -91,7 +89,7 @@ internal fun GuardRouterSavedTable(
                 ) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                         if (editing.routerId == router.id) {
-                            SavedRouterNameField(editing, router, enabled, shape, keyboard, onRename)
+                            SavedRouterNameField(editing, router, enabled, keyboard, onRename)
                         } else {
                             Row(
                                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -164,7 +162,6 @@ private fun SavedRouterNameField(
     editing: SavedRouterNameEditor,
     router: RouterSavedSummary,
     enabled: Boolean,
-    shape: Shape,
     keyboard: SoftwareKeyboardController?,
     onRename: (String, String) -> Unit,
 ) {
@@ -197,23 +194,19 @@ private fun SavedRouterNameField(
         Modifier.fillMaxWidth().padding(top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        OutlinedButton(
+        com.foxhole.guard.ui.cli.components.CliButton(
+            label = stringResource(R.string.router_table_cancel),
             onClick = {
                 editing.routerId = null
                 keyboard?.hide()
             },
-            Modifier.weight(1f),
-            shape = shape
-        ) {
-            Text(stringResource(R.string.router_table_cancel))
-        }
-        OutlinedButton(
+            modifier = Modifier.weight(1f),
+        )
+        com.foxhole.guard.ui.cli.components.CliButton(
+            label = stringResource(R.string.router_table_save),
             onClick = { save() },
-            Modifier.weight(1f),
             enabled = enabled && valid,
-            shape = shape
-        ) {
-            Text(stringResource(R.string.router_table_save))
-        }
+            modifier = Modifier.weight(1f),
+        )
     }
 }

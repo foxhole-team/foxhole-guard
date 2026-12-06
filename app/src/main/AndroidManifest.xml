@@ -71,20 +71,338 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.NoDisplay" />
 
-        <activity-alias
-            android:name=".ui.cli.ColorLauncher"
-            android:targetActivity=".ui.cli.CliMainActivity"
-            android:enabled="true"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher"
-            android:label="${appLabel}">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+        <!-- Coat launcher variants. -->
+        <activity-alias android:name=".launcher.foxhole_existing_original_light" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_original_light" android:roundIcon="@mipmap/ic_foxhole_existing_original_light" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity-alias>
-
+        <activity-alias android:name=".launcher.foxhole_existing_original_light_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_original_light_space" android:roundIcon="@mipmap/ic_foxhole_existing_original_light_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_mint" android:roundIcon="@mipmap/ic_foxhole_existing_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_mint_space" android:roundIcon="@mipmap/ic_foxhole_existing_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_coral" android:roundIcon="@mipmap/ic_foxhole_existing_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_coral_space" android:roundIcon="@mipmap/ic_foxhole_existing_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_gold" android:roundIcon="@mipmap/ic_foxhole_existing_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_gold_space" android:roundIcon="@mipmap/ic_foxhole_existing_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_blue" android:roundIcon="@mipmap/ic_foxhole_existing_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_blue_space" android:roundIcon="@mipmap/ic_foxhole_existing_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_light_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_light_mint" android:roundIcon="@mipmap/ic_foxhole_existing_light_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_light_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_light_mint_space" android:roundIcon="@mipmap/ic_foxhole_existing_light_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_light_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_light_coral" android:roundIcon="@mipmap/ic_foxhole_existing_light_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_light_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_light_coral_space" android:roundIcon="@mipmap/ic_foxhole_existing_light_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_light_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_light_gold" android:roundIcon="@mipmap/ic_foxhole_existing_light_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_light_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_light_gold_space" android:roundIcon="@mipmap/ic_foxhole_existing_light_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_light_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_light_blue" android:roundIcon="@mipmap/ic_foxhole_existing_light_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_light_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_existing_light_blue_space" android:roundIcon="@mipmap/ic_foxhole_existing_light_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_night_mint" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_night_mint_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_night_coral" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_night_coral_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_night_gold" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_night_gold_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_night_blue" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_night_blue_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_day_mint" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_day_mint_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_day_coral" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_day_coral_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_day_gold" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_day_gold_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_day_blue" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_foxhole_mint_arcade_day_blue_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_mocha_mint" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_mocha_mint_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_mocha_coral" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_mocha_coral_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_mocha_gold" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_mocha_gold_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_mocha_blue" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_mocha_blue_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_everforest_mint" android:roundIcon="@mipmap/ic_omarchy_everforest_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_everforest_mint_space" android:roundIcon="@mipmap/ic_omarchy_everforest_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_everforest_coral" android:roundIcon="@mipmap/ic_omarchy_everforest_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_everforest_coral_space" android:roundIcon="@mipmap/ic_omarchy_everforest_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_everforest_gold" android:roundIcon="@mipmap/ic_omarchy_everforest_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_everforest_gold_space" android:roundIcon="@mipmap/ic_omarchy_everforest_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_everforest_blue" android:roundIcon="@mipmap/ic_omarchy_everforest_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_everforest_blue_space" android:roundIcon="@mipmap/ic_omarchy_everforest_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_white_mint" android:roundIcon="@mipmap/ic_omarchy_white_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_white_mint_space" android:roundIcon="@mipmap/ic_omarchy_white_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_white_coral" android:roundIcon="@mipmap/ic_omarchy_white_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_white_coral_space" android:roundIcon="@mipmap/ic_omarchy_white_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_white_gold" android:roundIcon="@mipmap/ic_omarchy_white_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_white_gold_space" android:roundIcon="@mipmap/ic_omarchy_white_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_white_blue" android:roundIcon="@mipmap/ic_omarchy_white_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_white_blue_space" android:roundIcon="@mipmap/ic_omarchy_white_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_flexoki_light_mint" android:roundIcon="@mipmap/ic_omarchy_flexoki_light_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_flexoki_light_mint_space" android:roundIcon="@mipmap/ic_omarchy_flexoki_light_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_flexoki_light_coral" android:roundIcon="@mipmap/ic_omarchy_flexoki_light_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_flexoki_light_coral_space" android:roundIcon="@mipmap/ic_omarchy_flexoki_light_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_flexoki_light_gold" android:roundIcon="@mipmap/ic_omarchy_flexoki_light_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_flexoki_light_gold_space" android:roundIcon="@mipmap/ic_omarchy_flexoki_light_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_flexoki_light_blue" android:roundIcon="@mipmap/ic_omarchy_flexoki_light_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_flexoki_light_blue_space" android:roundIcon="@mipmap/ic_omarchy_flexoki_light_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_latte_mint" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_latte_mint_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_latte_coral" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_latte_coral_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_latte_gold" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_latte_gold_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_latte_blue" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_catppuccin_latte_blue_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_rose_pine_dawn_mint" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_rose_pine_dawn_mint_space" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_rose_pine_dawn_coral" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_rose_pine_dawn_coral_space" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_rose_pine_dawn_gold" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_rose_pine_dawn_gold_space" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_rose_pine_dawn_blue" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_rose_pine_dawn_blue_space" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_tokyo_night_mint" android:roundIcon="@mipmap/ic_omarchy_tokyo_night_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_tokyo_night_mint_space" android:roundIcon="@mipmap/ic_omarchy_tokyo_night_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_tokyo_night_coral" android:roundIcon="@mipmap/ic_omarchy_tokyo_night_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_tokyo_night_coral_space" android:roundIcon="@mipmap/ic_omarchy_tokyo_night_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_tokyo_night_gold" android:roundIcon="@mipmap/ic_omarchy_tokyo_night_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_tokyo_night_gold_space" android:roundIcon="@mipmap/ic_omarchy_tokyo_night_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_tokyo_night_blue" android:roundIcon="@mipmap/ic_omarchy_tokyo_night_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_tokyo_night_blue_space" android:roundIcon="@mipmap/ic_omarchy_tokyo_night_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_nord_mint" android:roundIcon="@mipmap/ic_omarchy_nord_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_nord_mint_space" android:roundIcon="@mipmap/ic_omarchy_nord_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_nord_coral" android:roundIcon="@mipmap/ic_omarchy_nord_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_nord_coral_space" android:roundIcon="@mipmap/ic_omarchy_nord_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_nord_gold" android:roundIcon="@mipmap/ic_omarchy_nord_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_nord_gold_space" android:roundIcon="@mipmap/ic_omarchy_nord_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_nord_blue" android:roundIcon="@mipmap/ic_omarchy_nord_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_nord_blue_space" android:roundIcon="@mipmap/ic_omarchy_nord_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox_mint" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_gruvbox_mint" android:roundIcon="@mipmap/ic_omarchy_gruvbox_mint" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox_mint_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_gruvbox_mint_space" android:roundIcon="@mipmap/ic_omarchy_gruvbox_mint_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox_coral" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_gruvbox_coral" android:roundIcon="@mipmap/ic_omarchy_gruvbox_coral" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox_coral_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_gruvbox_coral_space" android:roundIcon="@mipmap/ic_omarchy_gruvbox_coral_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox_gold" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_gruvbox_gold" android:roundIcon="@mipmap/ic_omarchy_gruvbox_gold" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox_gold_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_gruvbox_gold_space" android:roundIcon="@mipmap/ic_omarchy_gruvbox_gold_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox_blue" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_gruvbox_blue" android:roundIcon="@mipmap/ic_omarchy_gruvbox_blue" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox_blue_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_omarchy_gruvbox_blue_space" android:roundIcon="@mipmap/ic_omarchy_gruvbox_blue_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.fox_night_natural" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_fox_night_natural" android:roundIcon="@mipmap/ic_fox_night_natural" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.fox_night_natural_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_fox_night_natural_space" android:roundIcon="@mipmap/ic_fox_night_natural_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.fox_night_mono" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_fox_night_mono" android:roundIcon="@mipmap/ic_fox_night_mono" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.fox_night_mono_space" android:targetActivity=".ui.cli.CliMainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_fox_night_mono_space" android:roundIcon="@mipmap/ic_fox_night_mono_space" android:label="@string/app_name">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <!-- End coat launcher variants. -->
         <activity-alias
             android:name=".ui.cli.MonochromeLauncher"
             android:targetActivity=".ui.cli.CliMainActivity"
@@ -93,6 +411,199 @@
             android:icon="@mipmap/ic_launcher_bw"
             android:roundIcon="@mipmap/ic_launcher_bw"
             android:label="${appLabel}">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias android:name=".ui.cli.ColorLauncher" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="true" android:exported="true"
+            android:icon="@mipmap/ic_foxhole_existing" android:roundIcon="@mipmap/ic_foxhole_existing">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_existing_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_foxhole_existing_space" android:roundIcon="@mipmap/ic_foxhole_existing_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_foxhole_mint_arcade_night" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_night_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_foxhole_mint_arcade_night_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_night_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_foxhole_mint_arcade_day" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.foxhole_mint_arcade_day_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_foxhole_mint_arcade_day_space" android:roundIcon="@mipmap/ic_foxhole_mint_arcade_day_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_catppuccin_mocha" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_mocha_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_catppuccin_mocha_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_mocha_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_everforest" android:roundIcon="@mipmap/ic_omarchy_everforest">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_everforest_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_everforest_space" android:roundIcon="@mipmap/ic_omarchy_everforest_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_white" android:roundIcon="@mipmap/ic_omarchy_white">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_white_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_white_space" android:roundIcon="@mipmap/ic_omarchy_white_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_flexoki_light" android:roundIcon="@mipmap/ic_omarchy_flexoki_light">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_flexoki_light_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_flexoki_light_space" android:roundIcon="@mipmap/ic_omarchy_flexoki_light_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_catppuccin_latte" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_catppuccin_latte_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_catppuccin_latte_space" android:roundIcon="@mipmap/ic_omarchy_catppuccin_latte_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_rose_pine_dawn" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_rose_pine_dawn_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_rose_pine_dawn_space" android:roundIcon="@mipmap/ic_omarchy_rose_pine_dawn_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_tokyo_night" android:roundIcon="@mipmap/ic_omarchy_tokyo_night">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_tokyo_night_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_tokyo_night_space" android:roundIcon="@mipmap/ic_omarchy_tokyo_night_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_nord" android:roundIcon="@mipmap/ic_omarchy_nord">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_nord_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_nord_space" android:roundIcon="@mipmap/ic_omarchy_nord_space">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_gruvbox" android:roundIcon="@mipmap/ic_omarchy_gruvbox">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".launcher.omarchy_gruvbox_space" android:targetActivity=".ui.cli.CliMainActivity"
+            android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_omarchy_gruvbox_space" android:roundIcon="@mipmap/ic_omarchy_gruvbox_space">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -137,21 +648,73 @@
                 android:value="Runs the user-enabled tamper-evident app-install guard while the app's own VPN/firewall service is not resident, recording app changes and lifecycle evidence to a sealed on-device journal." />
         </service>
 
+        <activity-alias
+            android:name=".runtime.GuardTileEntry"
+            android:exported="false"
+            android:targetActivity=".ui.cli.CliMainActivity" />
+
         <service
             android:name=".runtime.FoxholeTileService"
             android:exported="true"
-            android:icon="@drawable/ic_qs_tile"
-            android:label="@string/app_name"
+            android:icon="@drawable/qs_vpn"
+            android:label="@string/qs_auto"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <meta-data
-                android:name="android.service.quicksettings.ACTIVE_TILE"
-                android:value="true" />
-            <meta-data
-                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
-                android:value="true" />
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".runtime.GuardVpnTileService"
+            android:exported="true"
+            android:icon="@drawable/qs_vpn"
+            android:label="@string/qs_vpn"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".runtime.GuardTorTileService"
+            android:exported="true"
+            android:icon="@drawable/qs_tor"
+            android:label="@string/qs_tor"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".runtime.GuardVpnTorTileService"
+            android:exported="true"
+            android:icon="@drawable/qs_vpn_tor"
+            android:label="@string/qs_vpn_tor"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".runtime.GuardI2pTileService"
+            android:exported="true"
+            android:icon="@drawable/qs_i2p"
+            android:label="@string/qs_i2p"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".runtime.GuardFirewallTileService"
+            android:exported="true"
+            android:icon="@drawable/qs_firewall"
+            android:label="@string/qs_firewall"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".runtime.GuardDnsTileService"
+            android:exported="true"
+            android:icon="@drawable/qs_dns"
+            android:label="@string/qs_dns"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
 
         <activity

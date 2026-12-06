@@ -1,6 +1,6 @@
 <resources>
-    <string name="router_find_intro">Installez un client FoxHole OpenWrt compatible en suivant les %1$s officielles</string>
-    <string name="router_find_instruction_link">instructions</string>
+    <string name="router_find_intro">Pour installer un client FoxHole OpenWrt compatible, consultez %1$s.</string>
+    <string name="router_find_instruction_link">FoxHole Guide</string>
     <string name="router_find_already_added">Aucun autre routeur n’a été trouvé sur le réseau local. Le routeur actuel a déjà été ajouté.</string>
     <string name="router_find_brand">Marque</string>
     <string name="router_find_model">Modèle</string>

@@ -1,6 +1,8 @@
 package com.foxhole.guard.router.ui
 
 import android.graphics.Bitmap
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,28 +24,40 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** QR is generated locally from an explicitly requested authenticated export; never fetched. */
 @Composable
 internal fun GuardRouterClientQr(profile: String?, name: String, loading: Boolean) {
-    // The minimum starts at entry and runs alongside both fetching and local encoding.
-    val elapsed by produceState(false) {
-        delay(1_000L)
-        value = true
-    }
-    val rendered = key(profile) { if (profile == null) null else rememberClientQr(profile) }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(Modifier.widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
-            when {
-                !elapsed || rendered == ClientQrState.Loading || (profile == null && loading) -> RouterDataProgress()
-                rendered is ClientQrState.Ready -> Image(
-                    rendered.bitmap.asImageBitmap(),
-                    contentDescription = stringResource(R.string.guard_router_router_control_qr_description, name),
-                    modifier = Modifier.fillMaxSize()
-                )
-                else -> Text(stringResource(R.string.guard_router_router_control_qr_unavailable))
+        key(profile) {
+            val state = when {
+                profile != null -> rememberClientQr(profile)
+                loading -> ClientQrState.Loading
+                else -> ClientQrState.Unavailable
+            }
+            Crossfade(
+                state,
+                Modifier.widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f),
+                tween(160),
+                label = "router-client-qr"
+            ) { result ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    when (result) {
+                        ClientQrState.Loading -> RouterDataProgress()
+                        ClientQrState.Unavailable -> Text(
+                            stringResource(R.string.guard_router_router_control_qr_unavailable)
+                        )
+                        is ClientQrState.Ready -> Image(
+                            result.bitmap.asImageBitmap(),
+                            contentDescription = stringResource(
+                                R.string.guard_router_router_control_qr_description,
+                                name
+                            ),
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
             }
         }
     }

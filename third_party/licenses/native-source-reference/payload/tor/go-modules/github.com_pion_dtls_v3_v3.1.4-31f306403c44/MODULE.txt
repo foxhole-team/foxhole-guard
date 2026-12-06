@@ -1,2 +1,0 @@
-github.com/pion/dtls/v3
-v3.1.4

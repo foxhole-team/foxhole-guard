@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +27,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -43,8 +44,10 @@ import com.foxhole.guard.router.RouterControlState
 import com.foxhole.guard.router.RouterWizardError
 import com.foxhole.guard.ui.cli.components.CliButton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import com.foxhole.guard.router.routerControlText as text
+import com.foxhole.guard.ui.motion.SheetIconButton as IconButton
 
 private fun RouterControlState.needsPairingRecovery(error: RouterWizardError?): Boolean =
     stage != RouterControlStage.CONNECTED &&
@@ -67,7 +70,7 @@ private fun ControlClients(
 ) {
     val clients = state.snapshot?.clients.orEmpty()
     val stackedStatus = LocalConfiguration.current.screenWidthDp <= 360 || LocalDensity.current.fontScale > 1.3f
-    LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    LazyColumn(Modifier.fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(0.dp)) {
         item {
             if (!state.controlsAvailable && !state.busy) {
                 Text(
@@ -334,18 +337,7 @@ private fun RouterPagePresentation.RouterPageContent(
             paired = true,
             message = navigation.compactMessage,
             onRetry = if (local && entry.enabled && !panel.stateState.value.busy) pageActions::retryDiscovery else null
-        ) {
-            if (local && panel.stateState.value.savedRouters.size > 1) {
-                GuardRouterSavedSelector(
-                    panel.stateState.value.savedRouters,
-                    panel.stateState.value.selectedRouterId,
-                    entry.enabled && !panel.stateState.value.busy,
-                    showIllustration = false,
-                    label = stringResource(R.string.router_saved_connections),
-                    onSelect = pageActions::selectRouter
-                )
-            }
-        }
+        ) { }
         return
     }
     RouterPageDetails(shownPage)
@@ -389,19 +381,30 @@ private fun RouterPagePresentation.RouterPageHeaderActions(
         RouterHeaderSettings(shownPage)
     }
     if (rootPage && state.showAddRouter(onMobile)) {
-        IconButton(
-            onClick = onAddRouter,
-            modifier = Modifier.size(48.dp),
-            enabled = enabled && state.canAddRouter && !discoveryPending
+        AddRouterHeaderButton(enabled && state.canAddRouter && !discoveryPending, onAddRouter)
+    }
+    if (shownPage.isHubPage && !onMobile) {
+        RouterSavedPairingsAction(
+            state,
+            enabled && state.pairingsAvailable(discoveryPending)
         ) {
-            Icon(
-                painterResource(R.drawable.lin_add),
-                stringResource(R.string.guard_router_router_review_add_router),
-                Modifier.size(GuardRouterHeaderIconSize)
-            )
+            localMemory.navigation.page.value = ControlPage.PAIRINGS
         }
     }
     RouterHeaderNavigation()
+}
+
+@Composable
+private fun AddRouterHeaderButton(enabled: Boolean, onClick: () -> Unit) {
+    val colors = com.foxhole.guard.ui.cli.LocalCliColors.current
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp), enabled = enabled) {
+        Icon(
+            painterResource(R.drawable.lin_add),
+            stringResource(R.string.guard_router_router_review_add_router),
+            Modifier.size(GuardRouterHeaderIconSize),
+            tint = if (enabled) colors.accent else colors.dim,
+        )
+    }
 }
 
 @Composable
@@ -416,19 +419,81 @@ private fun RouterPagePresentation.RouterPageFooter(
 }
 
 @Composable
-internal fun RouterPagePresentation.RouterManagementPageFrame() {
+private fun RouterPagePresentation.RouterHomeNetworkSheet(devicePage: Boolean) {
+    val state by panel.stateState
     val enabled = entry.enabled
+    val close = { if (devicePage) localMemory.navigation.page.value = ControlPage.ROUTER_VPN else pageActions.dashboard() }
+    androidx.compose.runtime.LaunchedEffect(panel.stateState.value.selectedRouterId, devicePage) {
+        if (!devicePage) {
+            localMemory.devices.expanded.value = true
+            if (localMemory.devices.owner.value != state.selectedRouterId) pageActions.requestDevices()
+        }
+    }
+    RouterDashboardSheet(
+        title = if (devicePage) R.string.guard_router_router_review_device_routing else R.string.router_home_devices_sheet,
+        icon = R.drawable.lin_router,
+        onDismiss = close,
+        scrollable = devicePage,
+        trailing = if (devicePage) {
+            null
+        } else {
+            (
+                {
+                    RouterOfflineFilter(state, enabled) { hidden ->
+                        panel.scope.launch {
+                            panel.controlInteractions.coordinator.home.setHideOfflineDevices(
+                                hidden
+                            )
+                        }
+                    }
+                }
+                )
+        }
+    ) {
+        if (devicePage) {
+            panel.controlInteractions.RouterDevicePageContent(
+                localMemory.profiles.target,
+                facts.device,
+                facts.canAct
+            )
+        } else {
+            panel.controlInteractions.RouterVpnPageContent(
+                localMemory.devices.pending.value,
+                localMemory.devices.failed.value,
+                pageActions::requestDevices
+            ) { id ->
+                localMemory.profiles.target.value = RouterActionTarget(id, device = true)
+                localMemory.navigation.page.value = ControlPage.DEVICE
+            }
+        }
+    }
+}
+
+private val ROUTER_SETTINGS_SHEETS = setOf(
+    ControlPage.SETTINGS,
+    ControlPage.CLIENTS,
+    ControlPage.ABOUT,
+    ControlPage.UPDATES
+)
+
+@Composable
+internal fun RouterPagePresentation.RouterManagementPageFrame() {
     val state by panel.stateState
     val page by localMemory.navigation.page
-    val discoveryPending by activationMemory.pending
     val discovering = facts.discovering
     val rootPage = navigation.rootPage
-    val localSettings = navigation.localSettings
     val compactMessage = navigation.compactMessage
     val title = navigation.title
-    GuardRouterPageFrame(if (page == ControlPage.LOADING) ControlPage.HUB else page) { shownPage ->
+    val homeNetwork = page == ControlPage.ROUTER_VPN || page == ControlPage.DEVICE
+    val settingsOrClients = page in ROUTER_SETTINGS_SHEETS
+    val sheetOpen = homeNetwork || settingsOrClients
+    if (settingsOrClients) RouterSettingsOrClientsSheet(page, title)
+    if (homeNetwork) RouterHomeNetworkSheet(page == ControlPage.DEVICE)
+    GuardRouterPageFrame(
+        if (sheetOpen || page == ControlPage.LOADING) ControlPage.HUB else page
+    ) { shownPage ->
         GuardRouterSheetContent(
-            title,
+            if (sheetOpen) R.string.guard_router_router_review_management else title,
             R.drawable.lin_router,
             busy = rootPage && shownPage != ControlPage.CLIENTS && state.busy && !discovering,
             actions = {
@@ -436,10 +501,9 @@ internal fun RouterPagePresentation.RouterManagementPageFrame() {
             },
             scrollable = compactMessage != null,
             footerTopPadding = if (shownPage.isHubPage) 0.dp else 16.dp,
-            showAddonSettings = shownPage == ControlPage.SETTINGS && !localSettings && !rootPage,
+
             titleMaxLines = if (shownPage == ControlPage.UPDATES) 2 else 1,
-            addonSettingsLast = true,
-            addonSettingsEnabled = enabled && !discoveryPending,
+
             footer = if (compactMessage != null) {
                 null
             } else {
@@ -469,7 +533,7 @@ private suspend fun RouterControlCoordinator.refreshDisplayedEngineJob() {
 @Composable
 private fun RouterPagePresentation.RouterFooterCommands(shownPage: ControlPage) {
     when (shownPage) {
-        ControlPage.ABOUT -> Unit
+        ControlPage.ABOUT, ControlPage.PAIRINGS -> Unit
         ControlPage.HOME_SERVER -> panel.controlInteractions.RouterHomeServerFooterContent(
             localMemory.navigation.page,
             updates.serverPublicIpAckState
@@ -518,7 +582,8 @@ private fun RouterPagePresentation.RouterFooterCommands(shownPage: ControlPage) 
             history::back,
             facts.canAct
         )
-        ControlPage.ACTIONS, ControlPage.PROFILE -> panel.controlInteractions.RouterClientActionsFooterContent(
+        ControlPage.PROFILE -> Unit
+        ControlPage.ACTIONS -> panel.controlInteractions.RouterClientActionsFooterContent(
             panel.context,
             localMemory.profiles.target,
             localMemory.profiles.removalRevision,
@@ -532,6 +597,12 @@ private fun RouterPagePresentation.RouterFooterCommands(shownPage: ControlPage) 
 @Composable
 private fun RouterPagePresentation.RouterPageDetails(shownPage: ControlPage) {
     when (shownPage) {
+        ControlPage.PAIRINGS -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            RouterSavedPairingsList(panel.stateState.value, entry.enabled, { id ->
+                pageActions.dashboard()
+                pageActions.selectRouter(id)
+            }, pageActions::removeRouter)
+        }
         ControlPage.ABOUT -> RouterAboutContent(panel.stateState.value, loading = updates.aboutLoadingState.value)
         ControlPage.HOME_SERVER -> RouterServerActionContent(
             panel.stateState.value,
@@ -542,7 +613,20 @@ private fun RouterPagePresentation.RouterPageDetails(shownPage: ControlPage) {
             }
         )
 
-        ControlPage.LOADING, ControlPage.HUB -> panel.controlInteractions.RouterOverviewPageContent(entry.onPair, entry.enabled, entry.profileProbe, entry.onRetryPairing, localMemory.navigation.page, pageActions::retryDiscovery, selectionMemory.countryConfirmation, ::openClientList, facts.discovering, facts.discoveryReady, pageActions::selectRouter, pageActions::chooseRouterProfile, pageActions::toggleRouterVpn)
+        ControlPage.LOADING, ControlPage.HUB -> panel.controlInteractions.RouterOverviewPageContent(
+            entry.onPair,
+            entry.enabled,
+            entry.profileProbe,
+            entry.onRetryPairing,
+            localMemory.navigation.page,
+            pageActions::retryDiscovery,
+            pageActions::removeRouter,
+            { show, available -> RouterHubListButtons(show, available) },
+            facts.discovering,
+            facts.discoveryReady,
+            pageActions::chooseRouterProfile,
+            pageActions::toggleRouterVpn,
+        )
         ControlPage.PHONE_PROFILES -> panel.controlInteractions.RouterPhoneProfilesPageContent(
             entry.enabled,
             profiles.phonePicker,
@@ -550,7 +634,7 @@ private fun RouterPagePresentation.RouterPageDetails(shownPage: ControlPage) {
             history::openPhoneProfiles,
             shownPage
         )
-        ControlPage.ROUTER_VPN -> panel.controlInteractions.RouterVpnPageContent(entry.enabled, localMemory.navigation.page, localMemory.profiles.target, localMemory.devices.expanded, localMemory.profiles.expanded, localMemory.devices.pending, localMemory.devices.failed, pageActions::retryDiscovery, pageActions::requestDevices, pageActions::dashboard, facts.canAct, shownPage)
+        ControlPage.ROUTER_VPN -> Unit
         ControlPage.PROTOCOLS -> panel.controlInteractions.RouterProtocolsPageContent(
             localMemory.navigation.page,
             updates.enginesListState,
@@ -558,19 +642,17 @@ private fun RouterPagePresentation.RouterPageDetails(shownPage: ControlPage) {
             facts.canAct,
             shownPage
         )
-        ControlPage.CLIENTS -> if (!facts.clientsReady) {
-            RouterClientsLoading()
-        } else {
-            ControlClients(
-                panel.stateState.value,
-                facts.canAct && shownPage == localMemory.navigation.page.value,
-                profiles.clientsListState,
-                onViewClient = pageActions::openClient,
-                onClientActions = pageActions::openClient
-            )
-        }
+        ControlPage.CLIENTS -> ControlClients(
+            panel.stateState.value,
+            facts.canAct && shownPage == localMemory.navigation.page.value,
+            profiles.clientsListState,
+            onViewClient = pageActions::openClient,
+            onClientActions = pageActions::openClient
+        )
         else -> Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            (if (shownPage == ControlPage.SETTINGS || shownPage == ControlPage.UPDATES) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).verticalScroll(
+                rememberScrollState()
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             when (shownPage) {
@@ -595,14 +677,106 @@ private fun RouterPagePresentation.RouterPageDetails(shownPage: ControlPage) {
                     facts.canAct,
                     shownPage
                 )
-                ControlPage.PROFILE -> panel.controlInteractions.RouterProfilePageContent(panel.resources, panel.notices, localMemory.navigation.page, localMemory.profiles.target, localMemory.profiles.qrPending, localMemory.profiles.qrProfile, facts.item, facts.canAct, shownPage)
+                ControlPage.PROFILE -> panel.controlInteractions.RouterProfilePageContent(panel.resources, panel.notices, localMemory.navigation.page, localMemory.profiles.target, localMemory.profiles.qrPending, localMemory.profiles.qrProfile, facts.item, facts.canAct, shownPage) {
+                    panel.controlInteractions.RouterClientActionsFooterContent(
+                        panel.context,
+                        localMemory.profiles.target,
+                        localMemory.profiles.removalRevision,
+                        selectionMemory.removalTarget,
+                        facts.item,
+                        facts.canAct
+                    )
+                }
                 ControlPage.ACTIONS -> ControlClientDetails(facts.item)
-                ControlPage.LOADING, ControlPage.HUB, ControlPage.ROUTER_VPN, ControlPage.CLIENTS, ControlPage.PROTOCOLS -> Unit
+                ControlPage.LOADING, ControlPage.HUB, ControlPage.PAIRINGS, ControlPage.ROUTER_VPN, ControlPage.CLIENTS, ControlPage.PROTOCOLS -> Unit
             }
         }
     }
 }
 
-private fun RouterPagePresentation.openClientList() {
-    panel.controlInteractions.showRouterClients(localMemory.navigation.page, facts.canAct)
+@Composable
+private fun RouterPagePresentation.RouterSettingsOrClientsSheet(page: ControlPage, title: Int) {
+    val unpairId = selectionMemory.unpairId.value.takeIf { page == ControlPage.SETTINGS }
+    val nested = unpairId != null || page in setOf(ControlPage.ABOUT, ControlPage.UPDATES)
+    val busy = unpairId != null && panel.stateState.value.busy
+    val back = {
+        if (unpairId != null) selectionMemory.unpairId.value = null else history.back()
+    }
+    com.foxhole.guard.ui.cli.components.CliBottomSheet(
+        onDismiss = {
+            selectionMemory.unpairId.value = null
+            pageActions.dashboard()
+        },
+        sheetGesturesEnabled = !busy,
+        title = stringResource(if (unpairId != null) R.string.router_pairing_remove else title),
+        icon = routerSettingsPageIcon(page, unpairId),
+        contentScrollEnabled = false,
+        trailing = {
+            if (unpairId != null) {
+                IconButton(onClick = back, enabled = !busy) {
+                    Icon(
+                        painterResource(R.drawable.lin_arrow_right),
+                        stringResource(R.string.guard_router_router_review_back),
+                        Modifier.size(GuardRouterHeaderIconSize).rotate(180f)
+                    )
+                }
+            } else if (page != ControlPage.ABOUT) {
+                RouterPageHeaderActions(page)
+            }
+        },
+        footerContent = when {
+            unpairId != null -> ({ UnpairSettingsAction(unpairId) })
+            page == ControlPage.UPDATES || page == ControlPage.CLIENTS -> ({ RouterPageFooter(page) })
+            else -> null
+        }
+    ) {
+        androidx.activity.compose.BackHandler(enabled = nested) { if (!busy) back() }
+        SettingsPageTransition(page, unpairId) {
+            if (unpairId != null) {
+                panel.controlInteractions.RouterUnpairDetails(unpairId, localMemory.profiles.deletePackage)
+            } else {
+                RouterPageDetails(page)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsPageTransition(page: ControlPage, unpairId: String?, content: @Composable () -> Unit) {
+    androidx.compose.runtime.key(page, unpairId) {
+        val opacity = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            opacity.animateTo(1f, GuardRouterSheetMotion.fastEffectsSpec())
+        }
+        Column(Modifier.fillMaxWidth().graphicsLayer { alpha = opacity.value }) { content() }
+    }
+}
+
+private fun routerSettingsPageIcon(page: ControlPage, unpairId: String?): Int = when {
+    unpairId != null -> R.drawable.lin_trash
+    page == ControlPage.CLIENTS -> R.drawable.router_device_phone
+    page == ControlPage.ABOUT -> R.drawable.lin_info
+    page == ControlPage.UPDATES -> R.drawable.lin_update
+    else -> R.drawable.lin_settings
+}
+
+@Composable
+private fun RouterPagePresentation.UnpairSettingsAction(id: String) {
+    val state = panel.stateState.value
+    val deletePackage = localMemory.profiles.deletePackage
+    CliButton(
+        label = stringResource(R.string.router_pairing_remove),
+        onClick = {
+            panel.controlInteractions.unpairSelectedRouter(id, panel.scope, deletePackage) {
+                selectionMemory.unpairId.value = null
+                pageActions.dashboard()
+            }
+        },
+        enabled = entry.enabled && !state.busy && state.savedRouters.any {
+            it.id == id
+        } && state.canRemovePairing(id, deletePackage.value),
+        color = guardRouterDeleteColor(),
+        filled = false,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    )
 }

@@ -8,7 +8,6 @@ import com.foxhole.guard.ui.cli.components.CLI_HEADER_ICON_LIFT
 import com.foxhole.guard.ui.cli.components.CLI_PANEL_HEADER_LEADING_CONTROL_WIDTH
 import com.foxhole.guard.ui.cli.components.CLI_PANEL_HEADER_LEADING_GAP
 import com.foxhole.guard.ui.cli.components.CLI_PANEL_HEADER_LEADING_ICON_SIZE
-import com.foxhole.guard.ui.cli.components.CLI_SCREEN_HEADER_ICON_LIFT
 import com.foxhole.guard.ui.cli.components.CLI_SCREEN_HEADER_ICON_SIZE
 import com.foxhole.guard.ui.cli.components.CLI_SECTION_HEADER_ICON_SIZE
 import com.foxhole.guard.ui.cli.components.CLI_TOP_BAR_ACTION_ICON_SIZE
@@ -19,8 +18,6 @@ import com.foxhole.guard.ui.cli.components.cliIconTextItems
 import com.foxhole.guard.ui.cli.components.cliModalHeaderIconSizeFor
 import com.foxhole.guard.ui.cli.components.cliPanelHeaderGlyphLiftFor
 import com.foxhole.guard.ui.cli.components.cliPanelHeaderLeadingIconLiftFor
-import com.foxhole.guard.ui.cli.components.cliScreenHeaderIconOffsetFor
-import com.foxhole.guard.ui.cli.components.cliScreenHeaderRowOffsetFor
 import com.foxhole.guard.ui.cli.components.cliTopBarGlyphSizeFor
 import com.foxhole.guard.ui.cli.components.cliTopBarHelpBody
 import com.foxhole.guard.ui.cli.settings.cliSettingsIconMetrics
@@ -50,13 +47,13 @@ class CliHelpAndStatsUiContractTest {
         assertTrue(glass.contains(".statusBarsPadding()"))
         assertTrue(glass.contains(".cliTopBarLifted()"))
         assertTrue(glass.contains("top = CliTopContentGap"))
-        assertTrue(header.contains("style = cliScreenTitleStyle(shownLabel)"))
-        assertTrue(header.contains("cliScreenHeadingOpticalOffsetFor(shownLabel, pixelArtEnabled)"))
+        assertTrue(header.contains("val titleStyle = cliToolbarTitleStyle(shownLabel)"))
+        assertTrue(header.contains("val placement = cliToolbarPlacement(shownLabel, titleStyle)"))
         assertTrue(header.contains("contentAlignment = Alignment.CenterEnd"))
-        assertTrue(header.contains("cliScreenHeaderRowOffsetFor(pixelArtEnabled)"))
-        assertEquals(18.dp, CLI_SCREEN_HEADER_ICON_SIZE)
-        assertEquals(18.dp, cliTopBarGlyphSizeFor(pixelArtEnabled = true))
-        assertEquals(18.dp, cliTopBarGlyphSizeFor(pixelArtEnabled = false))
+        assertTrue(header.contains(".padding(top = actionOffset)"))
+        assertEquals(20.dp, CLI_SCREEN_HEADER_ICON_SIZE)
+        assertEquals(20.dp, cliTopBarGlyphSizeFor(pixelArtEnabled = true))
+        assertEquals(20.dp, cliTopBarGlyphSizeFor(pixelArtEnabled = false))
         assertEquals((-1).dp, CLI_HEADER_ICON_LIFT)
         val settings = cliSettingsIconMetrics(pixelArtEnabled = true)
         assertEquals(null, settings.screenHeaderIconSize)
@@ -73,13 +70,7 @@ class CliHelpAndStatsUiContractTest {
         assertEquals(3.dp, monoSettings.panelHeaderContentDrop)
         assertEquals(15.sp, monoSettings.panelHeaderFontSize)
         assertEquals(21.sp, monoSettings.panelHeaderLineHeight)
-        assertEquals((-6).dp, CLI_SCREEN_HEADER_ICON_LIFT)
-        assertEquals(0.dp, cliScreenHeaderRowOffsetFor(pixelArtEnabled = true))
-        assertEquals(0.dp, cliScreenHeaderRowOffsetFor(pixelArtEnabled = false))
-        assertEquals(24.dp, CLI_TOP_BAR_ACTION_ICON_SIZE)
-        assertEquals((-8).dp, cliScreenHeaderIconOffsetFor("Настройки"))
-        assertEquals((-8).dp, cliScreenHeaderIconOffsetFor("Settings"))
-        assertEquals((-8).dp, cliScreenHeaderIconOffsetFor("Settings", pixelArtEnabled = false))
+        assertEquals(20.dp, CLI_TOP_BAR_ACTION_ICON_SIZE)
         assertEquals((-1).dp, cliHeaderIconFirstLineOffsetFor("FOXHOLE GUARD"))
         assertEquals(
             (-2).dp,
@@ -158,7 +149,7 @@ class CliHelpAndStatsUiContractTest {
         assertTrue(statistics.contains("CliTopBarSettingsButton("))
         assertTrue(help.contains("CliTopBarControlSize = 48.dp"))
         assertTrue(help.contains("com.foxhole.guard.router.ui.GuardRouterHeaderIconSize"))
-        assertEquals(24.dp, CLI_TOP_BAR_ACTION_ICON_SIZE)
+        assertEquals(20.dp, CLI_TOP_BAR_ACTION_ICON_SIZE)
         assertTrue(help.contains("iconOffsetY = iconOffsetY ?: cliHeaderHelpIconOffsetFor("))
         assertTrue(help.contains("iconSize ?: CLI_SECTION_HEADER_ICON_SIZE"))
         val headerHelp = help
@@ -222,14 +213,14 @@ class CliHelpAndStatsUiContractTest {
         assertTrue(titleGroup.contains("iconMetricOverrides.panelHeaderIconSize"))
         assertTrue(titleGroup.contains("?: CLI_PANEL_HEADER_LEADING_ICON_SIZE"))
         assertTrue(panel.contains("cliPanelHeadingOpticalOffsetFor(shownTitle, pixelArtEnabled)"))
-        assertTrue(sheet.contains("style = cliTitleStyle(shownTitle)"))
+        assertTrue(sheet.contains("val titleStyle = cliModalTitleStyle(shownTitle)"))
         assertTrue(sheet.contains("cliHeadingOpticalOffsetFor(shownTitle, pixelArtEnabled)"))
         assertEquals(
-            18.dp,
+            22.dp,
             cliModalHeaderIconSizeFor(CliSheetHeaderIconRole.INFORMATION),
         )
         assertEquals(
-            18.dp,
+            22.dp,
             cliModalHeaderIconSizeFor(CliSheetHeaderIconRole.DEFAULT),
         )
         assertTrue(rows.substringAfter("internal fun CliRowInfoGlyph").contains("CliHeaderHelpButton("))
@@ -327,11 +318,11 @@ class CliHelpAndStatsUiContractTest {
         assertTrue(home.contains("onHelpRequested = { quickStartOpen = true }"))
         assertTrue(terminal.contains("CliHeaderHelpButton("))
         assertTrue(terminal.contains("contentDescription = stringResource(R.string.cli_quick_start_title)"))
-        assertTrue(terminal.contains("val opticalCenter = titleTop + inkCenter"))
+        assertTrue(terminal.contains("val targetOffset = placement.controlOffset"))
         assertFalse(terminal.contains("HOME_HEADER_QUICK_START_ICON_OFFSET"))
         val helpButton = terminal.substringAfter("CliHeaderHelpButton(").substringBefore("onClick = onHelpRequested")
-        assertTrue(helpButton.contains("iconOffsetY = glyphOffset"))
-        assertTrue(terminal.contains("val glyphOffset = opticalCenter - targetOffset - actionSize / 2 - 2.dp"))
+        assertTrue(helpButton.contains("iconOffsetY = 0.dp"))
+        assertTrue(terminal.contains("cliToolbarPlacement(\"FOXHOLE GUARD\", style)"))
         assertFalse(terminal.contains("iconOffsetX"))
         assertFalse(cli("home/CliHomeSectionStyle.kt").contains("TopBarHelpIconOffset"))
         assertTrue(terminal.contains("widths.sum() + with(density) { HOME_HEADER_GAP.roundToPx() } <= widthPx"))

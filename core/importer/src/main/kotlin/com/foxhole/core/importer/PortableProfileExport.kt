@@ -27,6 +27,18 @@ fun exportPortableConfigs(profileName: String, configs: List<String>): String = 
     throw PortableProfileExportFailure()
 }
 
+fun exportPortableRouterConfig(profileName: String, config: String): String = try {
+    exportPortableConfigs(profileName, listOf(config))
+} catch (_: PortableProfileExportFailure) {
+    try {
+        PortableProfileWriter().writeSelectedJson(config)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: RuntimeException) {
+        throw PortableProfileExportFailure()
+    }
+}
+
 private class PortableProfileWriter {
     private val json = Json
     private val parser = ProfileImportParser(json)
@@ -84,6 +96,16 @@ private class PortableProfileWriter {
                 link
             }
         }
+    }
+
+    fun writeSelectedJson(raw: String): String {
+        require(raw.length <= MAX_PORTABLE_BYTES && raw.toByteArray(Charsets.UTF_8).size <= MAX_PORTABLE_BYTES)
+        requireJsonDepth(raw)
+        val root = json.parseToJsonElement(raw).jsonObject
+        val selected = selectedNode(root)
+        require(selected.string("type") in PROTOCOLS)
+        validateCopyEncryption(selected)
+        return projectedJsonCopy(root, selected)
     }
 
     private fun projectedJsonCopy(root: JsonObject, selected: JsonObject): String {
@@ -459,18 +481,19 @@ private class PortableProfileWriter {
             key
         )?.let { query[key] = it }
     }
-    private fun query(
-        values: Map<String, String>
-    ) = if (values.isEmpty()) {
-        ""
-    } else {
-        values.entries.joinToString(
-            "&",
-            prefix = "?"
-        ) { "${encode(it.key)}=${encode(it.value)}" }
-    }
-    private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 }
 
 private val SIP003_COPY_NODE_KEYS =
     setOf("type", "tag", "server", "server_port", "method", "password", "network", "transport", "tls")
+
+private fun query(
+    values: Map<String, String>
+) = if (values.isEmpty()) {
+    ""
+} else {
+    values.entries.joinToString(
+        "&",
+        prefix = "?"
+    ) { "${encode(it.key)}=${encode(it.value)}" }
+}
+private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")

@@ -195,6 +195,7 @@ internal fun CliProtocolOptionRow(
     onClick: () -> Unit,
     onToggleEnabled: (() -> Unit)?,
     showStatus: Boolean = true,
+    minTouchHeight: Dp = CLI_MENU_ROW_MIN_HEIGHT,
 ) {
     val colors = LocalCliColors.current
     val statusModifier = if (onToggleEnabled == null) {
@@ -205,7 +206,7 @@ internal fun CliProtocolOptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = CLI_MENU_ROW_MIN_HEIGHT)
+            .defaultMinSize(minHeight = minTouchHeight)
             .padding(horizontal = CliSpacing.xs)
             .combinedClickable(onClick = onClick, onLongClick = onClick),
         verticalAlignment = Alignment.CenterVertically,

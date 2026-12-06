@@ -1,7 +1,7 @@
 <resources>
-    <string name="interface_mode_title">Interface mode</string>
-    <string name="interface_mode_user">User</string>
-    <string name="interface_mode_expert">Expert</string>
+    <string name="interface_mode_title">Interface type</string>
+    <string name="interface_mode_user">Standard</string>
+    <string name="interface_mode_expert">Advanced</string>
     <string name="interface_mode_description">Changing the interface preserves your connection and advanced settings.</string>
     <string name="user_home_choose_profile">Choose profile</string>
     <string name="user_home_add_profile">Add VPN profile</string>

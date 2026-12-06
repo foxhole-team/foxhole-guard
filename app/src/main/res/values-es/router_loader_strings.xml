@@ -5,4 +5,6 @@
     <string name="router_loader_paired_version">Versión: %1$s</string>
     <string name="router_loader_version_unknown">No se pudo determinar la versión.</string>
     <string name="router_loader_connecting">INICIALIZANDO CONEXIÓN</string>
+    <string name="router_connecting_caption">CONECTANDO AL ROUTER</string>
+    <string name="router_list_loading">Cargando</string>
 </resources>

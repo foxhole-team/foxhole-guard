@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="router_supported_software_hardware">Unterstützte Software und Hardware</string>
     <string name="router_models_title">Unterstützte Router</string>
     <string name="router_models_model">Modell</string>
     <string name="router_models_storage">Installation</string>

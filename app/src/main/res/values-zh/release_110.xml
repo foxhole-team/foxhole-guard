@@ -1,0 +1,8 @@
+<resources>
+    <string name="release_110_palette">新增应用主题。</string>
+    <string name="release_110_nav">路由器管理界面新增动画。</string>
+    <string name="release_110_tiles">为 VPN、Tor、VPN + Tor 和 I2P 模式以及防火墙和 DNS 添加了快捷设置图块。更新了通知和操作图标。</string>
+    <string name="release_110_appearance">现在可以在控制台风格与常规界面之间切换。</string>
+    <string name="release_110_home">更新了“家庭网络”和“VPN 客户端”页面。</string>
+    <string name="release_110_router">现在可以操作路由器的交互式 3D 模型，查看活动端口和 Wi-Fi 无线模块、VPN 模式、绕过规则、延迟、速度和负载。需要 FoxHole OpenWrt API 1.1.0 或更高版本。</string>
+</resources>

@@ -38,7 +38,6 @@ import com.foxhole.guard.ui.ProfilesRouteUiState
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
-import com.foxhole.guard.ui.cli.components.CliChromeTailSpacer
 import com.foxhole.guard.ui.cli.components.CliFlagIcon
 import com.foxhole.guard.ui.cli.components.CliGlassHeaderScreen
 import com.foxhole.guard.ui.cli.components.CliKeyValue
@@ -235,7 +234,6 @@ private fun CliProfilesBody(
                 onSelectionCleared = { actions.changeSelection(ProfilesExportSelectionState()) },
                 onInteraction = { actions.changePendingDelete(null) },
             )
-            CliChromeTailSpacer()
         }
     }
 }

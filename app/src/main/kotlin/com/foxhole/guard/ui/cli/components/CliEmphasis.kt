@@ -20,9 +20,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.foxhole.guard.ui.cli.CliMotion
+import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.LocalCliColors
 
-private val CLI_SELECTION_SHAPE_RADIUS = 8.dp
+private val CLI_SELECTION_SHAPE_RADIUS = CliRadius.control
 
 private const val SELECTED_FILL_ALPHA = 0.14f
 private const val SELECTED_SCALE = 1.02f
@@ -37,7 +38,7 @@ fun Modifier.cliSelectionEmphasis(
     val selectionColor = if (color == Color.Unspecified) colors.accent else color
     val shape = RoundedCornerShape(cornerRadius)
     val fill by animateColorAsState(
-        targetValue = if (selected) {
+        targetValue = if (selected && !com.foxhole.guard.ui.cli.LocalCliOutlineOnly.current) {
             selectionColor.copy(alpha = SELECTED_FILL_ALPHA)
         } else {
             Color.Transparent

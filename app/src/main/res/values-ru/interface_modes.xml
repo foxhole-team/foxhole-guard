@@ -1,7 +1,7 @@
 <resources>
-    <string name="interface_mode_title">Режим интерфейса</string>
-    <string name="interface_mode_user">Пользовательский</string>
-    <string name="interface_mode_expert">Экспертный</string>
+    <string name="interface_mode_title">Тип интерфейса</string>
+    <string name="interface_mode_user">Обычный</string>
+    <string name="interface_mode_expert">Расширенный</string>
     <string name="interface_mode_description">Смена интерфейса сохраняет подключение и расширенные настройки.</string>
     <string name="user_home_choose_profile">Выбрать профиль</string>
     <string name="user_home_add_profile">Добавить профиль VPN</string>

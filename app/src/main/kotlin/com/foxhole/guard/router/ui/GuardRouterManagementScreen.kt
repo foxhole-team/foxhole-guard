@@ -31,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +45,6 @@ import com.foxhole.guard.router.GuardRouterPage
 import com.foxhole.guard.router.GuardRouterProfileSummary
 import com.foxhole.guard.router.GuardRouterViewModel
 import com.foxhole.guard.router.ROUTER_LOCAL_NETWORK_PERMISSION
-import com.foxhole.guard.router.RouterBetaNoticePreferences
 import com.foxhole.guard.router.RouterProfileProbeState
 import com.foxhole.guard.router.RouterWizardError
 import com.foxhole.guard.router.RouterWizardPath
@@ -64,9 +62,19 @@ import com.foxhole.guard.ui.cli.components.cliDockAlignedActionClearance
 
 @Composable
 internal fun GuardRouterManagementScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val session = com.foxhole.guard.router.scene.LocalRouterSceneExit.current
+    val owner = remember(session, session?.visit) { Any() }
+    DisposableEffect(session, owner) { onDispose { session?.releaseVisit(owner) } }
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.foxhole.guard.router.scene.LocalRouterMotionOwner provides owner
+    ) {
+        GuardRouterManagementContent(onBack, modifier)
+    }
+}
+
+@Composable
+private fun GuardRouterManagementContent(onBack: () -> Unit, modifier: Modifier) {
     val context = LocalContext.current
-    val betaNoticePreferences = remember(context.applicationContext) { RouterBetaNoticePreferences(context) }
-    var betaNoticeVisible by rememberSaveable { mutableStateOf(!betaNoticePreferences.isSuppressed()) }
     val model = rememberGuardRouterViewModel()
     val pageBinding = model.page.collectAsStateWithLifecycle()
     val page by pageBinding
@@ -115,12 +123,6 @@ internal fun GuardRouterManagementScreen(onBack: () -> Unit, modifier: Modifier 
         denied = { notices.show(noticeResources.getString(R.string.router_smart_permission), error = true) },
     )
     fun requestSmart(action: () -> Unit) = networkAccess.request { smartAccess.request(action) }
-    fun close() {
-        smartAccess.clear()
-        networkAccess.clear()
-        model.closeScreen()
-        onBack()
-    }
     LaunchedEffect(model) { model.open() }
     DisposableEffect(model) {
         onDispose {
@@ -139,15 +141,14 @@ internal fun GuardRouterManagementScreen(onBack: () -> Unit, modifier: Modifier 
     val unpairedMobile = rememberRouterMobileNetwork(
         routerControl.allowsMobileNotice(initialising, page)
     )
-    BackHandler(enabled = !betaNoticeVisible || unpairedMobile) {
-        if (page == GuardRouterPage.WIZARD) model.entry() else close()
+    val leaveWizard = com.foxhole.guard.router.scene.routerSceneBack { model.entry() }
+    BackHandler {
+        if (page == GuardRouterPage.WIZARD) leaveWizard() else onBack()
     }
     val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     val dockVisible = LocalCliBottomChromeClearance.current > 0.dp && !imeVisible
     GuardRouterWorkspace(modifier, notices, snackbar, dockVisible, imeVisible) {
-        GuardRouterWorkspaceContent(unpairedMobile, betaNoticeVisible, betaNoticePreferences, {
-            betaNoticeVisible = false
-        }, initialising) {
+        GuardRouterWorkspaceContent(unpairedMobile, initialising) {
             GuardRouterActivePage(page, context, model, stateBinding, profileProbeBinding, profilesBinding, notices, noticeResourcesBinding, unavailableError, networkError, networkAccess.request, ::requestSmart)
         }
     }
@@ -177,6 +178,7 @@ private fun GuardRouterDiscoveryPage(
     val state by stateBinding
     val noticeResources by noticeResourcesBinding
     GuardRouterEntrySheet(
+
         setupEnabled = model.wizard.setupAvailable, canInstallRouter = model.wizard.canInstallRouter, canInspectRouter = model.wizard.canInspectRouter, installationCatalog = model.wizard.installationCatalog,
         discovery = state.discovery, finding = state.busy,
         onFind = {
@@ -344,7 +346,7 @@ private fun GuardRouterSetupPage(
                 }
             },
         ),
-        onBack = { model.entry() },
+        onBack = com.foxhole.guard.router.scene.routerSceneBack { model.entry() },
     )
 }
 
@@ -464,19 +466,11 @@ private fun GuardRouterWorkspace(
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.GuardRouterWorkspaceContent(
     unpairedMobile: Boolean,
-    betaNoticeVisible: Boolean,
-    betaNoticePreferences: RouterBetaNoticePreferences,
-    dismissBetaNotice: () -> Unit,
     initialising: Boolean,
     activePage: @Composable () -> Unit,
 ) {
     if (unpairedMobile) {
         RouterUnpairedMobileContent()
-    } else if (betaNoticeVisible) {
-        GuardRouterBetaNoticeSheet(
-            betaNoticePreferences,
-            onDismiss = dismissBetaNotice
-        )
     } else if (initialising) {
         Box(Modifier.align(Alignment.Center)) { RouterDataProgress() }
     } else {

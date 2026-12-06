@@ -40,7 +40,7 @@ if (enableSbom.get()) {
 
 allprojects {
     group = "com.foxhole"
-    version = "1.0.8"
+    version = "1.1.0"
 }
 
 val hardenedToolDependencyVersions =

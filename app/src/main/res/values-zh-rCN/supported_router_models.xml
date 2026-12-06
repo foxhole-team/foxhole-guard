@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="router_supported_software_hardware">支持的软件和硬件</string>
     <string name="router_models_title">支持的路由器</string>
     <string name="router_models_model">型号</string>
     <string name="router_models_storage">安装位置</string>

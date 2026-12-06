@@ -189,7 +189,7 @@
     <string name="guard_router_router_updates_waiting">Ожидание статуса роутера</string>
     <string name="guard_router_settings_pair_first">Настройте роутер или создайте сопряжение, чтобы включить управление.</string>
     <string name="guard_router_settings_subtitle">Управление роутером</string>
-    <string name="guard_router_settings_title">Роутер OpenWrt</string>
+    <string name="guard_router_settings_title">Управление FoxHole OpenWRT</string>
     <string name="guard_router_vpn_cancel">ОТМЕНА</string>
     <string name="guard_router_vpn_close">ЗАКРЫТЬ</string>
     <string name="guard_router_vpn_continue">ПРОДОЛЖИТЬ</string>

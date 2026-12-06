@@ -284,8 +284,17 @@ gradle.projectsEvaluated {
             }
         }
     }
+    def app = root.project(':app')
+    def resolveKsp = app.tasks.register('foxholeFdroidResolveKspClasspath') {
+        doLast {
+            def files = app.tasks.named('kspReleaseKotlin').get().kspClasspath.files
+            if (files.empty || files.any { !it.isFile() }) {
+                throw new GradleException('Release KSP classpath is incomplete')
+            }
+        }
+    }
     root.tasks.register('foxholeFdroidResolveDependencies') {
-        dependsOn(resolvers)
+        dependsOn(resolvers, resolveKsp)
     }
 }
 """
@@ -302,11 +311,11 @@ def seed_maven_dependencies(root, env):
                 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=512m -XX:ActiveProcessorCount=4 -Dfile.encoding=UTF-8",
                 "-Pfoxhole.splitApks=false", "-Pfoxhole.coreDocker=false", "-Pfoxhole.updateChannel=fdroid",
                 "-Pfoxhole.nativeOffline=true", "-Pfoxhole.abis=" + " ".join(ABIS),
-                "--init-script", root / "scripts/fdroid-native-packaging.init.gradle", "--init-script", path,
-                ":foxholeFdroidResolveDependencies", ":app:generateReleaseLocaleConfig"]
+                "--init-script", root / "scripts/fdroid-native-packaging.init.gradle", "--init-script", path]
         if CONSUMER == "vpn":
             argv.append("-Pfoxhole.nativeDocker=false")
-        run(argv, env, timeout=1800, cwd=root)
+        run([*argv, ":foxholeFdroidResolveDependencies", ":app:generateReleaseLocaleConfig"], env, timeout=1800, cwd=root)
+        run([*argv, "--offline", ":app:foxholeFdroidResolveKspClasspath"], env, timeout=600, cwd=root)
     finally:
         path.unlink(missing_ok=True)
 

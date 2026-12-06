@@ -188,7 +188,7 @@
     <string name="guard_router_router_updates_version_change">%1$s → %2$s</string>
     <string name="guard_router_router_updates_waiting">Warten auf Routerstatus</string>
     <string name="guard_router_settings_subtitle">Router verwalten</string>
-    <string name="guard_router_settings_title">OpenWrt-Router</string>
+    <string name="guard_router_settings_title">FoxHole OpenWrt verwalten</string>
     <string name="guard_router_vpn_cancel">ABBRECHEN</string>
     <string name="guard_router_vpn_close">Schließen</string>
     <string name="guard_router_vpn_continue">FORTFAHREN</string>

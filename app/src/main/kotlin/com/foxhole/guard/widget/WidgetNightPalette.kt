@@ -22,7 +22,7 @@ import com.foxhole.guard.ui.cli.components.LocalCliMonochromeFlags
 internal val LocalWidgetNight = staticCompositionLocalOf { false }
 
 internal fun widgetLogo(night: Boolean, original: Int): Int =
-    if (night) R.drawable.foxhole_night else original
+    if (night) R.drawable.fox_mark_night else original
 
 internal fun widgetLogoImage(context: Context, night: Boolean, original: Int): ImageProvider =
     if (night) ImageProvider(nightWidgetFoxBitmap(context)) else ImageProvider(original)
@@ -36,7 +36,7 @@ private object NightWidgetFox {
     fun bitmap(context: Context): Bitmap {
         cached?.let { return it }
         return requireNotNull(
-            BitmapFactory.decodeResource(context.resources, R.drawable.foxhole_night)
+            BitmapFactory.decodeResource(context.resources, R.drawable.fox_mark_night)
         ).also { cached = it }
     }
 }

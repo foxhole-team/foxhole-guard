@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_device_offline">Dispositivo sin conexión</string>
+    <string name="guide_offline_detail">Conéctate a Internet para cargar la guía.</string>
+</resources>

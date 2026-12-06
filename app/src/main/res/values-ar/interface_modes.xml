@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="interface_mode_title">وضع الواجهة</string>
-    <string name="interface_mode_user">مستخدم</string>
-    <string name="interface_mode_expert">خبير</string>
+    <string name="interface_mode_title">نوع الواجهة</string>
+    <string name="interface_mode_user">عادي</string>
+    <string name="interface_mode_expert">متقدم</string>
     <string name="interface_mode_description">يُحافظ تغيير الواجهة على اتصالك وإعداداتك المتقدمة.</string>
     <string name="user_home_choose_profile">اختيار ملف شخصي</string>
     <string name="user_home_add_profile">إضافة ملف VPN شخصي</string>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_run_accept_continue">الموافقة والمتابعة</string>
+    <string name="first_run_hold_hint">لقبول اتفاقية الترخيص، اضغط مع الاستمرار على الزر لمدة ثانية واحدة.</string>
+</resources>

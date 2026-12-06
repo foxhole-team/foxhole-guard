@@ -22,7 +22,7 @@
     <string name="guard_router_router_ssh_key_loaded">La clave privada SSH se ha cargado solo para esta conexión.</string>
     <string name="guard_router_router_ssh_key_passphrase">Frase de contraseña de la clave SSH (si está definida)</string>
     <string name="guard_router_router_ssh_key_paste">PEGAR CLAVE SSH</string>
-    <string name="guard_router_router_ssh_manual_setup">COMPROBAR OPENWRT / CONFIGURAR SSH</string>
+    <string name="guard_router_router_ssh_manual_setup">Configuración SSH</string>
     <string name="guard_router_router_ssh_use_password">USAR CONTRASEÑA</string>
     <string name="guard_router_router_updates_device_download">Descargando el paquete FoxHole a través de su dispositivo</string>
     <string name="guard_router_settings_info">La aplicación utiliza su red local para encontrar el router OpenWrt y gestionar su VPN desde este teléfono. Desactivar la gestión mantiene en funcionamiento la VPN del router.</string>

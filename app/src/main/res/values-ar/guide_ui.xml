@@ -1,0 +1,5 @@
+<resources>
+    <string name="guide_open_browser">فتح في المتصفح</string>
+    <string name="guide_load_error">تعذّر تحميل FoxHole Guide.</string>
+    <string name="cli_font_sample">Aa</string>
+</resources>

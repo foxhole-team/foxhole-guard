@@ -202,6 +202,8 @@ class MavenRuntimeLicenseTests(unittest.TestCase):
             HELPER.load(self.repo, self.bundle, allow_fdroid_unsigned_projection=True)
         path = self.repo / 'app/build.gradle.kts'
         fixture = {
+            'ea9bc43460583b2de6d0fbc409a26bd8e58031baf5e3f7f7862bcba34366caa2': 'guard184-unsigned-app.gradle.kts',
+            'c171c8690c87fb3fced4bc69971b82c9d9257b7e7d3c6a84ed75a2d8ec5e9e72': 'guard183-unsigned-app.gradle.kts',
             '633f3b0609e2b4acffac2921c71d2a3aaeb0cbf1f93b36ad87e80f6023a0e605': 'guard181-unsigned-app.gradle.kts',
             'bb3fc5290b204bb9dad942787ba64c7949cf19cf0e46876749238e6ba9cbfd31': 'guard181-delivery-arm64-unsigned-app.gradle.kts',
             '3e5a0a074afc8dfedf90fae95c2284e774bc91894509bc3d738c66d6cf2bf1b5': 'guard182-unsigned-app.gradle.kts',

@@ -232,7 +232,7 @@ private fun CliRouteNodeBox(
     Column(
         modifier = modifier
             .width(NODE_WIDTH)
-            .background(colors.panelAlt)
+            .background(com.foxhole.guard.ui.motion.menuSurface(colors.panelAlt))
             .background(node.color.copy(alpha = 0.08f))
             .border(1.dp, node.color)
             .padding(horizontal = CliSpacing.xs, vertical = CliSpacing.xs),

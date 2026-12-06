@@ -98,22 +98,17 @@ class CliOnboardingInfoAndPromptContractTest {
     }
 
     @Test
-    fun `license rejection uses platform feedback and data skip completes onboarding`() {
+    fun `short taps explain the hold and skipping requires accepted consent`() {
         val onboarding = cli("onboarding/CliOnboardingWizard.kt")
-        val licenseError = onboarding
-            .substringAfter("if (validationError)")
-            .substringBefore("private fun WizardComponentsStep")
+        val licenseButton = onboarding.substringAfter("LicenseHold {").substringBefore("} else {")
         val skipData = onboarding
             .substringAfter("onSkipData = {")
             .substringBefore("\n                },")
 
-        assertTrue(onboarding.contains("val licenseRejectFeedback = rememberCliRejectFeedback()"))
-        assertTrue(onboarding.contains("feedbackScope.launch { licenseRejectFeedback.play() }"))
-        assertTrue(licenseError.contains(".cliRejectShake(rejectFeedback)"))
-        assertTrue(licenseError.contains(".cliDashedBorder(colors.err)"))
-        assertTrue(licenseError.contains("id = R.drawable.lin_info"))
-        assertTrue(licenseError.contains("tint = colors.err"))
-        assertFalse(licenseError.contains("Text(text = \"!\""))
+        assertTrue(licenseButton.contains("onClick = onLicenseHint"))
+        assertTrue(licenseButton.contains("onLongClick = onContinue"))
+        assertTrue(onboarding.contains("FoxholeBannerEvent(holdHint, FoxholeBannerTone.INFO)"))
+        assertTrue(onboarding.contains("choices = choices.copy(licenseAccepted = true)"))
         assertTrue(skipData.contains("val skippedChoices = choices.withoutDownloads()"))
         assertTrue(skipData.contains("choices = skippedChoices"))
         assertTrue(skipData.contains("viewModel.finishOnboarding(skippedChoices)"))
@@ -121,10 +116,9 @@ class CliOnboardingInfoAndPromptContractTest {
         assertFalse(skipData.contains("step = DOWNLOAD_STEP"))
         assertTrue(onboarding.contains("question = stringResource(R.string.cli_wizard_skip_note)"))
         assertTrue(onboarding.contains("viewModel.onOnboardingSkipped(licenseAccepted = choices.licenseAccepted)"))
-        val skipSetup = onboarding.substringAfter("onConfirm = {").substringBefore("onDismiss =")
-        assertTrue(skipSetup.contains("if (choices.licenseAccepted)"))
-        assertTrue(skipSetup.contains("step = LICENSE_STEP"))
-        assertTrue(skipSetup.contains("licenseValidationError = true"))
+        assertTrue(onboarding.contains("if (skipSetupConfirmationOpen && choices.licenseAccepted)"))
+        val skipAction = onboarding.substringAfter("if (step == COMPONENTS_STEP) {").substringBefore("} else {")
+        assertTrue(skipAction.contains("onClick = onSkipSetup"))
     }
 
     @Test

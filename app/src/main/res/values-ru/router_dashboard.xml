@@ -1,0 +1,7 @@
+<resources>
+    <string name="router_home_devices_sheet">Домашняя сеть</string>
+    <string name="router_exclusion_badge">ИСКЛЮЧЕНИЕ ИЗ VPN:</string>
+    <string name="router_server_profile_actions">Действия с профилем VPN</string>
+    <string name="router_save_to_phone">СОХРАНИТЬ НА ТЕЛЕФОН</string>
+    <string name="router_saved_model_unknown">Модель неизвестна</string>
+</resources>

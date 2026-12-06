@@ -264,13 +264,13 @@ internal class WidgetUiContractTest {
         assertTrue(webApps.contains("WidgetBrandHeader("))
         assertTrue(chrome.contains("R.drawable.ic_qs_tile"))
         assertTrue(chrome.contains("WIDGET_FRAME_INSET = 4.dp"))
-        assertTrue(chrome.contains("WIDGET_SURFACE_CORNER_RADIUS = 8.dp"))
+        assertTrue(chrome.contains("WIDGET_SURFACE_CORNER_RADIUS = 2.dp"))
         assertTrue(chrome.contains(".cornerRadius(WIDGET_SURFACE_CORNER_RADIUS)"))
         assertTrue(status.contains(".cornerRadius(WIDGET_SURFACE_CORNER_RADIUS)"))
         assertTrue(webApps.contains(".cornerRadius(WIDGET_SURFACE_CORNER_RADIUS)"))
         assertTrue(frame.contains("android:dashWidth=\"7dp\""))
         assertTrue(frame.contains("android:dashGap=\"4dp\""))
-        assertTrue(frame.contains("android:radius=\"8dp\""))
+        assertTrue(frame.contains("android:radius=\"2dp\""))
         assertFalse(status.contains("R.drawable.ic_launcher_foreground"))
         assertFalse(webApps.contains("R.drawable.ic_launcher_foreground"))
     }
@@ -283,7 +283,7 @@ internal class WidgetUiContractTest {
         assertEquals(2, Regex("drawRoundRect\\(").findAll(modalFrame).count())
         assertTrue(modalFrame.contains("CLI_DASHED_FRAME_RADIUS = CliRadius.panel"))
         assertTrue(modalFrame.contains("val inset = cell / 2f"))
-        assertTrue(previewFrame.contains("android:radius=\"8dp\""))
+        assertTrue(previewFrame.contains("android:radius=\"2dp\""))
         assertFalse(previewFrame.contains("<stroke"))
         assertFalse(previewFrame.contains("android:dashWidth"))
     }
@@ -323,7 +323,7 @@ internal class WidgetUiContractTest {
         listOf("start", "stop", "restart", "refreshing").forEach { action ->
             assertTrue(
                 source("main/res/drawable/widget_${action}_button.xml")
-                    .contains("android:radius=\"6dp\""),
+                    .contains("android:radius=\"2dp\""),
             )
         }
         assertTrue(chrome.contains("modifier = GlanceModifier.fillMaxWidth()"))
@@ -544,7 +544,6 @@ internal class WidgetUiContractTest {
         assertFalse(widget.contains("while ("))
         assertFalse(widget.contains("delay("))
         assertFalse(widget.contains("animatedWidgetIds(context)"))
-        assertTrue(widget.contains("FOX_STATUS_FRAME_DURATION_MS = 320L"))
         assertTrue(manifest.contains(".widget.FoxStatusWidgetReceiver"))
         assertTrue(manifest.contains("@xml/widget_fox_status_info"))
         assertFalse(widget.contains("StyledWidgetText("))

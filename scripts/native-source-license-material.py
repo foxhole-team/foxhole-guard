@@ -11,7 +11,7 @@ import math
 import importlib.util
 
 ABIS = ('arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64')
-PRODUCERS = {'go': 'b2c5190795c9b3e21615f79a05698f482b3b9ddc2c406e2ef63db5c249203287',
+PRODUCERS = {'go': 'a9584d0a7b60227fa9ad67ec4db50a11f72498d632421fd55c4f6895754c4233',
              'cpp': '7fea9f97a9bc7eb1419c241257f49b27a7447b45c04bcc9af11d8c337806c2fc'}
 CONSUMERS = {'coreC3', 'sentinel', 'maven420'}
 NON_MODULE_FILES = {'tor/Go-1.26.11-BSD-3-Clause.txt', 'tor/Go-1.26.11-PATENTS.txt', 'tor/lyrebird-BSD-3-Clause.txt',

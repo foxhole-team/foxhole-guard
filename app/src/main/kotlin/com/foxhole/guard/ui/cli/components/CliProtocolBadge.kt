@@ -2,7 +2,6 @@ package com.foxhole.guard.ui.cli.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foxhole.guard.R
+import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
 import java.util.Locale
@@ -29,8 +29,8 @@ internal fun CliProtocolBadge(
     val colors = LocalCliColors.current
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(6.dp),
-        color = colors.panel,
+        shape = CliRadius.shape,
+        color = com.foxhole.guard.ui.motion.menuSurface(colors.panel),
         contentColor = if (textColor == Color.Unspecified) colors.dim else textColor,
         border = BorderStroke(1.dp, colors.border),
     ) {

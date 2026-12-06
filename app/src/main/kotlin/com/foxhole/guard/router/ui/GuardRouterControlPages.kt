@@ -1,30 +1,22 @@
 package com.foxhole.guard.router.ui
 
 import android.content.res.Resources
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,21 +29,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.foxhole.guard.R
 import com.foxhole.guard.router.RouterControlPreferences
-import com.foxhole.guard.router.RouterControlSnapshot
 import com.foxhole.guard.router.RouterControlStage
 import com.foxhole.guard.router.RouterControlState
 import com.foxhole.guard.router.RouterCountryDirectConfirmation
@@ -91,141 +77,6 @@ private fun ControlHubFooter(state: RouterControlState, enabled: Boolean, onPair
 }
 
 private val RouterManagementRowInset = 12.dp
-
-private val RouterManagementActionWidth = 48.dp
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun ControlRouterVpn(
-    state: RouterControlState,
-    profilesExpanded: Boolean,
-    devicesExpanded: Boolean,
-    onDevicesExpanded: (Boolean) -> Unit,
-    devicesPending: Boolean,
-    devicesFailed: Boolean,
-    onRetryDevices: () -> Unit,
-    onDevice: (String) -> Unit,
-    onDeviceRoute: (String, Boolean) -> Unit,
-    onProfilesExpanded: (Boolean) -> Unit,
-    onSelect: (String) -> Unit,
-    onActions: (String) -> Unit
-) {
-    val snapshot = state.snapshot
-    val devices = visibleRouterLanDevices(state.lanDevices, state.preferences?.hideOfflineDevices != false)
-    val devicesReady = !devicesPending && !devicesFailed && !state.lanDevicesLoading && state.lanDevicesLoaded
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val deviceRouteWidth = minOf(128.dp, screenWidth * 0.34f)
-    val protocolWidth = minOf(100.dp, screenWidth * 0.28f)
-    Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        val shape = MaterialTheme.shapes.medium
-        val section = Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-        RouterProfileSection(
-            section,
-            state,
-            profilesExpanded,
-            onProfilesExpanded,
-            snapshot,
-            onActions,
-            onSelect,
-            protocolWidth
-        )
-        RouterLanDeviceSection(section, devicesExpanded, onDevicesExpanded, devicesPending, state, devicesReady, onRetryDevices, devices, onDevice, deviceRouteWidth, onDeviceRoute)
-    }
-}
-
-@Composable
-private fun RouterProfileSection(
-    section: Modifier,
-    state: RouterControlState,
-    profilesExpanded: Boolean,
-    onProfilesExpanded: (Boolean) -> Unit,
-    snapshot: RouterControlSnapshot?,
-    onActions: (String) -> Unit,
-    onSelect: (String) -> Unit,
-    protocolWidth: Dp,
-) {
-    Column(section) {
-        if (!state.controlsAvailable && !state.busy) {
-            Text(
-                stringResource(
-                    if (state.stage == RouterControlStage.DISABLED) R.string.guard_router_router_review_control_disabled else R.string.guard_router_router_review_unavailable
-                ),
-                Modifier.padding(horizontal = RouterManagementRowInset)
-            )
-        }
-        ControlExpandableSection(
-            R.string.guard_router_router_review_profiles,
-            R.drawable.lin_profiles,
-            R.string.guard_router_router_control_vpn_help,
-            profilesExpanded,
-            R.string.guard_router_router_review_expand_profiles,
-            R.string.guard_router_router_review_collapse_profiles,
-            onAdd = null,
-            addEnabled = false
-        ) {
-            onProfilesExpanded(!profilesExpanded)
-        }
-        androidx.compose.runtime.key("router-profiles-content") {
-            androidx.compose.animation.AnimatedVisibility(
-                profilesExpanded,
-                enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(180)) +
-                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(100)),
-                exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(140)) +
-                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(80))
-            ) {
-                Column(Modifier.fillMaxWidth()) {
-                    if (snapshot?.servers.isNullOrEmpty()) {
-                        Text(
-                            stringResource(R.string.guard_router_router_review_no_profiles),
-                            Modifier.padding(horizontal = RouterManagementRowInset, vertical = 8.dp),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    snapshot?.servers.orEmpty().forEach { server ->
-                        val id = server.text("id").orEmpty()
-                        androidx.compose.runtime.key(id) {
-                            GuardRouterTableRow(
-                                Modifier
-                                    .fillMaxWidth().combinedClickable(
-                                        enabled = state.controlsAvailable && profilesExpanded,
-                                        onClick = { onSelect(id) },
-                                        onLongClick = { onActions(id) }
-                                    )
-                                    .padding(horizontal = RouterManagementRowInset),
-                                compact = true
-                            ) {
-                                Icon(painterResource(R.drawable.lin_profiles), null, Modifier.size(20.dp))
-                                Text(
-                                    server.text("name").orEmpty(),
-                                    Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                )
-                                Box(Modifier.width(protocolWidth), contentAlignment = Alignment.CenterEnd) {
-                                    com.foxhole.guard.ui.cli.components.CliProtocolBadge(
-                                        server.text("protocol").orEmpty()
-                                    )
-                                }
-                                Box(Modifier.width(24.dp), contentAlignment = Alignment.CenterEnd) {
-                                    RadioButton(
-                                        state.selectedServerId == id,
-                                        onClick = null,
-                                        enabled = state.controlsAvailable && profilesExpanded
-                                    )
-                                }
-                            }
-                            HorizontalDivider()
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun RouterLanDeviceIcon(device: RouterLanDevice) {
@@ -286,10 +137,6 @@ private fun RouterLanDeviceRow(
 
 @Composable
 private fun RouterLanDeviceSection(
-    section: Modifier,
-    devicesExpanded: Boolean,
-    onDevicesExpanded: (Boolean) -> Unit,
-    devicesPending: Boolean,
     state: RouterControlState,
     devicesReady: Boolean,
     onRetryDevices: () -> Unit,
@@ -298,74 +145,48 @@ private fun RouterLanDeviceSection(
     deviceRouteWidth: Dp,
     onDeviceRoute: (String, Boolean) -> Unit,
 ) {
-    Column(section) {
-        ControlExpandableSection(
-            R.string.guard_router_router_control_lan_clients,
-            R.drawable.lin_device,
-            R.string.guard_router_router_control_lan_help,
-            devicesExpanded,
-            R.string.guard_router_router_review_expand_devices,
-            R.string.guard_router_router_review_collapse_devices
+    if (!devicesReady) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            onDevicesExpanded(!devicesExpanded)
+            Text(
+                stringResource(R.string.guard_router_router_review_unavailable),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall
+            )
+            CliButton(
+                label = stringResource(R.string.guard_router_vpn_refresh),
+                onClick = onRetryDevices,
+                enabled = !state.busy && !state.updates.running && !state.engines.running,
+                filled = false
+            )
         }
-        androidx.compose.runtime.key("router-devices-content") {
-            androidx.compose.animation.AnimatedVisibility(
-                devicesExpanded,
-                enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(180)) +
-                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(100)),
-                exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(140)) +
-                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(80))
-            ) {
-                Column(Modifier.fillMaxWidth()) {
-                    if (devicesPending || state.lanDevicesLoading) {
-                        RouterLoading(R.string.router_loader_data)
-                    } else if (!devicesReady) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                stringResource(R.string.guard_router_router_review_unavailable),
-                                textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            CliButton(
-                                label = stringResource(R.string.guard_router_vpn_refresh),
-                                onClick = onRetryDevices,
-                                enabled = !state.busy && !state.updates.running && !state.engines.running,
-                                filled = false
-                            )
-                        }
-                    } else if (devices.isEmpty()) {
-                        Text(
-                            stringResource(
-                                if (state.preferences?.hideOfflineDevices != false) {
-                                    R.string.guard_router_router_review_no_online_devices
-                                } else {
-                                    R.string.guard_router_router_review_no_devices
-                                }
-                            ),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    if (devicesReady) {
-                        devices.forEach { device ->
-                            androidx.compose.runtime.key(device.id) {
-                                RouterLanDeviceRow(
-                                    state,
-                                    devicesExpanded,
-                                    onDevice,
-                                    device,
-                                    deviceRouteWidth,
-                                    onDeviceRoute
-                                )
-                                HorizontalDivider()
-                            }
-                        }
-                    }
+    } else if (devices.isEmpty()) {
+        Text(
+            stringResource(
+                if (state.preferences?.hideOfflineDevices != false) {
+                    R.string.guard_router_router_review_no_online_devices
+                } else {
+                    R.string.guard_router_router_review_no_devices
                 }
+            ),
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+    if (devicesReady) {
+        devices.forEach { device ->
+            androidx.compose.runtime.key(device.id) {
+                RouterLanDeviceRow(
+                    state,
+                    true,
+                    onDevice,
+                    device,
+                    deviceRouteWidth,
+                    onDeviceRoute
+                )
+                HorizontalDivider()
             }
         }
     }
@@ -386,7 +207,6 @@ private fun ControlRouterSettings(
     onAbout: () -> Unit,
     onUnpair: () -> Unit,
     onHomeVpnManagement: (Boolean) -> Unit,
-    onHideOffline: (Boolean) -> Unit
 ) {
     val preferences = state.preferences
     var countryEnableRequested by remember(state.selectedRouterId) { mutableStateOf(false) }
@@ -394,20 +214,6 @@ private fun ControlRouterSettings(
         if (!state.controlsAvailable) countryEnableRequested = false
     }
     Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        ControlSwitch(
-            R.string.router_home_server,
-            routerVpnServerEnabled(state.snapshot) == true,
-            state.controlsAvailable && routerVpnServerEnabled(state.snapshot) != null,
-            onVpnServer
-        )
-        HorizontalDivider()
-        androidx.compose.animation.AnimatedVisibility(
-            routerVpnServerEnabled(state.snapshot) == true,
-            enter = androidx.compose.animation.expandVertically(GuardRouterSheetMotion.defaultSpatialSpec()) + androidx.compose.animation.fadeIn(GuardRouterSheetMotion.fastEffectsSpec()),
-            exit = androidx.compose.animation.shrinkVertically(GuardRouterSheetMotion.defaultSpatialSpec()) + androidx.compose.animation.fadeOut(GuardRouterSheetMotion.fastEffectsSpec())
-        ) {
-            RouterHomeAccessOptions(preferences, state, onHomeVpnManagement, supportsHome, onHome)
-        }
         val automatic = preferences?.countryAuto != false
         val directControl = com.foxhole.guard.router.routerCountryDirectControl(
             preferences,
@@ -447,11 +253,19 @@ private fun ControlRouterSettings(
         HorizontalDivider()
         RouterGamesPolicyRow(state, directControl.checked, onGamesDirect)
         ControlSwitch(
-            R.string.guard_router_router_control_hide_offline,
-            preferences?.hideOfflineDevices != false,
-            !state.busy && preferences != null,
-            onHideOffline
+            R.string.router_home_server,
+            routerVpnServerEnabled(state.snapshot) == true,
+            state.controlsAvailable && routerVpnServerEnabled(state.snapshot) != null,
+            onVpnServer
         )
+        HorizontalDivider()
+        androidx.compose.animation.AnimatedVisibility(
+            routerVpnServerEnabled(state.snapshot) == true,
+            enter = androidx.compose.animation.expandVertically(GuardRouterSheetMotion.defaultSpatialSpec()) + androidx.compose.animation.fadeIn(GuardRouterSheetMotion.fastEffectsSpec()),
+            exit = androidx.compose.animation.shrinkVertically(GuardRouterSheetMotion.defaultSpatialSpec()) + androidx.compose.animation.fadeOut(GuardRouterSheetMotion.fastEffectsSpec())
+        ) {
+            RouterHomeAccessOptions(preferences, state, onHomeVpnManagement, supportsHome, onHome)
+        }
         // Temporarily hidden: router protocol settings. Keep engine management code for later qualification.
         /*
         HorizontalDivider()
@@ -459,7 +273,13 @@ private fun ControlRouterSettings(
             R.drawable.lin_power, state.controlsAvailable, onEngines)
          */
         HorizontalDivider()
-        GuardRouterPackageUpdateRow(updateAvailable, !state.busy && preferences != null, onUpdates)
+        ControlNavigationRow(
+            R.string.router_package_update_screen,
+            R.drawable.lin_restart,
+            !state.busy && preferences != null,
+            onUpdates,
+            updateAvailable
+        )
         ControlNavigationRow(R.string.router_about_title, R.drawable.lin_info, !state.busy, onAbout)
         ControlNavigationRow(
             R.string.router_pairing_remove,
@@ -498,75 +318,24 @@ private fun RouterHomeAccessOptions(
 }
 
 @Composable
-private fun ControlNavigationRow(label: Int, icon: Int, enabled: Boolean, onClick: () -> Unit) {
+private fun ControlNavigationRow(
+    label: Int,
+    icon: Int,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    updateAvailable: Boolean = false
+) {
     com.foxhole.guard.ui.cli.components.CliActionRow(
         label = stringResource(label),
         onTap = onClick,
         icon = icon,
         enabled = enabled,
+        attention = updateAvailable,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         iconSize = 16.dp,
         labelColor = if (icon == R.drawable.lin_trash) guardRouterDeleteColor() else androidx.compose.material3.LocalContentColor.current
     )
     HorizontalDivider()
-}
-
-@Composable
-private fun ControlExpandableSection(
-    label: Int,
-    icon: Int,
-    help: Int,
-    expanded: Boolean,
-    expandDescription: Int,
-    collapseDescription: Int,
-    onAdd: (() -> Unit)? = null,
-    addEnabled: Boolean = true,
-    showHelp: Boolean = false,
-    onToggle: () -> Unit
-) {
-    val angle by animateFloatAsState(
-        if (expanded) 180f else 0f,
-        GuardRouterSheetMotion.defaultSpatialSpec(),
-        label = "router-section-chevron"
-    )
-    GuardRouterTableRow(
-        Modifier.fillMaxWidth().clickable(onClick = onToggle)
-            .padding(horizontal = RouterManagementRowInset),
-        compact = true
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(20.dp))
-        Text(
-            stringResource(label),
-            Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.titleMedium
-        )
-        if (onAdd != null) {
-            IconButton(
-                onClick = onAdd,
-                enabled = addEnabled,
-                modifier = Modifier.testTag("router-add-phone-profiles")
-            ) {
-                Icon(
-                    painterResource(R.drawable.lin_add),
-                    stringResource(R.string.router_transfer_add),
-                    Modifier.size(22.dp)
-                )
-            }
-        }
-        if (showHelp) GuardRouterHelpButton(label, help)
-        Box(
-            Modifier.width(
-                RouterManagementActionWidth
-            ).height(com.foxhole.guard.ui.cli.components.CLI_MENU_ROW_MIN_HEIGHT),
-            contentAlignment = Alignment.CenterEnd
-        ) {
-            Icon(
-                painterResource(R.drawable.lin_arrow_down),
-                stringResource(if (expanded) collapseDescription else expandDescription),
-                Modifier.size(com.foxhole.guard.ui.cli.components.CLI_DISCLOSURE_GLYPH_SIZE).rotate(angle)
-            )
-        }
-    }
 }
 
 @Composable
@@ -598,31 +367,22 @@ internal fun RouterControlInteractions.RouterOverviewPageContent(
     onRetryPairing: () -> Unit,
     pageState: MutableState<ControlPage>,
     retryDiscovery: () -> Unit,
-    countryConfirmationState: MutableState<RouterCountryDirectConfirmation?>,
-    openClients: () -> Unit,
+    onRemovePairing: (String) -> Unit,
+    management: @Composable (Boolean, Boolean) -> Unit,
     discovering: Boolean,
     discoveryReady: Boolean,
-    selectRouter: (String) -> Unit,
     chooseRouterProfile: () -> Unit,
     toggleRouterVpn: () -> Unit,
 ) {
     var page by pageState
-    var countryConfirmation by countryConfirmationState
     GuardRouterHub(
         state,
         enabled,
-        selectRouter,
         discovering,
         chooseRouterProfile,
         toggleRouterVpn,
-        onLocalTraffic = {
-            val latest = coordinator.state.value
-            val traffic = com.foxhole.guard.router.routerCountryDirectControl(
-                latest.preferences,
-                latest.routerCountryCode,
-                latest.snapshot
-            )
-            countryConfirmation = coordinator.routing.requestCountryDirectChange(!traffic.checked)
+        scene = { modifier ->
+            RouterHardwareDashboard(discovering, enabled && page == ControlPage.HUB, onRemovePairing, modifier)
         }
     ) {
         if (state.stage == RouterControlStage.PAIRING_REQUIRED || profileProbe?.error in setOf(RouterWizardError.PIN, RouterWizardError.IDENTITY)) {
@@ -634,12 +394,7 @@ internal fun RouterControlInteractions.RouterOverviewPageContent(
                 filled = false
             )
         } else if (discoveryReady || discovering) {
-            GuardRouterHubManagementButtons(
-                showClients = state.remoteClientHubAvailable || discovering,
-                enabled = enabled && discoveryReady && !state.busy,
-                onVpn = { page = ControlPage.ROUTER_VPN },
-                onClients = openClients,
-            )
+            management(state.remoteClientHubAvailable || discovering, enabled && discoveryReady && !state.busy)
         } else {
             ControlHubFooter(state, enabled && !discovering, onPair, retryDiscovery)
         }
@@ -664,69 +419,24 @@ internal fun RouterControlInteractions.RouterPhoneProfilesPageContent(
 
 @Composable
 internal fun RouterControlInteractions.RouterVpnPageContent(
-    enabled: Boolean,
-    pageState: MutableState<ControlPage>,
-    targetState: MutableState<RouterActionTarget?>,
-    devicesExpandedState: MutableState<Boolean>,
-    profilesExpandedState: MutableState<Boolean>,
-    devicesPendingState: MutableState<Boolean>,
-    devicesFailedState: MutableState<Boolean>,
-    retryDiscovery: () -> Unit,
+    devicesPending: Boolean,
+    devicesFailed: Boolean,
     requestDevices: () -> Unit,
-    dashboard: () -> Unit,
-    canAct: Boolean,
-    shownPage: ControlPage,
+    onDevice: (String) -> Unit,
 ) {
-    var page by pageState
-    var target by targetState
-    var devicesExpanded by devicesExpandedState
-    var profilesExpanded by profilesExpandedState
-    var devicesPending by devicesPendingState
-    var devicesFailed by devicesFailedState
-    ControlRouterVpn(
-        if (enabled && shownPage == page) {
-            state
-        } else {
-            state.copy(
-                busy = true
-            )
-        },
-        profilesExpanded,
-        devicesExpanded,
-        onDevicesExpanded = { value ->
-            devicesExpanded = value
-            if (value) {
-                if (canAct) {
-                    requestDevices()
-                } else {
-                    devicesPending = false
-                    devicesFailed = true
-                }
-            }
-        },
-        devicesPending = devicesPending,
-        devicesFailed = devicesFailed,
-        onRetryDevices = {
-            if (canAct) {
-                requestDevices()
-            } else {
-                devicesExpanded = false
-                dashboard()
-                retryDiscovery()
-            }
-        },
-        onDevice = { id ->
-            target = RouterActionTarget(id, device = true)
-            page = ControlPage.DEVICE
-        },
-        onDeviceRoute = { id, vpn -> networkAction { coordinator.devices.setLanClient(id, vpn) } },
-        onProfilesExpanded = { profilesExpanded = it },
-        onSelect = coordinator.tunnel::selectServer,
-        onActions = { id ->
-            target = RouterActionTarget(id)
-            page = ControlPage.ACTIONS
-        }
-    )
+    val devices = visibleRouterLanDevices(state.lanDevices, state.preferences?.hideOfflineDevices != false)
+    val ready = !devicesPending && !devicesFailed && !state.lanDevicesLoading && state.lanDevicesLoaded
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        RouterLanDeviceSection(
+            state,
+            ready,
+            requestDevices,
+            devices,
+            onDevice,
+            minOf(128.dp, LocalConfiguration.current.screenWidthDp.dp * 0.34f),
+            onDeviceRoute = { id, vpn -> networkAction { coordinator.devices.setLanClient(id, vpn) } }
+        )
+    }
 }
 
 @Composable
@@ -808,7 +518,6 @@ internal fun RouterControlInteractions.RouterSettingsPageContent(
         onAbout = { page = ControlPage.ABOUT },
         onUnpair = { state.selectedRouterId?.let(removeRouter) },
         onHomeVpnManagement = { scope.launch { coordinator.home.setHomeVpnManagement(it) } },
-        onHideOffline = { hidden -> scope.launch { coordinator.home.setHideOfflineDevices(hidden) } },
     )
 }
 
@@ -892,6 +601,7 @@ internal fun RouterControlInteractions.RouterProfilePageContent(
     item: JsonObject?,
     canAct: Boolean,
     shownPage: ControlPage,
+    actionsRow: @Composable () -> Unit,
 ) {
     val page by pageState
     val target by targetState
@@ -907,6 +617,7 @@ internal fun RouterControlInteractions.RouterProfilePageContent(
         item?.get("provisioned") == JsonPrimitive(true),
         canAct && item != null && shownPage == page,
         importing = importing.value,
+        actionsRow = actionsRow,
         onImport = {
             target?.let { selected ->
                 networkAction {

@@ -1,0 +1,3 @@
+<resources>
+    <string name="router_address_octet_range">Gib einen gültigen Wert zwischen 0 und 255 ein.</string>
+</resources>

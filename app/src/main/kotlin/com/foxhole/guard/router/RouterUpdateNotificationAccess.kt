@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.foxhole.guard.R
+import com.foxhole.guard.ui.cli.CliRadius
 
 @Composable
 internal fun RouterUpdateNotificationAccess() {
@@ -34,7 +35,7 @@ internal fun RouterUpdateNotificationAccess() {
         onPauseOrDispose {}
     }
     if (!enabled) {
-        TextButton(onClick = {
+        TextButton(shape = CliRadius.shape, onClick = {
             if (Build.VERSION.SDK_INT >= 33 && !attempted && !notices.channelBlocked()) {
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {

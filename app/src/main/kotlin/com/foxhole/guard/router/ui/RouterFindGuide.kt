@@ -18,10 +18,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import com.foxhole.guard.R
-import com.foxhole.guard.ui.cli.components.CliSheetCloseAction
 
 @Composable
-internal fun RouterFindGuide(canInstallRouter: Boolean, canInspectRouter: Boolean) {
+internal fun RouterFindGuide() {
     var open by rememberSaveable { mutableStateOf(false) }
     val link = stringResource(R.string.router_find_instruction_link)
     val text = stringResource(R.string.router_find_intro, link)
@@ -48,21 +47,5 @@ internal fun RouterFindGuide(canInstallRouter: Boolean, canInspectRouter: Boolea
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodyMedium
     )
-    if (open) {
-        com.foxhole.guard.ui.cli.components.CliBottomSheet(
-            onDismiss = { open = false },
-            title = stringResource(R.string.help_router_title),
-            icon = R.drawable.lin_help,
-            closeAction = CliSheetCloseAction(visible = false)
-        ) {
-            val blocks = requireNotNull(
-                com.foxhole.guard.ui.cli.help.guardRouterContextBlocks(
-                    R.string.guard_router_router_help_setup_pair,
-                    canInstallRouter,
-                    canInspectRouter
-                )
-            )
-            com.foxhole.guard.ui.cli.help.GuardHelpBlocks(blocks, scope = "router-quick-start")
-        }
-    }
+    if (open) com.foxhole.guard.ui.guide.GuideSheet { open = false }
 }

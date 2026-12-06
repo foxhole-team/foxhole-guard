@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.cliMetricSp
 
@@ -37,7 +38,13 @@ internal fun CliBadge(
         modifier = modifier
             .offset(y = CLI_BADGE_VERTICAL_OFFSET)
             .clip(shape)
-            .background(color.copy(alpha = BADGE_FILL_ALPHA))
+            .then(
+                if (com.foxhole.guard.ui.cli.LocalCliOutlineOnly.current) {
+                    Modifier
+                } else {
+                    Modifier.background(color.copy(alpha = BADGE_FILL_ALPHA))
+                }
+            )
             .border(1.dp, color.copy(alpha = BADGE_EDGE_ALPHA), shape)
             .padding(horizontal = BADGE_PADDING_H, vertical = BADGE_PADDING_V),
     )
@@ -63,7 +70,7 @@ private const val BADGE_TEXT_BASE_SP = 8f
 private const val BADGE_LINE_BASE_SP = 9f
 private const val BADGE_FILL_ALPHA = 0.16f
 private const val BADGE_EDGE_ALPHA = 0.55f
-private val BADGE_CORNER = 4.dp
+private val BADGE_CORNER = CliRadius.control
 private val BADGE_PADDING_H = 4.dp
 private val BADGE_PADDING_V = 1.dp
 private val BADGE_GAP = 3.dp

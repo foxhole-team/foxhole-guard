@@ -37,6 +37,7 @@ import com.foxhole.guard.ui.cli.cliDisplayStyle
 import com.foxhole.guard.ui.cli.cliHeadingText
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliPanel
+import com.foxhole.guard.ui.cli.palette.GuardPaletteStore
 import kotlinx.coroutines.launch
 
 class FoxStatusWidgetConfigActivity : ComponentActivity() {
@@ -58,10 +59,12 @@ class FoxStatusWidgetConfigActivity : ComponentActivity() {
         setContent {
             val settings by (application as FoxholeApplication)
                 .appGraph.settingsRepository.settings.collectAsState()
+            val appearance by GuardPaletteStore.get(applicationContext).selection.collectAsState()
             CliTheme(
+                outlineMode = appearance.outlineMode,
                 themeMode = settings.ui.themeMode,
                 accentColor = settings.ui.accentColor,
-                monochromeEnabled = settings.ui.monochromeEnabled,
+
                 pixelArtEnabled = settings.ui.pixelArtEnabled,
                 hideHints = settings.ui.hideHints,
             ) {

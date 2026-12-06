@@ -1,6 +1,6 @@
 <resources>
-    <string name="router_find_intro">Установите совместимый FoxHole OpenWrt Client по официальной %1$s</string>
-    <string name="router_find_instruction_link">инструкции</string>
+    <string name="router_find_intro">Для установки совместимого FoxHole OpenWrt Client воспользуйтесь %1$s.</string>
+    <string name="router_find_instruction_link">FoxHole Guide</string>
     <string name="router_find_already_added">Обнаруженный роутер уже был добавлен ранее. Других доступных устройств не обнаружено.</string>
     <string name="router_find_brand">Бренд</string>
     <string name="router_find_model">Модель</string>

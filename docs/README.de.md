@@ -1,11 +1,3 @@
-<h1 align="center">FoxHole Guard</h1>
-
-<div align="center">
-
-**FoxHole Guard** ist eine Android-App für VPN, Tor, I2P, die Verkehrssteuerung von Anwendungen und die lokale Überwachung der Netzwerkaktivität.
-
-</div>
-
 <p align="center">
     <img
       src="../media/fhg.gif"
@@ -15,9 +7,13 @@
     >
 </p>
 
-<p align="center">
-  <a href="https://foxhole-team.github.io/foxhole-guide/"><img src="../media/open-guide.svg" alt="Open FoxHole Guide" width="224" height="40"></a>
-</p>
+<h1 align="center">FoxHole Guard</h1>
+
+<div align="center">
+
+**FoxHole Guard** ist eine Android-App für VPN, Tor, I2P, die Verkehrssteuerung von Anwendungen und die lokale Überwachung der Netzwerkaktivität.
+
+</div>
 
 <div align="center">
 
@@ -83,12 +79,18 @@ Die Anwendung verbindet den eigenen, **in Rust geschriebenen FoxHole Core** mit 
 
 **FoxHole Guard** enthält keine Werbung, Nutzungsanalyse oder Telemetrie. App-Listen, Statistiken, Protokolle, Routingregeln und lokale Analyseergebnisse bleiben auf dem Gerät, sofern der Benutzer sie nicht ausdrücklich exportiert.
 
-<p align="center">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/00_main.png" width="24%" alt="Startseite">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/01_scenarios.png" width="24%" alt="Szenarien">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/02_map.png" width="24%" alt="Karte">
-  <img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="24%" alt="Einstellungen">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><a href="../media/readme/de/00_main.png"><img src="../media/readme/de/00_main.png" width="168" alt="Startseite"><br>Startseite</a></td>
+    <td align="center"><a href="../media/readme/de/01_scenarios.png"><img src="../media/readme/de/01_scenarios.png" width="168" alt="Szenarien"><br>Szenarien</a></td>
+    <td align="center"><a href="../media/readme/de/03_settings.png"><img src="../media/readme/de/03_settings.png" width="168" alt="Einstellungen"><br>Einstellungen</a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="../media/readme/de/02_map.png"><img src="../media/readme/de/02_map.png" width="168" alt="Aktivität"><br>Aktivität</a></td>
+    <td align="center"><a href="../media/readme/de/04_openwrt.png"><img src="../media/readme/de/04_openwrt.png" width="168" alt="OpenWRT"><br>OpenWRT</a></td>
+    <td align="center"><a href="../media/readme/de/05_sentinel.png"><img src="../media/readme/de/05_sentinel.png" width="168" alt="Sentinel"><br>Sentinel</a></td>
+  </tr>
+</table>
 
 ---
 
@@ -96,17 +98,14 @@ Die Anwendung verbindet den eigenen, **in Rust geschriebenen FoxHole Core** mit 
 
 <a id="whats-new"></a>
 
-> **🆕 Was ist neu - 1.0.8 Stable**
+> **🆕 Was ist neu - 1.1.0**
 >
-> - Leistungsverbesserungen
-> - Die Startseite der App wurde überarbeitet
-> - Widgets passen sich dem Design „Nacht“ an
-> - Hinweise lassen sich unter „Hilfe“ ausblenden
-> - Die Routerverwaltung wurde überarbeitet
-> - Der gekoppelte Router lässt sich im Heim-WLAN in jedem VPN-Modus verwalten.
-> - Die Benutzeroberfläche der App wurde aktualisiert und verbessert
-> - Das Design der Widgets auf dem Startbildschirm wurde überarbeitet
-> - Ein neues kompaktes Schaltflächen-Widget wurde hinzugefügt
+> - Neue Designs für die App hinzugefügt.
+> - Die Routerverwaltung hat eine neue Animation.
+> - Neue Kacheln in den Schnelleinstellungen für die Modi VPN, Tor, VPN + Tor und I2P sowie für Firewall und DNS. Die Symbole für Benachrichtigungen und Aktionen wurden überarbeitet.
+> - Die Bedienelemente lassen sich jetzt im Konsolen- oder Standardstil anzeigen.
+> - Die Bereiche für das Heimnetz und die VPN-Clients wurden überarbeitet.
+> - Am interaktiven 3D-Modell des Routers lassen sich aktive Ports und WLAN-Funkmodule, der VPN-Modus, Ausnahmeregeln, Latenz, Geschwindigkeit und Auslastung ablesen. Erfordert die FoxHole OpenWrt-API ab Version 1.1.0.
 
 [Vollständiges Änderungsprotokoll](CHANGELOG.md) · [Fortsetzung und Grenzen bei App-Updates](app-update-continuation.md).
 
@@ -599,9 +598,6 @@ Ein eigener Hintergrunddienst stellt Web-App-Benachrichtigungen zu.
 > [!NOTE]
 > Lokale Suche, Einrichtung und neue Kopplung benötigen den vorgesehenen WLAN/LAN-Pfad bei ausgeschaltetem VPN. Für bestehende Kopplungen ist die gesonderte Verwaltung über Heim-VPN unter den unten beschriebenen Vertrauens- und Zustimmungsbedingungen möglich.
 
-<p align="center">
-  <a href="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png"><img src="../fastlane/metadata/android/en-US/images/phoneScreenshots/04_openwrt.png" width="168" alt="OpenWrt"></a>
-</p>
 
 Öffnen Sie OpenWrt in den Einstellungen, um einen Router zu koppeln und seine VPN-Profile, Geräterouten, Protokollpakete und FoxHole-Updates zu verwalten. Gerätekompatibilität sowie Installation und Updates werden noch geprüft. Der Verwaltungsschalter gilt für die ausgewählte gespeicherte Kopplung; sein Ausschalten stoppt das Router-VPN nicht.
 

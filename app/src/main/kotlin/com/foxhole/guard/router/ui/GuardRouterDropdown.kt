@@ -24,7 +24,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,6 +64,7 @@ import com.foxhole.guard.ui.cli.components.cliPressable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.foxhole.guard.ui.motion.SheetIconButton as IconButton
 
 @Composable
 internal fun GuardRouterProtocolDropdown(
@@ -295,7 +295,7 @@ internal fun GuardRouterDeviceRouteDropdown(route: String?, enabled: Boolean, on
             onDismissRequest = { expanded = false },
             modifier = Modifier.widthIn(min = 100.dp, max = 180.dp),
             shape = RoundedCornerShape(CliRadius.control),
-            containerColor = colors.panel,
+            containerColor = com.foxhole.guard.ui.motion.menuSurface(colors.panel, opaque = true),
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
             border = BorderStroke(1.dp, colors.border)

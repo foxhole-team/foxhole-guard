@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="interface_mode_title">界面</string>
-    <string name="interface_mode_user">用户</string>
-    <string name="interface_mode_expert">专家</string>
+    <string name="interface_mode_title">界面类型</string>
+    <string name="interface_mode_user">标准</string>
+    <string name="interface_mode_expert">高级</string>
     <string name="interface_mode_description">切换界面不会影响连接和高级设置。</string>
     <string name="user_home_choose_profile">选择配置</string>
     <string name="user_home_add_profile">添加 VPN 配置</string>

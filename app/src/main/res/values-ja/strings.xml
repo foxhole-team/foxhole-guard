@@ -199,7 +199,6 @@
     <string name="abnormal_teardown_notification_body">FoxHole Guardは、VPNトンネルが閉じられていることを確認するために、強制的にシャットダウンします。アプリを開いて再度接続します。</string>
     <string name="dns_change_notification_title">ネットワークはDNSサーバーを変更しました</string>
     <string name="dns_change_notification_body">ネットワーク\' のDNSサーバーが置き換えられました: %1$s → %2$s。これはDNSスプーフィングの兆候である可能性があります。ネットワークを確認するか、システムDNSの置換をオンにしてください。</string>
-    <string name="dns_provider_fallback_banner">VPNプロバイダーには、独自のDNSサーバーがありません。トンネル内で使用されるフォールバック リゾルバーは %1$sです。</string>
     <string name="split_tunnel_requires_apps">プロキシ シナリオを使用するには、最初にアプリを追加します</string>
     <string name="blocked_apps_requires_apps">ネットワーク接続を永久にブロックするには、最初にアプリを追加します</string>
     <string name="split_tunnel_reconnect_required">VPNを再接続して、変更を適用します。</string>
@@ -384,7 +383,7 @@
     <string name="cli_widget_config_bg_light">ライト</string>
     <string name="cli_widget_alpha">不透明度</string>
     <string name="cli_widget_outline">枠線</string>
-    <string name="cli_cfg_widgets">Androidホーム画面ウィジェット</string>
+    <string name="cli_cfg_widgets">ウィジェットの設定</string>
     <string name="cli_widget_add_home">ホーム画面に追加</string>
     <string name="cli_widget_preview_caption">プレビュー</string>
     <string name="cli_webapps_push_idle">通知待機中: ファイアウォール停止中 · トンネル開始後にポーリング再開</string>
@@ -726,16 +725,16 @@
     <string name="cli_cfg_group_privacy">モジュール</string>
     <string name="cli_cfg_group_app">アプリ</string>
     <string name="cli_cfg_appearance">カラーパレット</string>
-    <string name="cli_cfg_appearance_system">自動</string>
+    <string name="cli_cfg_appearance_system">システム</string>
     <string name="cli_cfg_appearance_dark">ダーク</string>
     <string name="cli_cfg_appearance_oled">夜</string>
     <string name="cli_cfg_appearance_light">ライト</string>
     <string name="cli_cfg_pixel_art">フォント</string>
     <string name="cli_cfg_home_additional_info">通信ウィジェット</string>
-    <string name="cli_cfg_home_additional_info_category">ウィジェットの種類</string>
+    <string name="cli_cfg_home_additional_info_category">ホーム画面のウィジェット</string>
     <string name="cli_cfg_home_additional_info_map">通信マップ</string>
     <string name="cli_cfg_home_additional_info_route">通信ルート</string>
-    <string name="cli_cfg_accent">アクセントカラー</string>
+    <string name="cli_cfg_accent">アクセント</string>
     <string name="cli_cfg_accent_auto">自動</string>
     <string name="cli_cfg_accent_orange">オレンジ</string>
     <string name="cli_cfg_accent_green">緑</string>

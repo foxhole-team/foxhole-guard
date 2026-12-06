@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +38,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.foxhole.core.model.ProfileSourceType
@@ -44,15 +47,17 @@ import com.foxhole.guard.core.data.readLocalProfileImportUtf8Capped
 import com.foxhole.guard.ui.HomeViewModel
 import com.foxhole.guard.ui.ProfilesExportSelectionState
 import com.foxhole.guard.ui.cli.CliSpacing
+import com.foxhole.guard.ui.cli.CliTopBarLift
 import com.foxhole.guard.ui.cli.CliTopNoticeHost
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.LocalCliPanelAppearance
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.CliElbowLine
-import com.foxhole.guard.ui.cli.components.CliModalCloseButton
 import com.foxhole.guard.ui.cli.components.CliPanel
+import com.foxhole.guard.ui.cli.components.CliSheetCloseIcon
 import com.foxhole.guard.ui.cli.components.CliSpinner
+import com.foxhole.guard.ui.cli.components.cliHomeActionBottomGap
 import com.foxhole.guard.ui.cli.components.cliModalSurfaceColor
 import com.foxhole.guard.ui.emitError
 import com.foxhole.guard.ui.emitInfo
@@ -366,7 +371,8 @@ private fun CliProfileTransferControls(
     buttonColor: Color,
     actions: CliTransferActions,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    // This footer is outside the lifted header container.
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = cliHomeActionBottomGap() + CliTopBarLift)) {
         CliProfileTransferButtons(
             exportMode = exportMode,
             subscriptionQrReady = subscriptionQrReady,
@@ -386,74 +392,42 @@ private fun CliProfileTransferButtons(
     actions: CliTransferActions,
 ) {
     val directionIcon = if (exportMode) R.drawable.lin_export else R.drawable.lin_import
-    if (!exportMode) {
-        Column(verticalArrangement = Arrangement.spacedBy(CliSpacing.sm)) {
-            CliButton(
-                label = stringResource(R.string.cli_prof_imp_qr),
-                icon = R.drawable.lin_qr,
-                color = buttonColor,
-                enabled = !busy,
-                onClick = actions.qr,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm),
-            ) {
-                CliButton(
-                    label = stringResource(R.string.cli_prof_imp_file),
-                    icon = directionIcon,
-                    color = buttonColor,
-                    enabled = !busy,
-                    onClick = actions.file,
-                    modifier = Modifier.weight(1f),
-                )
-                CliButton(
-                    label = stringResource(R.string.cli_prof_imp_clip),
-                    icon = R.drawable.lin_copy,
-                    color = buttonColor,
-                    enabled = !busy,
-                    onClick = actions.clipboard,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        return
-    }
-
-    val qrReady = subscriptionQrReady
-    Column(verticalArrangement = Arrangement.spacedBy(CliSpacing.sm)) {
-        CliButton(
-            label = stringResource(
-                if (qrReady) R.string.cli_prof_exp_qr else R.string.cli_prof_exp_qr_pick_one,
-            ),
-            icon = R.drawable.lin_qr,
-            color = if (qrReady) buttonColor else LocalCliColors.current.faint,
-            enabled = !busy && qrReady,
-            onClick = actions.qr,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    val qrReady = !exportMode || subscriptionQrReady
+    Column(verticalArrangement = Arrangement.spacedBy(CliSpacing.md)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(CliSpacing.sm),
         ) {
             CliButton(
-                label = stringResource(R.string.cli_prof_exp_file),
+                label = stringResource(if (exportMode) R.string.cli_prof_exp_file else R.string.cli_prof_imp_file),
                 icon = directionIcon,
                 color = buttonColor,
                 enabled = !busy,
                 onClick = actions.file,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).fillMaxHeight(),
             )
             CliButton(
-                label = stringResource(R.string.cli_prof_exp_clip),
+                label = stringResource(if (exportMode) R.string.cli_prof_exp_clip else R.string.cli_prof_imp_clip),
                 icon = R.drawable.lin_copy,
                 color = buttonColor,
                 enabled = !busy,
                 onClick = actions.clipboard,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).fillMaxHeight(),
             )
         }
+        val qrLabel = when {
+            !exportMode -> R.string.cli_prof_imp_qr
+            qrReady -> R.string.cli_prof_exp_qr
+            else -> R.string.cli_prof_exp_qr_pick_one
+        }
+        CliButton(
+            label = stringResource(qrLabel),
+            icon = R.drawable.lin_qr,
+            color = if (exportMode) buttonColor else LocalCliColors.current.ok,
+            enabled = !busy && qrReady,
+            onClick = actions.qr,
+            modifier = Modifier.fillMaxWidth().heightIn(min = com.foxhole.guard.ui.cli.home.CliPrimaryHomeButtonHeight),
+        )
     }
 }
 
@@ -509,17 +483,22 @@ private fun CliQrExportOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(cliModalSurfaceColor(LocalCliPanelAppearance.current, colors.panel))
+                .background(
+                    com.foxhole.guard.ui.motion.modalAppearance().surface
+                )
                 .padding(CliSpacing.lg),
             contentAlignment = Alignment.Center,
         ) {
             CliPanel(
-                icon = R.drawable.lin_qr,
-                title = stringResource(R.string.cli_prof_exp_qr_title),
-                titleColor = colors.fg,
                 background = cliModalSurfaceColor(LocalCliPanelAppearance.current, Color.Unspecified),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                com.foxhole.guard.ui.cli.components.CliScreenHeader(
+                    label = stringResource(R.string.cli_prof_exp_qr_title),
+                    icon = R.drawable.lin_qr,
+                    titleColor = colors.fg,
+                    modalTitle = true,
+                )
                 Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     Text(
                         text = export.name,
@@ -554,11 +533,8 @@ private fun CliQrExportOverlay(
                     }
                 }
                 Spacer(modifier = Modifier.height(CliSpacing.sm))
-                CliModalCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
+            CliSheetCloseIcon(onDismiss, modifier = Modifier.align(Alignment.TopEnd))
         }
     }
 }

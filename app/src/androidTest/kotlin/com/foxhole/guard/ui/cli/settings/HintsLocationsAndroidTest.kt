@@ -25,8 +25,7 @@ class HintsLocationsAndroidTest {
                 when (page.value) {
                     "settings" -> CliHideHintsSettingsRow(hidden.value) { hidden.value = it }
                     "help" -> CliHelpSubScreen(onHideHints = { hidden.value = it })
-                    else -> CliUpdateNoticeSheetContent(showInterfaceModeChoice = false, hideHints = hidden.value,
-                        onHideHintsChanged = { hidden.value = it }, onDismiss = { dismissed = true })
+                    else -> CliUpdateNoticeSheetContent(showInterfaceModeChoice = false, onDismiss = { dismissed = true })
                 }
             }
         }
@@ -37,10 +36,10 @@ class HintsLocationsAndroidTest {
         compose.onNode(help).assertIsOff().performClick().assertIsOn()
         compose.runOnIdle { page.value = "notice" }
         compose.onNode(help).assertDoesNotExist()
-        compose.onNode(setting).performScrollTo().assertIsOn().performClick().assertIsOff()
+        compose.onNode(setting).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.cli_common_close_action), ignoreCase = true).assertDoesNotExist()
         compose.runOnIdle { assertFalse(dismissed); page.value = "settings" }
-        compose.onNode(setting).assertIsOff()
+        compose.onNode(setting).assertIsOn()
         compose.runOnIdle { assertFalse(dismissed) }
     }
 }

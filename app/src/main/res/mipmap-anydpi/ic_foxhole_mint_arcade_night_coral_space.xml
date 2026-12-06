@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/fox_back_foxhole_mint_arcade_night_space" />
+    <item android:drawable="@drawable/fox_coat_icon_f0c1c4" />
+</layer-list>

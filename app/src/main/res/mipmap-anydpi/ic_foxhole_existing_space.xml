@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/fox_back_foxhole_existing_space" />
+    <item android:drawable="@drawable/fox_icon_foxhole_existing" />
+</layer-list>

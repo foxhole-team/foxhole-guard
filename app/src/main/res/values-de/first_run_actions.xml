@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_run_accept_continue">Akzeptieren und fortfahren</string>
+    <string name="first_run_hold_hint">Halte die Schaltfläche eine Sekunde lang gedrückt, um die Lizenzvereinbarung zu akzeptieren.</string>
+</resources>

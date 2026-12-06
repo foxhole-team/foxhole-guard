@@ -226,9 +226,11 @@ private fun CliFirewallModuleBlock(
         icon = R.drawable.lin_fire,
         infoText = stringResource(R.string.cli_help_firewall_body),
         infoContent = { GuardHelpBlocks(guardHelpTopic("firewall").blocks, scope = "firewall") },
-        checked = settings.expert.firewallEnabled,
+        checked = settings.expert.firewallEnabled || settings.expert.firewallPausedFromTile,
         note = if (actionRequired) {
             stringResource(R.string.cli_firewall_pending_disable_note)
+        } else if (settings.expert.firewallPausedFromTile) {
+            stringResource(R.string.qs_paused)
         } else {
             null
         },

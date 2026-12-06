@@ -9,6 +9,7 @@ internal data class RouterStatusPresentation(
     val profileName: String?,
     val localTraffic: Boolean?,
     val countryCode: String?,
+    val selectedCountryBypass: Boolean? = null,
 )
 
 internal fun routerStatusPresentation(state: RouterControlState): RouterStatusPresentation {
@@ -28,6 +29,11 @@ internal fun routerStatusPresentation(state: RouterControlState): RouterStatusPr
         },
         name,
         localTraffic,
-        country
+        country,
+        selectedCountryBypass = when {
+            rulesEnabled == false -> false
+            direct.enableCode != null -> localTraffic
+            else -> null
+        },
     )
 }

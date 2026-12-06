@@ -16,7 +16,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -26,6 +28,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,28 +46,57 @@ internal fun RouterIpv4AddressField(
     onCheck: () -> Unit,
 ) {
     val groups = address.split('.').let { values -> List(4) { values.getOrNull(it).orEmpty().take(3) } }
+    val notices = LocalGuardRouterNotices.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val rangeHint = stringResource(R.string.router_address_octet_range)
+    var invalidPart by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    var rejection by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(rejection) {
+        if (invalidPart >= 0) {
+            kotlinx.coroutines.delay(900L)
+            invalidPart = -1
+        }
+    }
     val focus = remember { List(4) { FocusRequester() } }
     val color = MaterialTheme.colorScheme.onSurface
     val style = MaterialTheme.typography.bodyLarge.copy(color = color, textAlign = TextAlign.Center)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(stringResource(R.string.router_manual_address_label), style = MaterialTheme.typography.bodySmall)
         androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (index in groups.indices) {
                     val description = stringResource(R.string.router_manual_address_part, index + 1)
+                    val rejected = invalidPart == index
+                    val fieldColor = if (rejected) MaterialTheme.colorScheme.error else color
                     if (index != 0) Text(".", style = style)
                     BasicTextField(
                         value = groups[index],
                         onValueChange = { text ->
-                            updateAddressPart(text, groups, index, onAddressChange) { focus[index + 1].requestFocus() }
+                            updateAddressPart(text, groups, index, { value ->
+                                invalidPart = -1
+                                onAddressChange(value)
+                            }, reject = { part ->
+                                invalidPart = part
+                                rejection++
+                                view.performHapticFeedback(
+                                    if (android.os.Build.VERSION.SDK_INT >= 30) {
+                                        android.view.HapticFeedbackConstants.REJECT
+                                    } else {
+                                        android.view.HapticFeedbackConstants.LONG_PRESS
+                                    }
+                                )
+                                notices?.show(rangeHint)
+                            }) { focus[index + 1].requestFocus() }
                         },
                         modifier = Modifier.width(
                             44.dp
-                        ).focusRequester(focus[index]).semantics { contentDescription = description },
+                        ).focusRequester(focus[index]).semantics {
+                            contentDescription = description
+                            if (rejected) error(rangeHint)
+                        },
                         enabled = enabled,
-                        textStyle = style,
+                        textStyle = style.copy(color = fieldColor),
                         singleLine = true,
-                        cursorBrush = SolidColor(color),
+                        cursorBrush = SolidColor(fieldColor),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
                             imeAction = if (index < 3) ImeAction.Next else ImeAction.Done
@@ -81,7 +113,10 @@ internal fun RouterIpv4AddressField(
                                 ) {
                                     content()
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                                HorizontalDivider(
+                                    color = if (rejected) fieldColor else MaterialTheme.colorScheme.outline,
+                                    thickness = if (rejected) 2.dp else 1.dp
+                                )
                             }
                         },
                     )
@@ -126,14 +161,41 @@ private fun updateAddressPart(
     groups: List<String>,
     index: Int,
     onAddressChange: (String) -> Unit,
+    reject: (Int) -> Unit,
     focusNext: () -> Unit,
 ) {
-    fun String.hasDigitsOnly(): Boolean = all { it in '0'..'9' }
-    val pasted = text.count { it == '.' } == 3 && text.split('.').all { it.length in 1..3 && it.hasDigitsOnly() }
-    if (pasted) {
-        onAddressChange(text)
-    } else if (text.length <= 3 && text.hasDigitsOnly()) {
-        onAddressChange(groups.toMutableList().apply { this[index] = text }.joinToString("."))
-        if (index < 3 && text.length == 3 && groups[index].length < 3) focusNext()
+    if ('.' in text) {
+        applyAddressPaste(text, groups[index], index, onAddressChange, reject, focusNext)
+        return
     }
+    if (text.isNotEmpty() && !validOctet(text)) {
+        reject(index)
+        return
+    }
+    onAddressChange(groups.toMutableList().apply { this[index] = text }.joinToString("."))
+    if (index < 3 && text.length == 3 && groups[index].length < 3) focusNext()
+}
+
+private fun validOctet(part: String): Boolean =
+    part.length in 1..3 && part.all { it in '0'..'9' } && part.toInt() <= 255
+
+private fun applyAddressPaste(
+    text: String,
+    current: String,
+    index: Int,
+    accept: (String) -> Unit,
+    reject: (Int) -> Unit,
+    advance: () -> Unit,
+) {
+    if (text == "$current." && index < 3 && validOctet(current)) {
+        advance()
+        return
+    }
+    val octets = text.split('.')
+    if (octets.size != 4) {
+        reject(index)
+        return
+    }
+    val bad = octets.indexOfFirst { !validOctet(it) }
+    if (bad < 0) accept(text) else reject(bad)
 }

@@ -5,4 +5,6 @@
     <string name="router_loader_paired_version">الإصدار: %1$s</string>
     <string name="router_loader_version_unknown">تعذّر تحديد الإصدار.</string>
     <string name="router_loader_connecting">جارٍ تهيئة الاتصال</string>
+    <string name="router_connecting_caption">جارٍ الاتصال بالموجّه</string>
+    <string name="router_list_loading">جارٍ التحميل</string>
 </resources>

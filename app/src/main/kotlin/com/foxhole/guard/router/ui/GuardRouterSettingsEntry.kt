@@ -91,7 +91,7 @@ internal fun GuardRouterSettingsBlock(
         toggleEnabled = !initialising && state.canToggleManagement,
         note = note,
         onOpenSettings = onOpen,
-        settingsLabel = stringResource(R.string.guard_router_settings_subtitle),
+        settingsLabel = stringResource(R.string.guard_router_addon_settings_title),
         settingsModifier = Modifier.testTag("guard_settings_openwrt_entry"),
     )
 }

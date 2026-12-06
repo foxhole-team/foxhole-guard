@@ -1,0 +1,7 @@
+<resources>
+    <string name="launcher_icon_label">应用图标</string>
+    <string name="launcher_auto">根据配色自动选择图标</string>
+    <string name="launcher_auto_short">自动</string>
+    <string name="launcher_space">星空背景</string>
+    <string name="launcher_original">FoxHole 原版</string>
+</resources>

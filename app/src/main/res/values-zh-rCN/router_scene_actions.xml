@@ -1,0 +1,5 @@
+<resources>
+    <string name="scene_reboot">重启路由器</string>
+    <string name="scene_reboot_body">所有设备将暂时断开连接。</string>
+    <string name="scene_api_requirement">需要 FoxHole OpenWrt 1.1.0 或更高版本。</string>
+</resources>

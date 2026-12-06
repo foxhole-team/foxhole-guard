@@ -1,20 +1,12 @@
 package com.foxhole.guard.ui.cli.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.progressSemantics
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
-import com.foxhole.guard.ui.cli.CliRadius
 import com.foxhole.guard.ui.cli.CliType
 import com.foxhole.guard.ui.cli.LocalCliColors
 import kotlin.math.ceil
@@ -88,26 +80,8 @@ private fun CliPixelProgressSegments(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalCliColors.current
-    val safeTotal = totalSegments.coerceAtLeast(1)
-    val safeCompleted = completedSegments.coerceIn(0, safeTotal)
-    val shape = RoundedCornerShape(CliRadius.indicator)
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(8.dp)
-            .clip(shape)
-            .background(colors.panel)
-            .border(1.dp, colors.border, shape),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(safeCompleted.toFloat() / safeTotal)
-                .height(8.dp)
-                .clip(shape)
-                .background(color),
-        )
-    }
+    val fraction = completedSegments.toFloat() / totalSegments.coerceAtLeast(1)
+    com.foxhole.guard.ui.motion.FoxProgressTrack(fraction, color, modifier)
 }
 
 internal const val CLI_STAGE_PROGRESS_TAG = "cli_stage_progress"

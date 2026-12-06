@@ -109,6 +109,10 @@ internal fun CliGlassSurface(
     backdrop: CliBackdropState? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (com.foxhole.guard.ui.cli.LocalCliOutlineOnly.current) {
+        Box(modifier.clip(shape).background(LocalCliColors.current.bg), content = content)
+        return
+    }
     val resolvedBackdrop = backdrop ?: LocalCliBackdrop.current
     val blurredChrome = LocalCliGlassBlurEnabled.current && cliGlassSupported()
     if (!blurredChrome || resolvedBackdrop == null) {
@@ -207,6 +211,9 @@ internal fun CliGlassHeaderScreen(
 @Composable
 internal fun cliDockAlignedActionClearance(): Dp =
     (LocalCliBottomChromeClearance.current - CliTopBarLift - CliDockVisualDrop).coerceAtLeast(0.dp)
+
+@Composable
+internal fun cliHomeActionBottomGap(): Dp = cliDockAlignedActionClearance() + CliSpacing.md
 
 @Composable
 internal fun CliChromeTailSpacer(extraGap: Dp = CliSpacing.xs) {

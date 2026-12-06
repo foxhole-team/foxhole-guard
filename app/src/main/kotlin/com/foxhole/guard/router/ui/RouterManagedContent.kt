@@ -2,6 +2,7 @@ package com.foxhole.guard.router.ui
 
 import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -128,18 +130,19 @@ internal fun RouterAboutContent(state: RouterControlState, loading: Boolean = fa
     val monochrome = com.foxhole.guard.ui.cli.LocalCliMonochrome.current
     val indicators = routerStatusIndicators(indicatorColors, colors, monochrome)
     val rows = routerAboutRows(about, state, unknown, countryCode, statusRows)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        GuardRouterReviewTable(
-            rows,
-            listOf(
-                R.drawable.lin_journal, R.drawable.lin_journal, R.drawable.lin_router, R.drawable.lin_globe,
-                R.drawable.lin_settings, R.drawable.lin_globe, R.drawable.lin_globe, R.drawable.lin_router, R.drawable.lin_power
-            ),
-            countryCodes = countryCode.takeIf { it.matches(Regex("[A-Z]{2}")) }?.let { mapOf(3 to it) }.orEmpty(),
-            filled = false,
-            loadingLabel = if (loading) stringResource(R.string.router_loader_data) else null,
-            valueIndicators = indicators
-        )
+    RouterDataViewport(loading) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            GuardRouterReviewTable(
+                rows,
+                listOf(
+                    R.drawable.lin_journal, R.drawable.lin_journal, R.drawable.lin_router, R.drawable.lin_globe,
+                    R.drawable.lin_settings, R.drawable.lin_globe, R.drawable.lin_globe, R.drawable.lin_router, R.drawable.lin_power
+                ),
+                countryCodes = countryCode.takeIf { it.matches(Regex("[A-Z]{2}")) }?.let { mapOf(3 to it) }.orEmpty(),
+                filled = false,
+                valueIndicators = indicators
+            )
+        }
     }
 }
 
@@ -261,7 +264,9 @@ internal fun RouterServerActionContent(
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
-            TextButton(onClick = { uri.openUri("https://github.com/foxhole-team/foxhole-openwrt-client/releases") }) {
+            TextButton(shape = CliRadius.shape, onClick = {
+                uri.openUri("https://github.com/foxhole-team/foxhole-openwrt-client/releases")
+            }) {
                 Text("GitHub", color = info)
             }
             Surface(
@@ -376,7 +381,7 @@ internal fun RouterConfirmationModal(
                     confirmLabel == R.string.router_switch_profile -> guardRouterActionConnectColor()
                     else -> routerConnectColor()
                 },
-                filled = false,
+                filled = !destructive,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp)
             )
         },
@@ -384,11 +389,13 @@ internal fun RouterConfirmationModal(
     )
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun RouterVpnProfileChoiceContent(
     servers: List<kotlinx.serialization.json.JsonObject>,
     chosen: String?,
     enabled: Boolean,
+    onHold: (String) -> Unit = {},
     onChoose: (String) -> Unit
 ) {
     if (servers.isEmpty()) {
@@ -401,16 +408,22 @@ internal fun RouterVpnProfileChoiceContent(
         val id = (server["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
         val name = (server["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
         val protocol = (server["protocol"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+        val shape = RoundedCornerShape(CliRadius.control)
         Surface(
-            onClick = { onChoose(id) },
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(CliRadius.control),
-            color = Color.Transparent,
+            modifier = Modifier.fillMaxWidth().clip(
+                shape
+            ).combinedClickable(
+                enabled = enabled,
+                onClick = { onChoose(id) },
+                onLongClick = { onHold(id) }
+            ),
+            shape = shape,
+            color = if (com.foxhole.guard.ui.cli.LocalCliOutlineOnly.current) Color.Transparent else MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(10.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {

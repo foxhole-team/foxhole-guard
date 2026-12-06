@@ -1,0 +1,7 @@
+<resources>
+    <string name="guide_title" translatable="false">FoxHole Guide</string>
+    <string name="guide_open_browser">Open in browser</string>
+    <string name="guide_load_error">Could not load FoxHole Guide.</string>
+    <string name="foxhole_guide_name" translatable="false">FoxHole Guide</string>
+    <string name="cli_font_sample">Aa</string>
+</resources>

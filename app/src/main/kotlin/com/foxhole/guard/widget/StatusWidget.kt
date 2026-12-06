@@ -851,7 +851,7 @@ private fun StatusWidgetConnection.text(context: Context): String =
         },
     )
 
-private val WIDGET_ACTION_CORNER_RADIUS = 6.dp
+private val WIDGET_ACTION_CORNER_RADIUS = 2.dp
 private val WIDGET_CIRCLE_CORNER_RADIUS = 100.dp
 
 private val StatusWidgetSimpleStatus.color: Color

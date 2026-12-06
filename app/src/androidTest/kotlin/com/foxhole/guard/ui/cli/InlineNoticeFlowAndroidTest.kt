@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.junit.Assert.*
 import org.junit.Rule
@@ -18,13 +19,14 @@ import com.foxhole.guard.R
 
 class InlineNoticeFlowAndroidTest {
     @get:Rule val compose = createComposeRule()
-    @Test fun wrappedLinesResumeAtFullWidthAtLargeFontScale() {
+    @Test fun longNoticeKeepsTwoTextLinesBesideTheIconAtLargeFontScale() {
+        val message = "A long notice message that wraps over several full width lines."
         var result: TextLayoutResult? = null
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.6f)) {
                 MaterialTheme { Box(Modifier.width(180.dp)) {
-                    InlineNoticeText("A long notice message that wraps over several full width lines.",
+                    InlineNoticeText(message,
                         R.drawable.lin_info, Color.Black, MaterialTheme.typography.bodyMedium,
                         onTextLayout = { result = it })
                 } }
@@ -32,11 +34,11 @@ class InlineNoticeFlowAndroidTest {
         }
         compose.runOnIdle {
             val layout = requireNotNull(result)
-            assertTrue(layout.lineCount > 1)
+            assertEquals(2, layout.lineCount)
+            assertTrue(layout.isLineEllipsized(1))
             assertEquals(0f, layout.getLineLeft(1), 1f)
-            assertEquals(1, layout.placeholderRects.size)
-            assertNotNull(layout.placeholderRects.single())
-            assertTrue(requireNotNull(layout.placeholderRects.single()).height > 0f)
+            assertTrue(layout.placeholderRects.isEmpty())
         }
+        compose.onNodeWithText(message).assertExists()
     }
 }

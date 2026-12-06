@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_show_uptime">ルーターの稼働時間を表示</string>
+    <string name="router_show_vpn_duration">VPN 接続時間を表示</string>
+</resources>

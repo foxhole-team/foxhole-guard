@@ -1,0 +1,5 @@
+<resources>
+    <string name="guide_open_browser">Ouvrir dans le navigateur</string>
+    <string name="guide_load_error">Impossible de charger FoxHole Guide.</string>
+    <string name="cli_font_sample">Aa</string>
+</resources>

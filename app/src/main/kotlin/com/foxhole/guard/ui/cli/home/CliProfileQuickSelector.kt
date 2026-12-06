@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -44,13 +43,11 @@ import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.LocalCliPanelAppearance
 import com.foxhole.guard.ui.cli.cliLabelText
 import com.foxhole.guard.ui.cli.components.CLI_ACTIVE_DOT_SLOT_WIDTH
-import com.foxhole.guard.ui.cli.components.CLI_MENU_ROW_MIN_HEIGHT
 import com.foxhole.guard.ui.cli.components.CLI_PROFILE_TABLE_RIM
 import com.foxhole.guard.ui.cli.components.CliActiveDot
 import com.foxhole.guard.ui.cli.components.CliColumnRule
 import com.foxhole.guard.ui.cli.components.CliDisclosureGlyph
 import com.foxhole.guard.ui.cli.components.CliFlagIcon
-import com.foxhole.guard.ui.cli.components.CliPanel
 import com.foxhole.guard.ui.cli.components.CliProtocolBadge
 import com.foxhole.guard.ui.cli.components.CliRowDivider
 import com.foxhole.guard.ui.cli.components.cliPanelBackground
@@ -65,7 +62,6 @@ import com.foxhole.guard.ui.cli.profiles.rememberCliProtocolColumnWidths
 
 private val LocalUserProfileSelector = staticCompositionLocalOf { false }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CliProfileQuickSelector(
     viewModel: HomeViewModel,
@@ -73,39 +69,17 @@ internal fun CliProfileQuickSelector(
     onExpandedSmartChange: (Long?) -> Unit,
     onProfileSelected: (Long) -> Unit,
     onProtocolSelected: (Long, String) -> Unit,
-    onDone: () -> Unit,
-    modifier: Modifier = Modifier,
-    fillAvailableHeight: Boolean = false,
-    framed: Boolean = true,
+    userMode: Boolean,
 ) {
-    val colors = LocalCliColors.current
     val profiles by viewModel.profilesRouteState.collectAsStateWithLifecycle()
-    val content: @Composable () -> Unit = {
-        CompositionLocalProvider(LocalUserProfileSelector provides !framed) {
-            CliProfileSelectorContent(
-                profiles = profiles,
-                expandedSmartId = expandedSmartId,
-                onExpandedSmartChange = onExpandedSmartChange,
-                onProfileSelected = onProfileSelected,
-                onProtocolSelected = onProtocolSelected,
-                fillAvailableHeight = fillAvailableHeight,
-            )
-        }
-    }
-    if (framed) {
-        CliPanel(
-            icon = R.drawable.lin_profiles,
-            modifier = modifier.fillMaxWidth(),
-            title = stringResource(R.string.cli_prof_title),
-            accentBorderColor = colors.accent,
-            onClick = onDone
-        ) {
-            content()
-        }
-    } else {
-        Column(
-            modifier.fillMaxWidth().padding(horizontal = userProfileArtPadding(), vertical = CliSpacing.md)
-        ) { content() }
+    CompositionLocalProvider(LocalUserProfileSelector provides userMode) {
+        CliProfileSelectorContent(
+            profiles = profiles,
+            expandedSmartId = expandedSmartId,
+            onExpandedSmartChange = onExpandedSmartChange,
+            onProfileSelected = onProfileSelected,
+            onProtocolSelected = onProtocolSelected,
+        )
     }
 }
 
@@ -116,7 +90,6 @@ private fun CliProfileSelectorContent(
     onExpandedSmartChange: (Long?) -> Unit,
     onProfileSelected: (Long) -> Unit,
     onProtocolSelected: (Long, String) -> Unit,
-    fillAvailableHeight: Boolean,
 ) {
     if (!profiles.profilesLoaded) {
         CliProfileSelectorLoadingState()
@@ -131,16 +104,22 @@ private fun CliProfileSelectorContent(
         )
         return
     }
-    CliProfileSelectorTableHeader()
-    CliRowDivider()
-    CliProfileSelectorTable(
-        profiles = profiles,
-        expandedSmartId = expandedSmartId,
-        onExpandedSmartChange = onExpandedSmartChange,
-        onProfileSelected = onProfileSelected,
-        onProtocolSelected = onProtocolSelected,
-        fillAvailableHeight = fillAvailableHeight,
-    )
+    BoxWithConstraints {
+        val showHeaders = androidx.compose.runtime.remember(maxWidth) { maxHeight >= 96.dp }
+        Column {
+            if (showHeaders) {
+                CliProfileSelectorTableHeader()
+                CliRowDivider()
+            }
+            CliProfileSelectorTable(
+                profiles = profiles,
+                expandedSmartId = expandedSmartId,
+                onExpandedSmartChange = onExpandedSmartChange,
+                onProfileSelected = onProfileSelected,
+                onProtocolSelected = onProtocolSelected,
+            )
+        }
+    }
 }
 
 @Composable
@@ -150,34 +129,18 @@ private fun CliProfileSelectorTable(
     onExpandedSmartChange: (Long?) -> Unit,
     onProfileSelected: (Long) -> Unit,
     onProtocolSelected: (Long, String) -> Unit,
-    fillAvailableHeight: Boolean,
 ) {
     val colors = LocalCliColors.current
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val cellSpacing = if (maxWidth < CliProtocolCompactHostWidth) 2.dp else CliSpacing.xs
-        val expandedProfile = profiles.profiles.firstOrNull { profile ->
-            profile.id == expandedSmartId && profile.protocolOptions.size > 1
-        }
-        val expandedWidths = expandedProfile?.let { profile ->
-            rememberCliProtocolColumnWidths(
-                state = profiles,
-                profile = profile,
-                hostWidth = maxWidth,
-                cellSpacing = cellSpacing,
-            )
-        }
+        val tableWidth = maxWidth
+        val availableHeight = maxHeight
+        val cellSpacing = if (tableWidth < CliProtocolCompactHostWidth) 2.dp else CliSpacing.xs
         val expandedSurface = cliPanelBackground(
             candidate = Color.Unspecified,
             fallback = colors.panelAlt,
             appearance = LocalCliPanelAppearance.current,
         )
-        LazyColumn(
-            modifier = if (fillAvailableHeight && constraints.hasBoundedHeight) {
-                Modifier.heightIn(max = maxHeight)
-            } else {
-                Modifier.heightIn(max = 300.dp)
-            },
-        ) {
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
             profiles.profiles.forEachIndexed { index, profile ->
                 val isSmart = profile.protocolOptions.size > 1
                 item(key = profile.id) {
@@ -197,43 +160,23 @@ private fun CliProfileSelectorTable(
                                 }
                             },
                         )
-                    }
-                }
-                if (profile.id == expandedProfile?.id && expandedWidths != null) {
-                    stickyHeader(key = "proto-header-${profile.id}") {
-                        Column(modifier = Modifier.fillMaxWidth().background(expandedSurface)) {
-                            CliProtocolTableHeader(
-                                widths = expandedWidths,
-                                cellSpacing = cellSpacing,
-                                showStatus = false,
-                                nameLabel = "v2raytun",
-                            )
-                            CliRowDivider()
-                        }
-                    }
-                    val options = profile.protocolOptions.filter(ProfileProtocolOption::enabled)
-                    itemsIndexed(
-                        options,
-                        key = { _, option -> "proto-${profile.id}-${option.id}" },
-                    ) { optionIndex, option ->
-                        Column(modifier = Modifier.fillMaxWidth().background(expandedSurface)) {
-                            if (optionIndex > 0) CliRowDivider()
-                            CliProtocolOptionRow(
-                                presentation = protocolRowPresentation(profiles, profile, option),
-                                widths = expandedWidths,
-                                cellSpacing = cellSpacing,
-                                showStatus = false,
-                                onClick = {
-                                    if (option.enabled) {
-                                        onProtocolSelected(profile.id, option.id)
-                                    }
-                                },
-                                onToggleEnabled = null,
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = isSmart && expandedSmartId == profile.id,
+                            enter = com.foxhole.guard.ui.cli.cliProfileSheetEnter(),
+                            exit = com.foxhole.guard.ui.cli.cliProfileSheetExit(),
+                        ) {
+                            CliSelectorProtocolOptions(
+                                profiles,
+                                profile,
+                                tableWidth,
+                                availableHeight,
+                                cellSpacing,
+                                expandedSurface,
+                                onSelect = { id ->
+                                    if (expandedSmartId == profile.id) onProtocolSelected(profile.id, id)
+                                }
                             )
                         }
-                    }
-                    stickyHeader(key = "proto-boundary-${profile.id}") {
-                        Spacer(modifier = Modifier.fillMaxWidth().height(PROTOCOL_STICKY_BOUNDARY_HEIGHT))
                     }
                 }
             }
@@ -241,7 +184,37 @@ private fun CliProfileSelectorTable(
     }
 }
 
-private val PROTOCOL_STICKY_BOUNDARY_HEIGHT = 1.dp
+@Composable
+private fun CliSelectorProtocolOptions(
+    profiles: ProfilesRouteUiState,
+    profile: Profile,
+    tableWidth: androidx.compose.ui.unit.Dp,
+    availableHeight: androidx.compose.ui.unit.Dp,
+    cellSpacing: androidx.compose.ui.unit.Dp,
+    expandedSurface: Color,
+    onSelect: (String) -> Unit,
+) {
+    val widths = rememberCliProtocolColumnWidths(profiles, profile, tableWidth, cellSpacing)
+    Column(Modifier.fillMaxWidth().background(expandedSurface)) {
+        CliProtocolTableHeader(widths, cellSpacing, showStatus = false, nameLabel = "v2raytun")
+        CliRowDivider()
+        LazyColumn(Modifier.heightIn(max = availableHeight)) {
+            val options = profile.protocolOptions.filter(ProfileProtocolOption::enabled)
+            itemsIndexed(options, key = { _, option -> option.id }) { optionIndex, option ->
+                if (optionIndex > 0) CliRowDivider()
+                CliProtocolOptionRow(
+                    presentation = protocolRowPresentation(profiles, profile, option),
+                    widths = widths,
+                    cellSpacing = cellSpacing,
+                    showStatus = false,
+                    minTouchHeight = 48.dp,
+                    onClick = { onSelect(option.id) },
+                    onToggleEnabled = null,
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -256,7 +229,7 @@ private fun CliProfileSelectorRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = CLI_MENU_ROW_MIN_HEIGHT)
+            .defaultMinSize(minHeight = 48.dp)
             .cliPressable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {

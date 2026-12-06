@@ -75,7 +75,7 @@ internal fun releaseNoteCopy(qualifier: String): Map<String, String> {
             for (index in 0 until nodes.length) {
                 val node = nodes.item(index)
                 val name = node.attributes.getNamedItem("name").nodeValue
-                if (!name.startsWith("cli_release_notes_")) continue
+                if (!name.startsWith("cli_release_notes_") && !name.startsWith("release_110_")) continue
                 check(put(name, node.textContent) == null) { "Duplicate release-note key $name in $qualifier" }
             }
         }

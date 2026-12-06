@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_auto">Auto</string>
+    <string name="qs_firewall">Firewall</string>
+    <string name="qs_paused">En pause dans les réglages rapides</string>
+    <string name="qs_i2p_start">Démarrer I2P</string>
+    <string name="qs_i2p_stop">Arrêter I2P</string>
+    <string name="qs_unavailable">Indisponible</string>
+</resources>

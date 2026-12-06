@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="router_supported_software_hardware">Поддерживаемое ПО и оборудование</string>
     <string name="router_models_title">Поддерживаемые роутеры</string>
     <string name="router_models_model">Модель</string>
     <string name="router_models_storage">Установка</string>

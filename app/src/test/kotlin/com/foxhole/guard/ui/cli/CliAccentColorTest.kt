@@ -141,8 +141,10 @@ class CliAccentColorTest {
                 .substringBefore("internal fun CliRowInfoGlyph")
         val module = source("settings/CliModuleBlock.kt")
 
-        assertTrue(checkGlyph.contains("checkedTrackColor = colors.accent"))
-        assertTrue(checkGlyph.contains("checkedBorderColor = colors.accent"))
+        val squareSwitch = source("../motion/MenuAppearance.kt")
+        assertTrue(checkGlyph.contains("GuardSquareSwitch("))
+        assertTrue(squareSwitch.contains("val track = if (checked) colors.accent else colors.panelAlt"))
+        assertTrue(squareSwitch.contains("val border = if (checked) colors.accent else colors.border"))
         assertTrue(toggleRow.contains("tint = (if (checked) colors.accent else colors.dim)"))
         assertTrue(toggleRow.contains("it.copy(alpha = it.alpha * controlAlpha)"))
         assertFalse(checkGlyph.contains("colors.ok"))

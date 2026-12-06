@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="router_scene_labels">
+        <item>Port information</item>
+        <item>Wi-Fi radio</item>
+        <item>Close</item>
+        <item>Hardware API support starts with FoxHole OpenWrt 1.1.0.</item>
+        <item>Name</item>
+        <item>Interface</item>
+        <item>DHCP clients</item>
+        <item>Connection type</item>
+        <item>Firewall zone</item>
+        <item>Link speed</item>
+        <item>IP address</item>
+        <item>Country</item>
+        <item>Connection time</item>
+        <item>Wi-Fi name</item>
+        <item>Signal</item>
+        <item>Encryption</item>
+        <item>Band</item>
+        <item>Clients</item>
+        <item>Updating data</item>
+        <item>No data</item>
+    </string-array>
+    <string name="router_reset_hold_hint">Hold to activate reset</string>
+    <string name="router_speed_unit_mbit">Mbit/s</string>
+</resources>

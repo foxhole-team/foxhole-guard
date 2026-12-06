@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_auto">Auto</string>
+    <string name="qs_firewall">Firewall</string>
+    <string name="qs_paused">Приостановлено в шторке</string>
+    <string name="qs_i2p_start">Запустить I2P</string>
+    <string name="qs_i2p_stop">Остановить I2P</string>
+    <string name="qs_unavailable">Недоступно</string>
+</resources>

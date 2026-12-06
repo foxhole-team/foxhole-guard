@@ -13,6 +13,6 @@
     <string name="guard_router_router_discovery_tls">Could not verify the router HTTPS connection. Check its clock and certificate, then try again.</string>
     <string name="guard_router_router_discovery_network">Could not reach the router over this Wi-Fi network. Try again or enter its address.</string>
     <string name="guard_router_router_discovery_package_check">The HTTPS service replied, but FoxHole could not be verified. Check the router web setup or try again.</string>
-    <string name="guard_router_router_ssh_manual_setup">CHECK OPENWRT / SSH SETUP</string>
+    <string name="guard_router_router_ssh_manual_setup">SSH setup</string>
     <string name="guard_router_router_updates_device_download">Downloading the FoxHole package through your device</string>
 </resources>

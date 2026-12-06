@@ -24,15 +24,15 @@ import java.util.Locale
 class CliUpdateNoticeSheetAndroidTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun russianPerformanceNoteIsDisplayedInFull() = assertNoteText(
-        "ru", "Улучшение производительности",
+    @Test fun russianNoticeShowsTheApprovedThemeText() = assertNotice(
+        "ru", "Добавлены новые темы оформления приложения.", "Добавлен FoxHole Guide",
     )
 
-    @Test fun englishPerformanceNoteIsDisplayedInFull() = assertNoteText(
-        "en", "Performance improvements",
+    @Test fun englishNoticeShowsTheApprovedThemeText() = assertNotice(
+        "en", "Added new app themes.", "FoxHole Guide added",
     )
 
-    private fun assertNoteText(locale: String, expected: String) {
+    private fun assertNotice(locale: String, expected: String, guideLabel: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val configuration = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(locale)) }
         val localized = context.createConfigurationContext(configuration)
@@ -42,7 +42,12 @@ class CliUpdateNoticeSheetAndroidTest {
                 LocalConfiguration provides configuration,
                 LocalResources provides localized.resources,
             ) {
-                CliTheme { CliUpdateNoticeSheetContent(showMonochromeChoice = false, hideHints = true, onHideHintsChanged = {}, onDismiss = {}) }
+                CliTheme {
+                    CliUpdateNoticeSheetContent(
+                        showMonochromeChoice = false,
+                        onDismiss = {},
+                    )
+                }
             }
         }
         val text = compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
@@ -54,5 +59,6 @@ class CliUpdateNoticeSheetAndroidTest {
             assertFalse(layout.hasVisualOverflow)
             assertEquals(expected.length, layout.getLineEnd(layout.lineCount - 1))
         }
+        compose.onNodeWithText(guideLabel).assertDoesNotExist()
     }
 }

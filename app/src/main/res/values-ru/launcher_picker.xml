@@ -1,0 +1,7 @@
+<resources>
+    <string name="launcher_icon_label">Иконка приложения</string>
+    <string name="launcher_auto">Автоопределение</string>
+    <string name="launcher_auto_short">Авто</string>
+    <string name="launcher_space">Звёздное небо на фоне</string>
+    <string name="launcher_original">FoxHole Original</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="launcher_icon_label">App icon</string>
+    <string name="launcher_auto">Match app palette</string>
+    <string name="launcher_auto_short">Auto</string>
+    <string name="launcher_space">Starry sky background</string>
+    <string name="launcher_original">FoxHole Original</string>
+</resources>

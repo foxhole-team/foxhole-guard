@@ -616,7 +616,7 @@ private fun FoxholeVpnService.postAbnormalTeardownNotification() {
         )
     val notification =
         NotificationCompat.Builder(this, ABNORMAL_TEARDOWN_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_vpn)
+            .setSmallIcon(R.drawable.ic_notification_error)
             .setContentTitle(getString(R.string.abnormal_teardown_notification_title))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

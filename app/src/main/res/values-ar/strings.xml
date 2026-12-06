@@ -204,7 +204,6 @@
     <string name="abnormal_teardown_notification_body">أغلق FoxHole Guard نفسه قسريًا للتأكد من إغلاق نفق VPN. افتح التطبيق للاتصال مجددًا.</string>
     <string name="dns_change_notification_title">غيرت الشبكة خوادم DNS الخاصة بها</string>
     <string name="dns_change_notification_body">استُبدلت خوادم DNS للشبكة: %1$s → %2$s. قد يشير ذلك إلى انتحال DNS؛ تحقق من الشبكة أو فعّل استبدال DNS النظام.</string>
-    <string name="dns_provider_fallback_banner">لا يملك مزوّد VPN خوادم DNS خاصة به. محلّل DNS البديل المستخدم داخل النفق هو %1$s</string>
     <string name="split_tunnel_requires_apps">أضف تطبيقات أولًا لاستخدام سيناريو الوكيل</string>
     <string name="blocked_apps_requires_apps">أضف تطبيقات أولًا لحظر وصولها إلى الشبكة بشكل دائم</string>
     <string name="split_tunnel_reconnect_required">أعد اتصال VPN لتطبيق التغييرات.</string>
@@ -389,7 +388,7 @@
     <string name="cli_widget_config_bg_light">فاتحة</string>
     <string name="cli_widget_alpha">التعتيم</string>
     <string name="cli_widget_outline">الإطار</string>
-    <string name="cli_cfg_widgets">أدوات شاشة Android الرئيسية</string>
+    <string name="cli_cfg_widgets">إعدادات الأدوات</string>
     <string name="cli_widget_add_home">إضافة إلى الشاشة الرئيسية</string>
     <string name="cli_widget_preview_caption">معاينة</string>
     <string name="cli_webapps_push_idle">الإشعارات بانتظار التفعيل: جدار الحماية معطّل؛ يُستأنف الاستقصاء مع النفق</string>
@@ -741,13 +740,13 @@
     <string name="cli_cfg_group_privacy">الوحدات</string>
     <string name="cli_cfg_group_app">التطبيق</string>
     <string name="cli_cfg_appearance">لوحة الألوان</string>
-    <string name="cli_cfg_appearance_system">تلقائي</string>
+    <string name="cli_cfg_appearance_system">النظام</string>
     <string name="cli_cfg_appearance_dark">داكنة</string>
     <string name="cli_cfg_appearance_oled">ليلية</string>
     <string name="cli_cfg_appearance_light">فاتحة</string>
     <string name="cli_cfg_pixel_art">الخط</string>
     <string name="cli_cfg_home_additional_info">أداة حركة البيانات</string>
-    <string name="cli_cfg_home_additional_info_category">نوع الأداة</string>
+    <string name="cli_cfg_home_additional_info_category">أداة الشاشة الرئيسية</string>
     <string name="cli_cfg_home_additional_info_map">خريطة حركة البيانات</string>
     <string name="cli_cfg_home_additional_info_route">مسار حركة البيانات</string>
     <string name="cli_cfg_accent">لون التمييز</string>

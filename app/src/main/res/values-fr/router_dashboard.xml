@@ -1,0 +1,7 @@
+<resources>
+    <string name="router_home_devices_sheet">Réseau domestique</string>
+    <string name="router_exclusion_badge">Exceptions VPN</string>
+    <string name="router_server_profile_actions">Actions du profil VPN</string>
+    <string name="router_save_to_phone">Enregistrer sur le téléphone</string>
+    <string name="router_saved_model_unknown">Modèle inconnu</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="qs_auto">自动</string>
+    <string name="qs_firewall">防火墙</string>
+    <string name="qs_paused">已在快捷设置中暂停</string>
+    <string name="qs_i2p_start">启动 I2P</string>
+    <string name="qs_i2p_stop">停止 I2P</string>
+    <string name="qs_unavailable">不可用</string>
+</resources>

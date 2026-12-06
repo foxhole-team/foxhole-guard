@@ -1,0 +1,26 @@
+<resources>
+    <string-array name="router_scene_labels">
+        <item>Portinformationen</item>
+        <item>WLAN-Funkmodul</item>
+        <item>Schließen</item>
+        <item>Die Hardware-API ist ab FoxHole OpenWrt 1.1.0 verfügbar.</item>
+        <item>Name</item>
+        <item>Schnittstelle</item>
+        <item>DHCP-Clients</item>
+        <item>Verbindungstyp</item>
+        <item>Firewall zone</item>
+        <item>Verbindungstempo</item>
+        <item>IP-Adresse</item>
+        <item>Land</item>
+        <item>Verbindungsdauer</item>
+        <item>WLAN-Name</item>
+        <item>Signal</item>
+        <item>Verschlüsselung</item>
+        <item>Frequenzband</item>
+        <item>Clients</item>
+        <item>Daten werden aktualisiert</item>
+        <item>Keine Daten</item>
+    </string-array>
+    <string name="router_reset_hold_hint">Zum Zurücksetzen gedrückt halten</string>
+    <string name="router_speed_unit_mbit">Mbit/s</string>
+</resources>

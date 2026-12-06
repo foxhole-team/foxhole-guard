@@ -37,6 +37,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -45,7 +46,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -67,7 +67,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.foxhole.core.model.ConnectionState
-import com.foxhole.core.model.ThemeMode
 import com.foxhole.core.model.networkUp
 import com.foxhole.guard.R
 import com.foxhole.guard.ui.cli.CliAutoGreen
@@ -82,8 +81,6 @@ import com.foxhole.guard.ui.cli.LocalCliColors
 import com.foxhole.guard.ui.cli.LocalCliMonochrome
 import com.foxhole.guard.ui.cli.LocalHideHints
 import com.foxhole.guard.ui.cli.cliBootstrapFade
-import com.foxhole.guard.ui.cli.cliDisplayStyle
-import com.foxhole.guard.ui.cli.cliScaledSp
 import com.foxhole.guard.ui.cli.cliTypography
 import com.foxhole.guard.ui.cli.components.CliFlagIcon
 import com.foxhole.guard.ui.cli.components.CliHeaderHelpButton
@@ -99,11 +96,13 @@ import com.foxhole.guard.ui.cli.components.CliTopBarIconButton
 import com.foxhole.guard.ui.cli.components.CliTypewriterText
 import com.foxhole.guard.ui.cli.components.cliFlagCode
 import com.foxhole.guard.ui.cli.components.cliFlagIconSize
-import com.foxhole.guard.ui.cli.components.cliGlyphInkBounds
 import com.foxhole.guard.ui.cli.components.cliLatencyTone
-import com.foxhole.guard.ui.cli.components.cliScreenHeaderFirstLineCenter
 import com.foxhole.guard.ui.cli.components.cliSemanticIcon
 import com.foxhole.guard.ui.cli.components.cliSystemMotionEnabled
+import com.foxhole.guard.ui.cli.components.cliToolbarPlacement
+import com.foxhole.guard.ui.cli.components.cliToolbarTextSlot
+import com.foxhole.guard.ui.cli.palette.LocalGuardPalette
+import com.foxhole.guard.ui.cli.palette.guardUseLegacyDarkBrand
 import com.foxhole.guard.ui.cli.settings.rememberCliAppIcon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -543,13 +542,11 @@ internal fun CliTerminalHeader(
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val actionSize = CliTopBarControlSize
             val hideHints = LocalHideHints.current
-            val markSize = 22.dp
+            val markSize = com.foxhole.guard.ui.cli.components.CliHomeMarkSize
             val actionsWidth = (if (routerShortcutVisible) actionSize else 0.dp) + (if (hideHints) 0.dp else actionSize)
             val brandWidth = (maxWidth - markSize - HOME_HEADER_GAP - actionsWidth).coerceAtLeast(0.dp)
             val density = LocalDensity.current
-            val base = cliDisplayStyle(
-                "FOXHOLE GUARD"
-            ).copy(fontSize = cliScaledSp(18.5f), lineHeight = cliScaledSp(20.5f))
+            val base = com.foxhole.guard.ui.cli.components.cliToolbarTitleStyle("FOXHOLE GUARD", capHeight = 18.dp)
             val measurer = rememberTextMeasurer()
             val widths = remember(measurer, base) {
                 listOf("FOXHOLE", "GUARD").map { measurer.measure(it, base, softWrap = false).size.width }
@@ -558,47 +555,45 @@ internal fun CliTerminalHeader(
             val oneLine = widths.sum() + with(density) { HOME_HEADER_GAP.roundToPx() } <= widthPx
             val scale = (widthPx.toFloat() / widths.max().coerceAtLeast(1)).coerceIn(.01f, 1f)
             val style = base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale)
-            val line = remember(measurer, style) { measurer.measure("FOXHOLE", style, softWrap = false) }
-            val ink = cliGlyphInkBounds("FOXHOLE", style)
-            val brandHeight = with(density) { (line.size.height * if (oneLine) 1 else 2).toDp() }
-            val inkCenter = with(density) { (line.firstBaseline + (ink.top + ink.bottom) / 2f).toDp() }
-            val titleTop = (cliScreenHeaderFirstLineCenter("FOXHOLE GUARD") - inkCenter).coerceAtLeast(0.dp)
-            val opticalCenter = titleTop + inkCenter
-            val rowHeight = maxOf(actionSize, titleTop + brandHeight)
-            val targetOffset = (opticalCenter - actionSize / 2).coerceIn(0.dp, rowHeight - actionSize)
-            val glyphOffset = opticalCenter - targetOffset - actionSize / 2
+            val placement = cliToolbarPlacement("FOXHOLE GUARD", style)
+            val targetOffset = placement.controlOffset
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 val monochrome = LocalCliMonochrome.current
                 val mode = home.settings.ui.themeMode
-                val brandedDark = !monochrome && mode == ThemeMode.DARK
-                val mark = com.foxhole.guard.ui.cli.guardFoxArtwork()
-                Box(Modifier.width(markSize).height(actionSize), contentAlignment = Alignment.Center) {
+                val brandedDark = guardUseLegacyDarkBrand(mode, monochrome)
+                val mark = com.foxhole.guard.ui.launcher.foxCoatPainter()
+                Box(
+                    Modifier.width(markSize).padding(top = targetOffset).height(actionSize),
+                    contentAlignment = Alignment.Center
+                ) {
                     Box(
-                        Modifier.offset(
-                            y = opticalCenter - actionSize / 2
-                        ).size(markSize).testTag("guard_home_logo_mark"),
+                        Modifier.offset(y = (-3).dp).size(markSize).clipToBounds().testTag("guard_home_logo_mark"),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(mark),
+                            painter = mark,
                             contentDescription = null,
-                            modifier = Modifier.requiredSize(24.dp),
+                            modifier = Modifier.requiredSize(markSize * 1.28f).offset(y = 2.dp),
                         )
                     }
                 }
                 Spacer(Modifier.width(HOME_HEADER_GAP))
-                Box(Modifier.weight(1f).padding(top = titleTop).testTag("guard_home_brand")) {
+                Box(Modifier.weight(1f).cliToolbarTextSlot(placement).testTag("guard_home_brand")) {
                     CliBrandTitle(oneLine, style, brandedDark)
                 }
                 if (routerShortcutVisible) {
                     val updateIds by com.foxhole.guard.router.ui.rememberGuardRouterViewModel()
                         .control.availableRouterUpdateIds.collectAsStateWithLifecycle()
-                    Box(Modifier.offset(y = targetOffset)) {
+                    Box(
+                        Modifier.padding(
+                            top = targetOffset
+                        ).offset(y = (-2).dp)
+                    ) {
                         CliTopBarIconButton(
                             icon = R.drawable.lin_router,
                             contentDescription = stringResource(R.string.guard_router_settings_title),
                             tint = LocalCliColors.current.accent,
-                            iconOffsetY = glyphOffset,
+                            iconOffsetY = 0.dp,
                             modifier = Modifier.testTag("guard_home_openwrt_shortcut"),
                             onClick = onRouterRequested,
                         )
@@ -611,9 +606,13 @@ internal fun CliTerminalHeader(
                 }
                 CliHeaderHelpButton(
                     contentDescription = stringResource(R.string.cli_quick_start_title),
-                    modifier = Modifier.offset(y = targetOffset).testTag("guard_home_help_shortcut"),
+                    modifier = Modifier.padding(
+                        top = targetOffset
+                    ).offset(
+                        y = (-2).dp
+                    ).testTag("guard_home_help_shortcut"),
                     topBar = true,
-                    iconOffsetY = glyphOffset,
+                    iconOffsetY = 0.dp,
                     onClick = onHelpRequested,
                 )
             }
@@ -800,8 +799,8 @@ private fun cliLineToneColor(
         CliLineTone.WARN -> colors.warn
         CliLineTone.ERR -> colors.err
         CliLineTone.INFO -> colors.info
-        CliLineTone.SCENARIO_WHOLE -> if (LocalCliMonochrome.current) colors.ok else if (colors.bg.luminance() > 0.5f) CliLightColors.ok else CliAutoGreen
-        CliLineTone.SCENARIO_SELECTED -> if (LocalCliMonochrome.current) colors.data else if (colors.bg.luminance() > 0.5f) CliLightColors.data else CliDataBlue
+        CliLineTone.SCENARIO_WHOLE -> if (LocalGuardPalette.current != null || LocalCliMonochrome.current) colors.ok else if (colors.bg.luminance() > 0.5f) CliLightColors.ok else CliAutoGreen
+        CliLineTone.SCENARIO_SELECTED -> if (LocalGuardPalette.current != null || LocalCliMonochrome.current) colors.data else if (colors.bg.luminance() > 0.5f) CliLightColors.data else CliDataBlue
         CliLineTone.VPN -> colors.vpn
         CliLineTone.TOR -> colors.tor
         CliLineTone.I2P -> colors.i2p
@@ -1369,8 +1368,10 @@ private fun CliConnectionStatusLabel(
                 color = colors.warn,
                 maxLines = STATUS_WORD_MAX_LINES
             )
-        } else if (!ready || i2pConnecting(home)) {
-            val label = if (!ready) R.string.cli_common_loading else R.string.cli_home_status_i2p_starting
+        } else if (!ready) {
+            Spacer(Modifier.fillMaxWidth())
+        } else if (i2pConnecting(home)) {
+            val label = R.string.cli_home_status_i2p_starting
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CliShimmerText(
                     text = stringResource(label).uppercase(locale),

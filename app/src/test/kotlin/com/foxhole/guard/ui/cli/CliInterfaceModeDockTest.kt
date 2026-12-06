@@ -8,6 +8,18 @@ import org.junit.Test
 
 class CliInterfaceModeDockTest {
     @Test
+    fun openMapUsesATemporaryDockSlotWithoutChangingTheConfiguredScreens() {
+        val configured = cliDockScreens(false, false, InterfaceMode.USER, activityVisible = false)
+        assertFalse(CliScreen.MAP in configured)
+        assertEquals(1, dockScreensForPage(configured, CliScreen.MAP).count { it == CliScreen.MAP })
+        assertEquals(configured, dockScreensForPage(configured, CliScreen.HOME))
+        assertFalse(CliScreen.MAP in configured)
+        val pinned = configured + CliScreen.MAP
+        assertEquals(pinned, dockScreensForPage(pinned, CliScreen.HOME))
+        assertEquals(pinned, dockScreensForPage(pinned, CliScreen.MAP))
+    }
+
+    @Test
     fun routerDestinationSelectsItsShortcutOrHomeInBothInterfaceModes() {
         for (mode in InterfaceMode.entries) {
             assertFalse(CliScreen.ROUTER in cliDockScreens(false, false, mode))

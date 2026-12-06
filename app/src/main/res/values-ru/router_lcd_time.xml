@@ -1,0 +1,4 @@
+<resources>
+    <string name="router_show_uptime">Показать время работы роутера</string>
+    <string name="router_show_vpn_duration">Показать время подключения VPN</string>
+</resources>

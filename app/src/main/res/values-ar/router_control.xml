@@ -189,7 +189,7 @@
     <string name="guard_router_router_updates_waiting">بانتظار حالة الموجّه</string>
     <string name="guard_router_settings_pair_first">أعِد موجّهًا أو اقترن به لتفعيل الإدارة.</string>
     <string name="guard_router_settings_subtitle">إدارة الموجّه</string>
-    <string name="guard_router_settings_title">موجّه OpenWrt</string>
+    <string name="guard_router_settings_title">إدارة FoxHole OpenWrt</string>
     <string name="guard_router_vpn_cancel">إلغاء</string>
     <string name="guard_router_vpn_close">إغلاق</string>
     <string name="guard_router_vpn_continue">متابعة</string>

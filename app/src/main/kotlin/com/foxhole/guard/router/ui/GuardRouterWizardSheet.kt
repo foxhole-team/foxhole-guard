@@ -69,7 +69,6 @@ import com.foxhole.guard.router.RouterWizardState
 import com.foxhole.guard.ui.cli.CliSpacing
 import com.foxhole.guard.ui.cli.components.CliButton
 import com.foxhole.guard.ui.cli.components.LocalCliBottomSheetDismissRequest
-import com.foxhole.guard.ui.cli.guardFoxArtwork
 import kotlinx.coroutines.launch
 
 @Composable
@@ -190,6 +189,11 @@ private fun RouterInitialPinFields(pin: TextFieldState, repeat: TextFieldState, 
             inputTransformation = InputTransformation.maxLength(ROUTER_PIN_DIGITS),
             textObfuscationMode = TextObfuscationMode.Hidden,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+            labelPosition = androidx.compose.material3.TextFieldLabelPosition.Attached(
+                minimizedAlignment = Alignment.CenterHorizontally,
+                expandedAlignment = Alignment.CenterHorizontally,
+            ),
             label = { Text(stringResource(label)) },
         )
     }
@@ -200,10 +204,12 @@ private fun RouterFullButton(label: Int, enabled: Boolean, onClick: () -> Unit) 
     CliButton(
         label = stringResource(label),
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(
+            min = if (label == R.string.router_manual_check_connection) com.foxhole.guard.ui.cli.home.CliPrimaryHomeButtonHeight else 48.dp
+        ),
         enabled = enabled,
         color = routerConnectColor(),
-        filled = false,
+        filled = true,
     )
 }
 
@@ -326,7 +332,9 @@ private fun RouterWizardContent(
     ) {
         val compact = maxHeight < 420.dp
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!addressEntry) {
+            if (addressEntry) {
+                com.foxhole.guard.ui.cli.components.CliScreenHeader(label = stringResource(title), icon = icon)
+            } else {
                 Row(
                     Modifier.fillMaxWidth().offset(x = com.foxhole.guard.ui.cli.components.CliTrailingIconInset),
                     verticalAlignment = Alignment.CenterVertically,
@@ -336,7 +344,7 @@ private fun RouterWizardContent(
                         val working = stringResource(R.string.guard_router_vpn_working)
                         RouterPixelLoader(Modifier.size(20.dp), label = working)
                     }
-                    GuardRouterAddonSettingsButton()
+
                     actions()
                 }
             }
@@ -345,44 +353,48 @@ private fun RouterWizardContent(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp)
             ) {
-                Column(
-                    Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Image(
-                        painterResource(guardFoxArtwork()),
-                        null,
-                        Modifier.size(if (compact) 48.dp else 68.dp),
-                        contentScale = ContentScale.Fit
-                    )
-                    Text(
-                        stringResource(R.string.guard_router_router_login_brand),
+                if (!addressEntry) {
+                    Column(
                         Modifier.fillMaxWidth(),
-                        style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2
-                    )
-                    if (packageVersion != null) {
-                        Text(
-                            stringResource(R.string.guard_router_router_login_version, packageVersion),
-                            Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) { heading() },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(painterResource(icon), null, Modifier.size(20.dp))
-                        Text(
-                            stringResource(title),
-                            style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Center
+                        Image(
+                            com.foxhole.guard.ui.launcher.foxCoatPainter(),
+                            null,
+                            Modifier.size(if (compact) 48.dp else 68.dp),
+                            contentScale = ContentScale.Fit
                         )
+                        Text(
+                            stringResource(R.string.guard_router_router_login_brand),
+                            Modifier.fillMaxWidth(),
+                            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
+                        if (packageVersion != null) {
+                            Text(
+                                stringResource(R.string.guard_router_router_login_version, packageVersion),
+                                Modifier.fillMaxWidth(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().padding(
+                                top = 8.dp
+                            ).semantics(mergeDescendants = true) { heading() },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                        ) {
+                            Icon(painterResource(icon), null, Modifier.size(20.dp))
+                            Text(
+                                stringResource(title),
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
                 content()
@@ -869,7 +881,7 @@ private fun ColumnScope.RouterWizardAddressEntry(
                 label = stringResource(R.string.guard_router_router_ssh_manual_setup),
                 onClick = { inspectAddress(address, setup) },
                 enabled = enabled && canCheckAddress,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 filled = false
             )
         }

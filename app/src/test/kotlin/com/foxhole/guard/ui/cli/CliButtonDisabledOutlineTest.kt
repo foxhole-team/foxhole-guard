@@ -1,24 +1,23 @@
 package com.foxhole.guard.ui.cli
 
-import com.foxhole.guard.ui.cli.components.CLI_BUTTONS_USE_FILL
+import androidx.compose.ui.graphics.Color
 import com.foxhole.guard.ui.cli.components.cliButtonEmphasis
+import com.foxhole.guard.ui.motion.softButtonInk
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 class CliButtonDisabledOutlineTest {
     @Test
-    fun `legacy filled requests render through the same outline language as start`() {
-        assertFalse(CLI_BUTTONS_USE_FILL)
+    fun `primary face selects dark type for a light accent`() {
+        assertEquals(Color.Black, softButtonInk(Color.White, Color.White))
     }
 
     @Test
-    fun `disabled action dims its fill and content but never its outline`() {
+    fun `disabled action dims the surface and its content`() {
         val emphasis = cliButtonEmphasis(enabled = false, dimWhenDisabled = true)
 
-        assertEquals(1f, emphasis.borderAlpha)
         assertTrue(emphasis.fillAlpha in 0f..1f && emphasis.fillAlpha < 1f)
         assertTrue(emphasis.contentAlpha in 0f..1f && emphasis.contentAlpha < 1f)
     }
@@ -26,11 +25,11 @@ class CliButtonDisabledOutlineTest {
     @Test
     fun `enabled and stable-disabled actions keep full emphasis`() {
         assertEquals(
-            listOf(1f, 1f, 1f),
+            listOf(1f, 1f),
             cliButtonEmphasis(enabled = true, dimWhenDisabled = true).asList(),
         )
         assertEquals(
-            listOf(1f, 1f, 1f),
+            listOf(1f, 1f),
             cliButtonEmphasis(enabled = false, dimWhenDisabled = false).asList(),
         )
     }
@@ -88,5 +87,5 @@ class CliButtonDisabledOutlineTest {
             .first { directory -> directory.resolve("settings.gradle.kts").isFile }
 
     private fun com.foxhole.guard.ui.cli.components.CliButtonEmphasis.asList(): List<Float> =
-        listOf(fillAlpha, borderAlpha, contentAlpha)
+        listOf(fillAlpha, contentAlpha)
 }

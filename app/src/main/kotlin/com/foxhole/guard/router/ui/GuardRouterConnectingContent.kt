@@ -1,9 +1,6 @@
 package com.foxhole.guard.router.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +8,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -86,14 +83,24 @@ internal fun GuardRouterConnectingContent(
             }
             bottomContent()
         }
-        AnimatedVisibility(
-            connecting,
-            modifier = Modifier.align(Alignment.Center)
-                .then(if (connecting) Modifier else Modifier.clearAndSetSemantics { }),
-            enter = fadeIn(com.foxhole.guard.ui.cli.cliVerticalScalarSpec()),
-            exit = fadeOut(com.foxhole.guard.ui.cli.cliVerticalScalarSpec())
-        ) {
-            RouterDataProgress()
-        }
+        if (connecting) GuardRouterConnectingLabel(Modifier.align(androidx.compose.ui.Alignment.Center))
+    }
+}
+
+@Composable
+internal fun GuardRouterConnectingLabel(modifier: Modifier = Modifier) {
+    Column(
+        modifier,
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        com.foxhole.guard.ui.motion.FoxLoadingMark(
+            androidx.compose.material3.MaterialTheme.colorScheme.primary,
+            Modifier.size(28.dp)
+        )
+        androidx.compose.material3.Text(
+            androidx.compose.ui.res.stringResource(com.foxhole.guard.R.string.router_connecting_caption),
+            style = androidx.compose.material3.MaterialTheme.typography.labelMedium
+        )
     }
 }

@@ -108,6 +108,7 @@ internal fun CliProfileListItem(
                 handleProfileRowTap(
                     selectionMode = selectionMode,
                     isSmart = isSmart,
+                    expanded = expandedSmartId == profile.id,
                     pendingDeleteId = pendingDeleteId,
                     profile = profile,
                     selection = selection,
@@ -141,7 +142,11 @@ internal fun CliProfileListItem(
                 actions.changeSelection(selection.selectedForExport(profile, expandSmart = true))
             },
         )
-        if (exportExpanded && exportChoices.size > 1) {
+        AnimatedVisibility(
+            visible = exportExpanded && exportChoices.size > 1,
+            enter = cliVerticalEnter(),
+            exit = cliVerticalExit()
+        ) {
             CliSmartExportChoiceRows(
                 profile = profile,
                 choices = exportChoices,
@@ -171,12 +176,16 @@ internal fun CliProfileListItem(
                 onDismiss = { editorOpen = false },
             )
         }
-        if (expandedSmartId == profile.id && isSmart) {
-            CliSmartProfileSheet(
+        AnimatedVisibility(
+            visible = expandedSmartId == profile.id && isSmart && !selectionMode,
+            enter = cliVerticalEnter(),
+            exit = cliVerticalExit(),
+        ) {
+            CliSmartProfileDetails(
                 viewModel = viewModel,
                 state = state,
                 profile = profile,
-                onDismiss = { actions.changeExpandedSmart(null) },
+                onCollapse = { actions.changeExpandedSmart(null) },
             )
         }
     }
@@ -185,6 +194,7 @@ internal fun CliProfileListItem(
 private fun handleProfileRowTap(
     selectionMode: Boolean,
     isSmart: Boolean,
+    expanded: Boolean,
     pendingDeleteId: Long?,
     profile: Profile,
     selection: ProfilesExportSelectionState,
@@ -199,7 +209,7 @@ private fun handleProfileRowTap(
         }
         selectionMode -> toggleSelection()
         pendingDeleteId != null -> actions.changePendingDelete(null)
-        isSmart -> actions.changeExpandedSmart(profile.id)
+        isSmart -> actions.changeExpandedSmart(profile.id.takeUnless { expanded })
         else -> openDetail()
     }
 }

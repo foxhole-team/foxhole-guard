@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -56,21 +55,12 @@ internal fun CliCheckGlyph(
     checked: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalCliColors.current
-    Switch(
-        checked = checked,
-        onCheckedChange = null,
-        modifier = modifier
-            .scale(SWITCH_SCALE)
-            .height(SWITCH_SLOT_HEIGHT),
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = colors.bg,
-            checkedTrackColor = colors.accent,
-            checkedBorderColor = colors.accent,
-            uncheckedThumbColor = colors.dim,
-            uncheckedTrackColor = colors.panelAlt,
-            uncheckedBorderColor = colors.border,
-        ),
+    com.foxhole.guard.ui.motion.GuardSquareSwitch(
+        checked,
+        null,
+        true,
+        modifier.scale(SWITCH_SCALE).height(SWITCH_SLOT_HEIGHT),
+        LocalCliColors.current.bg
     )
 }
 

@@ -152,14 +152,17 @@ private fun CliDnsFilteringGroup(
     CliToggleRow(
         label = stringResource(R.string.cli_cfg_dns_filter),
         icon = R.drawable.lin_dns,
-        checked = dns.filteringEnabled,
+        checked = dns.filteringEnabled || dns.filteringPausedFromTile,
+        note = if (dns.filteringPausedFromTile) stringResource(R.string.qs_paused) else null,
         enabled = !refreshInProgress,
         onToggle = { requestedEnabled ->
             if (dnsFilteringEnableConfirmationRequired(dns.filteringEnabled, requestedEnabled)) {
                 enableConfirmationOpen = true
             } else {
                 enableConfirmationOpen = false
-                viewModel.onDnsSettingsChanged(dns.copy(filteringEnabled = requestedEnabled))
+                viewModel.onDnsSettingsChanged(
+                    dns.copy(filteringEnabled = requestedEnabled, filteringPausedFromTile = false)
+                )
             }
         },
     )
@@ -172,7 +175,7 @@ private fun CliDnsFilteringGroup(
             verifiedSuccess = verifiedSuccess,
             downloadProgress = refreshProgress,
             onConfirm = {
-                viewModel.onDnsSettingsChanged(dns.copy(filteringEnabled = true))
+                viewModel.onDnsSettingsChanged(dns.copy(filteringEnabled = true, filteringPausedFromTile = false))
             },
             onDismiss = {
                 if (refreshInProgress) viewModel.onDnsFilterEnablePreflightCancelled()

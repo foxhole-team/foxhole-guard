@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="first_run_accept_continue">同意并继续</string>
+    <string name="first_run_hold_hint">要接受许可协议，请长按按钮一秒钟。</string>
+</resources>

@@ -33,7 +33,7 @@
     <string name="router_about_local_traffic">Трафик без VPN</string>
     <string name="router_setting_enabled">Включено</string>
     <string name="router_setting_disabled">Выключено</string>
-    <string name="router_saved_connections">Сохраненные подключения</string>
+    <string name="router_saved_connections">Сохранённые сопряжения</string>
     <string name="router_choose_profile_title">Выберите профиль VPN</string>
     <string name="router_switch_profile">Переключить</string>
     <string name="router_connect">Подключить</string>

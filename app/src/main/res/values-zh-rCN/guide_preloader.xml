@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_device_offline">设备已离线</string>
+    <string name="guide_offline_detail">请连接到互联网以加载指南。</string>
+</resources>

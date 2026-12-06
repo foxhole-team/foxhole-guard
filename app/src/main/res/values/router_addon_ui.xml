@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guard_router_addon_settings_title">OpenWRT settings</string>
+    <string name="guard_router_addon_settings_title">Add-on settings</string>
     <string name="guard_router_home_shortcut_label">Home screen shortcut</string>
     <string name="guard_router_dock_shortcut_label">Show shortcut in dock</string>
     <string name="guard_router_dock_title">OpenWrt</string>
+    <string name="router_open_interface">Open interface</string>
 </resources>

@@ -25,9 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.foxhole.guard.ui.cli.LocalCliColors
 
-private class CliLanguageMenuPosition(private val margin: Int) : PopupPositionProvider {
+private class CliEndAlignedMenuPosition(private val margin: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -41,35 +40,47 @@ private class CliLanguageMenuPosition(private val margin: Int) : PopupPositionPr
         val lastY = (windowSize.height - height).coerceAtLeast(0)
         val insetX = margin.coerceAtMost(lastX / 2)
         val insetY = margin.coerceAtMost(lastY / 2)
-        val above = anchorBounds.top - height
-        val top = when {
-            anchorBounds.bottom <= lastY - insetY -> anchorBounds.bottom
-            above >= insetY -> above
-            else -> anchorBounds.bottom.coerceIn(insetY, lastY - insetY)
-        }
+        val below = windowSize.height - insetY - anchorBounds.bottom
+        val above = anchorBounds.top - insetY
+        val preferred = if (height <= below || below >= above) anchorBounds.bottom else anchorBounds.top - height
+        val top = preferred.coerceIn(insetY, lastY - insetY)
         return IntOffset(endAligned.coerceIn(insetX, lastX - insetX), top)
     }
 }
 
 @Composable
-internal fun CliLanguageMenu(onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    val colors = LocalCliColors.current
+internal fun CliEndAlignedMenu(
+    expanded: Boolean,
+    languageMenu: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val visibility = remember { androidx.compose.animation.core.MutableTransitionState(false) }
+    visibility.targetState = expanded
+    if (!visibility.currentState && !visibility.targetState) return
+    val modal = com.foxhole.guard.ui.motion.modalAppearance()
     val density = LocalDensity.current
     val size = LocalWindowInfo.current.containerSize
     val margin = with(density) { 12.dp.roundToPx() }
-    val position = remember(margin) { CliLanguageMenuPosition(margin) }
+    val position = remember(margin) { CliEndAlignedMenuPosition(margin) }
     Popup(position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
-        Surface(
-            modifier = Modifier
-                .widthIn(max = with(density) { (size.width - 2 * margin).coerceAtLeast(1).toDp() })
-                .width(IntrinsicSize.Max)
-                .heightIn(max = with(density) { (size.height - 2 * margin).coerceAtLeast(1).toDp() })
-                .testTag("language-menu"),
-            shape = RoundedCornerShape(CLI_DROPDOWN_WINDOW_CORNER),
-            color = cliDropdownContainerColor(colors.panel),
-            border = BorderStroke(1.dp, colors.border),
+        androidx.compose.animation.AnimatedVisibility(
+            visibility,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90))
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) { content() }
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = with(density) { (size.width - 2 * margin).coerceAtLeast(1).toDp() })
+                    .width(IntrinsicSize.Max)
+                    .heightIn(max = with(density) { (size.height - 2 * margin).coerceAtLeast(1).toDp() })
+                    .then(if (languageMenu) Modifier.testTag("language-menu") else Modifier),
+                shape = RoundedCornerShape(CLI_DROPDOWN_WINDOW_CORNER),
+                color = modal.surface,
+                border = BorderStroke(1.dp, modal.edge),
+            ) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) { content() }
+            }
         }
     }
 }
