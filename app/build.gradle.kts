@@ -215,9 +215,9 @@ abstract class VerifyBundledLicenseAssetsInReleaseApkTask : DefaultTask() {
 
 plugins {
     id("com.android.application")
-    id("com.google.devtools.ksp") version "2.3.10"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
+    id("com.google.devtools.ksp") version "2.3.15"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
     jacoco
 }
 
@@ -2297,7 +2297,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
-    implementation("com.github.mwiede:jsch:2.28.8")
+    implementation("com.github.mwiede:jsch:2.28.9")
     implementation(libs.zxing.android.embedded)
 
     implementation(platform(libs.compose.bom))
